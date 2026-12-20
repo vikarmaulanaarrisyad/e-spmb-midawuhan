@@ -24,8 +24,9 @@ function createPrismaClient(): PrismaClient {
 }
 
 function getPrismaClient(): PrismaClient {
-  if (globalForPrisma.prisma) {
-    return globalForPrisma.prisma;
+  const cached = globalForPrisma.prisma;
+  if (cached && "rolePanitia" in cached && "guru" in cached) {
+    return cached;
   }
 
   const client = createPrismaClient();
