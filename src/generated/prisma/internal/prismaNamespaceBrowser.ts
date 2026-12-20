@@ -51,6 +51,8 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  RolePanitia: 'RolePanitia',
+  Guru: 'Guru',
   User: 'User',
   GelombangPendaftaran: 'GelombangPendaftaran',
   Pendaftar: 'Pendaftar',
@@ -74,12 +76,45 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const RolePanitiaScalarFieldEnum = {
+  id: 'id',
+  kode: 'kode',
+  nama: 'nama',
+  deskripsi: 'deskripsi',
+  permissions: 'permissions',
+  isSystem: 'isSystem',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RolePanitiaScalarFieldEnum = (typeof RolePanitiaScalarFieldEnum)[keyof typeof RolePanitiaScalarFieldEnum]
+
+
+export const GuruScalarFieldEnum = {
+  id: 'id',
+  nip: 'nip',
+  namaLengkap: 'namaLengkap',
+  email: 'email',
+  noHpWa: 'noHpWa',
+  jabatanSekolah: 'jabatanSekolah',
+  statusKepegawaian: 'statusKepegawaian',
+  isActive: 'isActive',
+  userId: 'userId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GuruScalarFieldEnum = (typeof GuruScalarFieldEnum)[keyof typeof GuruScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
   email: 'email',
   passwordHash: 'passwordHash',
   role: 'role',
+  rolePanitiaId: 'rolePanitiaId',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

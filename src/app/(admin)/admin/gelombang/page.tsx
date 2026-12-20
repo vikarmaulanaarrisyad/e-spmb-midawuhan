@@ -2,13 +2,17 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { GelombangManagementView } from "@/features/gelombang/components/gelombang-management-view";
 import { getGelombangTableData } from "@/features/gelombang/service";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function GelombangPageContent() {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     redirect("/login");
+  }
+  const allowed = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
+  if (!allowed) {
+    redirect("/admin");
   }
 
   const initialData = await getGelombangTableData({
@@ -23,7 +27,7 @@ async function GelombangPageContent() {
   return (
     <GelombangManagementView
       initialData={initialData}
-      userRole={session.user.role}
+      userRole={adminUser.role}
     />
   );
 }

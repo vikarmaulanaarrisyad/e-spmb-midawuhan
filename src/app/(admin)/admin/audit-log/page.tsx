@@ -2,16 +2,16 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { AuditLogView } from "@/features/verifikasi/components/audit-log-view";
 import { getAuditLogTableData } from "@/features/verifikasi/service";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function AuditLogPageContent() {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     redirect("/login");
   }
-
-  if (session.user.role !== "SUPERADMIN") {
+  const allowed = await getAuthorizedAdminUser("AUDIT_LOG_VIEW");
+  if (!allowed) {
     redirect("/admin");
   }
 
@@ -30,7 +30,7 @@ export default function AdminAuditLogPage() {
   return (
     <AdminPageTemplate
       title="Riwayat Audit Log Aktivitas"
-      description="Catatan transparansi seluruh perubahan status verifikasi, penghapusan data, dan pengelolaan gelombang oleh panitia (khusus SUPERADMIN)."
+      description="Catatan transparansi seluruh perubahan status verifikasi, penghapusan data, pengelolaan gelombang, guru, dan role panitia."
       breadcrumbs={[{ label: "Log Aktivitas" }]}
     >
       <React.Suspense

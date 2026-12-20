@@ -107,7 +107,7 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
                       "bg-accent text-accent-foreground"
                   )}
                 >
-                  {user.role}
+                  {user.roleLabel || user.role}
                 </Badge>
                 <ChevronDown className="size-3.5 text-muted-foreground" />
               </Button>

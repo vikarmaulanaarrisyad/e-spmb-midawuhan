@@ -8,6 +8,8 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/RolePanitia'
+export type * from './models/Guru'
 export type * from './models/User'
 export type * from './models/GelombangPendaftaran'
 export type * from './models/Pendaftar'

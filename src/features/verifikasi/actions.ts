@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import {
   auditLogQuerySchema,
   deletePendaftarSchema,
@@ -68,11 +68,11 @@ function extractSafeErrorMessage(
 export async function getDashboardStatsAction(): Promise<
   ActionResponse<DashboardStatsData>
 > {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("DASHBOARD_VIEW");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin melihat dashboard.",
     };
   }
 
@@ -89,16 +89,16 @@ export async function getDashboardStatsAction(): Promise<
 }
 
 /**
- * Mengambil data tabel pendaftar server-side (SUPERADMIN & PANITIA).
+ * Mengambil data tabel pendaftar server-side (sesuai izin PENDAFTAR_READ).
  */
 export async function getPendaftarTableAction(
   rawQuery: Partial<PendaftarFilterQueryInput>
 ): Promise<ActionResponse<PendaftarTableResult>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_READ");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin melihat data pendaftar.",
     };
   }
 
@@ -128,11 +128,11 @@ export async function getPendaftarTableAction(
 export async function updateStatusPendaftarAction(
   rawInput: UpdateStatusPendaftarInput
 ): Promise<ActionResponse<AdminPendaftarItem>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("VERIFIKASI_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin verifikasi pendaftar.",
     };
   }
 
@@ -147,7 +147,7 @@ export async function updateStatusPendaftarAction(
   }
 
   try {
-    const updated = await updateStatusPendaftar(parsed.data, session.user.id);
+    const updated = await updateStatusPendaftar(parsed.data, adminUser.id);
     revalidateVerifikasiPaths();
     return { success: true, data: updated };
   } catch (error: unknown) {
@@ -163,16 +163,16 @@ export async function updateStatusPendaftarAction(
 }
 
 /**
- * Memperbarui status verifikasi dokumen individual (SUPERADMIN & PANITIA).
+ * Memperbarui status verifikasi dokumen individual (izin VERIFIKASI_MANAGE).
  */
 export async function updateDokumenStatusAction(
   rawInput: UpdateDokumenStatusInput
 ): Promise<ActionResponse<AdminDokumenItem>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("VERIFIKASI_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin verifikasi berkas.",
     };
   }
 
@@ -185,7 +185,7 @@ export async function updateDokumenStatusAction(
   }
 
   try {
-    const updated = await updateDokumenStatus(parsed.data, session.user.id);
+    const updated = await updateDokumenStatus(parsed.data, adminUser.id);
     revalidateVerifikasiPaths();
     return { success: true, data: updated };
   } catch (error: unknown) {
@@ -201,24 +201,17 @@ export async function updateDokumenStatusAction(
 }
 
 /**
- * Menghapus pendaftar beserta file Google Drive terkait (KHUSUS SUPERADMIN).
+ * Menghapus pendaftar beserta file Google Drive terkait (izin PENDAFTAR_DELETE / SUPERADMIN).
  */
 export async function deletePendaftarAction(
   rawInput: DeletePendaftarInput
 ): Promise<ActionResponse> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
-    return {
-      success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
-    };
-  }
-
-  if (session.user.role !== "SUPERADMIN") {
+  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_DELETE");
+  if (!adminUser) {
     return {
       success: false,
       error:
-        "Akses ditolak. Hanya SUPERADMIN yang berhak menghapus data pendaftar.",
+        "Akses ditolak. Anda tidak memiliki izin menghapus data pendaftar.",
     };
   }
 
@@ -231,7 +224,7 @@ export async function deletePendaftarAction(
   }
 
   try {
-    await deletePendaftar(parsed.data.pendaftarId, session.user.id);
+    await deletePendaftar(parsed.data.pendaftarId, adminUser.id);
     revalidateVerifikasiPaths();
     return { success: true };
   } catch (error: unknown) {
@@ -244,23 +237,17 @@ export async function deletePendaftarAction(
 }
 
 /**
- * Mengambil riwayat Audit Log server-side (KHUSUS SUPERADMIN).
+ * Mengambil riwayat Audit Log server-side (izin AUDIT_LOG_VIEW / SUPERADMIN).
  */
 export async function getAuditLogTableAction(
   rawQuery: Partial<AuditLogQueryInput>
 ): Promise<ActionResponse<AuditLogTableResult>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("AUDIT_LOG_VIEW");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
-    };
-  }
-
-  if (session.user.role !== "SUPERADMIN") {
-    return {
-      success: false,
-      error: "Akses ditolak. Riwayat Audit Log hanya dapat diakses SUPERADMIN.",
+      error:
+        "Akses ditolak. Anda tidak memiliki izin melihat riwayat Audit Log.",
     };
   }
 

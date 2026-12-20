@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { getFileStreamFromDrive } from "@/lib/google-drive";
+import { hasAnyPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 function buildContentDisposition(
@@ -20,18 +21,26 @@ export async function GET(
   request: NextRequest,
   context: RouteContext<"/api/dokumen/[id]">
 ): Promise<Response> {
-  // 1. Wajib verifikasi sesi & role Admin/Panitia di baris paling atas
-  const session = await auth();
-  if (!session?.user) {
+  // 1. Wajib verifikasi sesi & izin Admin/Panitia di baris paling atas
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     return NextResponse.json(
       { success: false, error: "Autentikasi diperlukan." },
       { status: 401 }
     );
   }
 
-  if (!isAdminRole(session.user.role)) {
+  if (
+    !hasAnyPermission(adminUser.role, adminUser.permissions, [
+      "PENDAFTAR_READ",
+      "VERIFIKASI_MANAGE",
+    ])
+  ) {
     return NextResponse.json(
-      { success: false, error: "Akses ditolak. Hanya Admin/Panitia yang diizinkan." },
+      {
+        success: false,
+        error: "Akses ditolak. Role Anda tidak memiliki izin pratinjau berkas.",
+      },
       { status: 403 }
     );
   }

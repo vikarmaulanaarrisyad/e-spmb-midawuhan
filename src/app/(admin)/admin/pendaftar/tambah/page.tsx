@@ -2,13 +2,17 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { AdminPendaftarEmisForm } from "@/features/pendaftar-admin/components/admin-pendaftar-emis-form";
 import { getAdminWaveOptions } from "@/features/pendaftar-admin/service";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function TambahPendaftarContent() {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     redirect("/login");
+  }
+  const allowed = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
+  if (!allowed) {
+    redirect("/admin");
   }
 
   const waves = await getAdminWaveOptions();

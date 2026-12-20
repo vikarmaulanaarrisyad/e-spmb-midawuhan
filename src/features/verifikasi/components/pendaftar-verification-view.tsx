@@ -23,6 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Role, StatusPendaftaran } from "@/generated/prisma/client";
+import { hasPermission, type PermissionKey } from "@/lib/permissions";
 import {
   deletePendaftarAction,
   getPendaftarTableAction,
@@ -80,6 +81,7 @@ import { cn } from "@/lib/utils";
 export interface PendaftarVerificationViewProps {
   initialData: PendaftarTableResult;
   userRole: Role;
+  userPermissions?: readonly PermissionKey[];
   defaultStatusFilter?: PendaftarFilterQueryInput["status"];
 }
 
@@ -337,8 +339,21 @@ function VerificationDrawerActions({
 export function PendaftarVerificationView({
   initialData,
   userRole,
+  userPermissions = [],
   defaultStatusFilter = "ALL",
 }: PendaftarVerificationViewProps) {
+  const canWrite = hasPermission(userRole, userPermissions, "PENDAFTAR_WRITE");
+  const canVerify = hasPermission(
+    userRole,
+    userPermissions,
+    "VERIFIKASI_MANAGE"
+  );
+  const canExport = hasPermission(userRole, userPermissions, "EXPORT_EXCEL");
+  const canDelete = hasPermission(
+    userRole,
+    userPermissions,
+    "PENDAFTAR_DELETE"
+  );
   const [tableData, setTableData] =
     React.useState<PendaftarTableResult>(initialData);
   const [pagination, setPagination] = React.useState<PaginationState>({
@@ -577,14 +592,18 @@ export function PendaftarVerificationView({
                   <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuItem onClick={() => handleOpenDrawer(item)}>
                       <SearchCheck className="size-4" />
-                      <span>Verifikasi &amp; Preview</span>
+                      <span>
+                        {canVerify ? "Verifikasi & Preview" : "Lihat Berkas"}
+                      </span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/admin/pendaftar/${item.id}/edit`}>
-                        <Pencil className="size-4 text-primary" />
-                        <span>Edit / Lengkapi EMIS</span>
-                      </Link>
-                    </DropdownMenuItem>
+                    {canWrite && (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/admin/pendaftar/${item.id}/edit`}>
+                          <Pencil className="size-4 text-primary" />
+                          <span>Edit / Lengkapi EMIS</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem asChild>
                       <a
                         href={item.whatsappUrl}
@@ -596,7 +615,7 @@ export function PendaftarVerificationView({
                       </a>
                     </DropdownMenuItem>
 
-                    {userRole === "SUPERADMIN" && (
+                    {canDelete && (
                       <>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -615,7 +634,7 @@ export function PendaftarVerificationView({
           },
         }),
       ]),
-    [handleOpenDrawer, userRole]
+    [canDelete, canVerify, canWrite, handleOpenDrawer]
   );
 
   return (
@@ -644,25 +663,29 @@ export function PendaftarVerificationView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <Button asChild size="sm" className="gap-1.5">
-            <Link href="/admin/pendaftar/tambah">
-              <Plus className="size-4" />
-              <span>Input Murid Baru (EMIS)</span>
-            </Link>
-          </Button>
+          {canWrite && (
+            <Button asChild size="sm" className="gap-1.5">
+              <Link href="/admin/pendaftar/tambah">
+                <Plus className="size-4" />
+                <span>Input Murid Baru (EMIS)</span>
+              </Link>
+            </Button>
+          )}
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            asChild
-            className="bg-card"
-          >
-            <a href={exportUrl}>
-              <FileSpreadsheet className="size-4 text-primary" />
-              <span>Export Excel (.xlsx)</span>
-            </a>
-          </Button>
+          {canExport && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              asChild
+              className="bg-card"
+            >
+              <a href={exportUrl}>
+                <FileSpreadsheet className="size-4 text-primary" />
+                <span>Export Excel (.xlsx)</span>
+              </a>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -738,7 +761,7 @@ export function PendaftarVerificationView({
           selectedApplicant ? toPreviewApplicantData(selectedApplicant) : null
         }
         verificationActions={
-          selectedApplicant ? (
+          selectedApplicant && canVerify ? (
             <VerificationDrawerActions
               key={selectedApplicant.id}
               applicant={selectedApplicant}

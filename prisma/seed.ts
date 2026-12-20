@@ -9,6 +9,100 @@ import {
   StatusDokumen,
   StatusPendaftaran,
 } from "../src/generated/prisma/client";
+import type { PermissionKey } from "../src/lib/permissions";
+
+interface RolePresetSeed {
+  kode: string;
+  nama: string;
+  deskripsi: string;
+  permissions: PermissionKey[];
+}
+
+const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
+  {
+    kode: "KETUA",
+    nama: "Ketua Panitia",
+    deskripsi:
+      "Koordinator utama SPMB dengan akses penuh pengelolaan pendaftaran, gelombang, guru, dan audit log.",
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_WRITE",
+      "VERIFIKASI_MANAGE",
+      "GELOMBANG_MANAGE",
+      "EXPORT_EXCEL",
+      "PENDAFTAR_DELETE",
+      "GURU_MANAGE",
+      "AUDIT_LOG_VIEW",
+    ],
+  },
+  {
+    kode: "SEKRETARIS",
+    nama: "Sekretaris",
+    deskripsi:
+      "Mengelola administrasi pendaftar, verifikasi berkas, jadwal gelombang, dan ekspor data EMIS/RDM.",
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_WRITE",
+      "VERIFIKASI_MANAGE",
+      "GELOMBANG_MANAGE",
+      "EXPORT_EXCEL",
+      "GURU_MANAGE",
+    ],
+  },
+  {
+    kode: "BENDAHARA",
+    nama: "Bendahara",
+    deskripsi:
+      "Memantau data pendaftar dan mengunduh rekap data calon murid diterima.",
+    permissions: ["DASHBOARD_VIEW", "PENDAFTAR_READ", "EXPORT_EXCEL"],
+  },
+  {
+    kode: "PANITIA_1",
+    nama: "Panitia 1",
+    deskripsi:
+      "Petugas meja pendaftaran & verifikasi berkas jalur reguler gelombang aktif.",
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_WRITE",
+      "VERIFIKASI_MANAGE",
+      "EXPORT_EXCEL",
+    ],
+  },
+  {
+    kode: "PANITIA_2",
+    nama: "Panitia 2",
+    deskripsi:
+      "Petugas input data calon murid format EMIS 4.0 dan pemeriksaan berkas.",
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_WRITE",
+      "VERIFIKASI_MANAGE",
+    ],
+  },
+  {
+    kode: "PANITIA_3",
+    nama: "Panitia 3",
+    deskripsi:
+      "Petugas pendampingan wali murid dan verifikasi kelengkapan berkas.",
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_WRITE",
+      "VERIFIKASI_MANAGE",
+    ],
+  },
+  {
+    kode: "ANGGOTA",
+    nama: "Anggota",
+    deskripsi:
+      "Anggota panitia dengan akses pemantauan dashboard dan daftar calon murid.",
+    permissions: ["DASHBOARD_VIEW", "PENDAFTAR_READ"],
+  },
+];
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -30,7 +124,75 @@ async function main(): Promise<void> {
   const adminName = process.env.SEED_ADMIN_NAME ?? "Superadmin SPMB";
 
   try {
-    // 1. Akun SUPERADMIN & PANITIA
+    // 1. Seed Master Role Dinamis Panitia
+    const seededRoles = new Map<string, string>();
+    for (const preset of DEFAULT_ROLE_PRESETS) {
+      const roleRecord = await prisma.rolePanitia.upsert({
+        where: { kode: preset.kode },
+        update: {
+          nama: preset.nama,
+          deskripsi: preset.deskripsi,
+          permissions: preset.permissions,
+          isActive: true,
+        },
+        create: {
+          kode: preset.kode,
+          nama: preset.nama,
+          deskripsi: preset.deskripsi,
+          permissions: preset.permissions,
+          isSystem: true,
+          isActive: true,
+        },
+        select: { id: true, kode: true },
+      });
+      seededRoles.set(roleRecord.kode, roleRecord.id);
+    }
+
+    // 2. Seed Master Data Guru contoh
+    const sampleGuruList = [
+      {
+        nip: "198003152005011004",
+        namaLengkap: "Drs. H. Abdul Aziz, M.Pd.I",
+        email: "abdul.aziz@mibustanulhuda.sch.id",
+        noHpWa: "081234500101",
+        jabatanSekolah: "Kepala Madrasah",
+        statusKepegawaian: "PNS",
+      },
+      {
+        nip: "198709212019032008",
+        namaLengkap: "Umi Kalsum, S.Pd.I",
+        email: "umi.kalsum@mibustanulhuda.sch.id",
+        noHpWa: "081234500102",
+        jabatanSekolah: "Guru Kelas 1",
+        statusKepegawaian: "GTY",
+      },
+      {
+        nip: "199211042020121011",
+        namaLengkap: "Muhammad Ridwan, S.Pd",
+        email: "ridwan@mibustanulhuda.sch.id",
+        noHpWa: "081234500103",
+        jabatanSekolah: "Operator EMIS & Guru Mapel",
+        statusKepegawaian: "GTY",
+      },
+    ];
+
+    for (const guruItem of sampleGuruList) {
+      await prisma.guru.upsert({
+        where: { email: guruItem.email },
+        update: {
+          namaLengkap: guruItem.namaLengkap,
+          noHpWa: guruItem.noHpWa,
+          jabatanSekolah: guruItem.jabatanSekolah,
+          statusKepegawaian: guruItem.statusKepegawaian,
+        },
+        create: {
+          ...guruItem,
+          isActive: true,
+        },
+      });
+    }
+
+    // 3. Akun SUPERADMIN & PANITIA
     const [superadminHash, panitiaHash] = await Promise.all([
       bcrypt.hash(adminPassword, 12),
       bcrypt.hash("PanitiaSPMB2026!", 12),
@@ -58,11 +220,14 @@ async function main(): Promise<void> {
       },
     });
 
+    const panitia1RoleId = seededRoles.get("PANITIA_1") ?? null;
+
     const panitia = await prisma.user.upsert({
       where: { email: "panitia@mibustanulhuda.sch.id" },
       update: {
         name: "Panitia Verifikator",
         role: Role.PANITIA,
+        rolePanitiaId: panitia1RoleId,
         isActive: true,
       },
       create: {
@@ -70,6 +235,7 @@ async function main(): Promise<void> {
         email: "panitia@mibustanulhuda.sch.id",
         passwordHash: panitiaHash,
         role: Role.PANITIA,
+        rolePanitiaId: panitia1RoleId,
         isActive: true,
       },
       select: {

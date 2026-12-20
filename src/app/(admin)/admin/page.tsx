@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import type { StatusPendaftaran } from "@/generated/prisma/client";
 import { getDashboardStats } from "@/features/verifikasi/service";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
 import { StatCard } from "@/components/molecules/stat-card";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 import { Badge } from "@/components/ui/badge";
@@ -49,15 +50,101 @@ function formatDateTimeShort(isoDate: string): string {
 }
 
 async function DashboardContent() {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     redirect("/login");
   }
 
   const stats = await getDashboardStats();
+  const canGelombang = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "GELOMBANG_MANAGE"
+  );
+  const canReadPendaftar = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "PENDAFTAR_READ"
+  );
+  const canWritePendaftar = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "PENDAFTAR_WRITE"
+  );
+  const canVerify = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "VERIFIKASI_MANAGE"
+  );
+  const canExport = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "EXPORT_EXCEL"
+  );
+  const canGuru = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "GURU_MANAGE"
+  );
+  const canRole = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "ROLE_USER_MANAGE"
+  );
 
   return (
     <div className="space-y-6">
+      {/* Quick Actions sesuai Hak Akses Role */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Masuk sebagai</span>
+          <Badge variant="secondary" className="font-semibold text-foreground">
+            {adminUser.roleLabel}
+          </Badge>
+          <span className="hidden sm:inline">•</span>
+          <span className="hidden sm:inline">{adminUser.name}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canExport && (
+            <Button variant="outline" size="sm" asChild className="bg-background">
+              <a href="/api/export/excel">
+                <FileSpreadsheet className="size-4 text-primary" />
+                <span>Export Diterima (.xlsx)</span>
+              </a>
+            </Button>
+          )}
+          {canWritePendaftar && (
+            <Button variant="outline" size="sm" asChild className="bg-background">
+              <Link href="/admin/pendaftar/tambah">
+                <UserPlus className="size-4 text-primary" />
+                <span>Input Murid (EMIS)</span>
+              </Link>
+            </Button>
+          )}
+          {canVerify && (
+            <Button size="sm" asChild>
+              <Link href="/admin/verifikasi">
+                <FileCheck2 className="size-4" />
+                <span>Verifikasi Berkas</span>
+              </Link>
+            </Button>
+          )}
+          {canGuru && (
+            <Button variant="outline" size="sm" asChild className="bg-background">
+              <Link href="/admin/guru">
+                <span>Master Guru</span>
+              </Link>
+            </Button>
+          )}
+          {canRole && (
+            <Button variant="outline" size="sm" asChild className="bg-background">
+              <Link href="/admin/pengaturan">
+                <span>Role &amp; Akun</span>
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
       {/* KPI StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
@@ -113,12 +200,14 @@ async function DashboardContent() {
                 Pantau keterisian kuota setiap gelombang SPMB.
               </CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/admin/gelombang">
-                <span>Kelola</span>
-                <ArrowRight className="size-3.5" />
-              </Link>
-            </Button>
+            {canGelombang && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/admin/gelombang">
+                  <span>Kelola</span>
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             {stats.waves.length === 0 ? (
@@ -210,12 +299,14 @@ async function DashboardContent() {
                 5 calon murid terbaru yang masuk ke sistem.
               </CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/admin/pendaftar">
-                <span>Semua Data</span>
-                <ArrowRight className="size-3.5" />
-              </Link>
-            </Button>
+            {canReadPendaftar && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/admin/pendaftar">
+                  <span>Semua Data</span>
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             {stats.recentPendaftars.length === 0 ? (
@@ -278,28 +369,6 @@ export default function AdminDashboardPage() {
     <AdminPageTemplate
       title="Dashboard Panitia SPMB"
       description="Ringkasan statistik pendaftaran, status verifikasi berkas, dan sisa kuota MI Bustanul Huda Dawuhan."
-      actions={
-        <>
-          <Button variant="outline" size="sm" asChild className="bg-card">
-            <a href="/api/export/excel">
-              <FileSpreadsheet className="size-4 text-primary" />
-              <span>Export Diterima (.xlsx)</span>
-            </a>
-          </Button>
-          <Button variant="outline" size="sm" asChild className="bg-card">
-            <Link href="/admin/pendaftar/tambah">
-              <UserPlus className="size-4 text-primary" />
-              <span>Input Murid (EMIS)</span>
-            </Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link href="/admin/verifikasi">
-              <FileCheck2 className="size-4" />
-              <span>Verifikasi Berkas</span>
-            </Link>
-          </Button>
-        </>
-      }
     >
       <React.Suspense
         fallback={

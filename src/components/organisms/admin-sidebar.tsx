@@ -8,6 +8,7 @@ import {
   FileCheck2,
   GraduationCap,
   History,
+  IdCard,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -18,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/generated/prisma/client";
+import { hasPermission, type PermissionKey } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,12 +39,15 @@ export interface AdminNavItem {
   href: string;
   icon: LucideIcon;
   allowedRoles?: readonly Role[];
+  requiredPermission?: PermissionKey;
 }
 
 export interface AdminSidebarUser {
   name?: string | null;
   email?: string | null;
   role: Role;
+  roleLabel?: string;
+  permissions?: readonly PermissionKey[];
 }
 
 export interface AdminSidebarProps {
@@ -58,38 +63,49 @@ export const DEFAULT_ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     title: "Dashboard",
     href: "/admin",
     icon: LayoutDashboard,
+    requiredPermission: "DASHBOARD_VIEW",
   },
   {
     title: "Data Pendaftar",
     href: "/admin/pendaftar",
     icon: Users,
+    requiredPermission: "PENDAFTAR_READ",
   },
   {
     title: "Input Murid (EMIS)",
     href: "/admin/pendaftar/tambah",
     icon: UserPlus,
+    requiredPermission: "PENDAFTAR_WRITE",
   },
   {
     title: "Verifikasi Berkas",
     href: "/admin/verifikasi",
     icon: FileCheck2,
+    requiredPermission: "VERIFIKASI_MANAGE",
   },
   {
     title: "Gelombang & Kuota",
     href: "/admin/gelombang",
     icon: CalendarRange,
+    requiredPermission: "GELOMBANG_MANAGE",
+  },
+  {
+    title: "Master Data Guru",
+    href: "/admin/guru",
+    icon: IdCard,
+    requiredPermission: "GURU_MANAGE",
   },
   {
     title: "Log Aktivitas",
     href: "/admin/audit-log",
     icon: History,
-    allowedRoles: ["SUPERADMIN"],
+    requiredPermission: "AUDIT_LOG_VIEW",
   },
   {
-    title: "Pengaturan",
+    title: "Role & Akun Panitia",
     href: "/admin/pengaturan",
     icon: Settings,
-    allowedRoles: ["SUPERADMIN"],
+    requiredPermission: "ROLE_USER_MANAGE",
   },
 ] as const;
 
@@ -122,9 +138,18 @@ function SidebarContent({
 }: SidebarContentProps) {
   const pathname = usePathname();
 
-  const filteredItems = navItems.filter(
-    (item) => !item.allowedRoles || item.allowedRoles.includes(user.role)
-  );
+  const filteredItems = navItems.filter((item) => {
+    if (item.allowedRoles && !item.allowedRoles.includes(user.role)) {
+      return false;
+    }
+    if (
+      item.requiredPermission &&
+      !hasPermission(user.role, user.permissions, item.requiredPermission)
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -200,7 +225,7 @@ function SidebarContent({
                 user.role === "SUPERADMIN" && "bg-accent text-accent-foreground"
               )}
             >
-              {user.role}
+              {user.roleLabel || user.role}
             </Badge>
           </div>
         </div>

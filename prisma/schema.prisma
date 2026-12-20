@@ -40,20 +40,58 @@ enum StatusDokumen {
   TIDAK_VALID
 }
 
-model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         Role     @default(PANITIA)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+model RolePanitia {
+  id          String   @id @default(cuid())
+  kode        String   @unique
+  nama        String   @unique
+  deskripsi   String?
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
+  users User[]
+
+  @@index([isActive])
+}
+
+model Guru {
+  id                String   @id @default(cuid())
+  nip               String?  @unique
+  namaLengkap       String
+  email             String   @unique
+  noHpWa            String?
+  jabatanSekolah    String?
+  statusKepegawaian String?
+  isActive          Boolean  @default(true)
+  userId            String?  @unique
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([namaLengkap])
+  @@index([isActive])
+}
+
+model User {
+  id            String       @id @default(cuid())
+  name          String
+  email         String       @unique
+  passwordHash  String
+  role          Role         @default(PANITIA)
+  rolePanitiaId String?
+  rolePanitia   RolePanitia? @relation(fields: [rolePanitiaId], references: [id], onDelete: SetNull)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  guru               Guru?
   verifiedPendaftars Pendaftar[] @relation("VerifiedBy")
   auditLogs          AuditLog[]
 
   @@index([role])
+  @@index([rolePanitiaId])
 }
 
 model GelombangPendaftaran {

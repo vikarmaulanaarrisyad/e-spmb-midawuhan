@@ -2,13 +2,17 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { PendaftarVerificationView } from "@/features/verifikasi/components/pendaftar-verification-view";
 import { getPendaftarTableData } from "@/features/verifikasi/service";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function VerifikasiQueueContent() {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     redirect("/login");
+  }
+  const allowed = await getAuthorizedAdminUser("VERIFIKASI_MANAGE");
+  if (!allowed) {
+    redirect("/admin");
   }
 
   const initialData = await getPendaftarTableData({
@@ -24,7 +28,8 @@ async function VerifikasiQueueContent() {
   return (
     <PendaftarVerificationView
       initialData={initialData}
-      userRole={session.user.role}
+      userRole={adminUser.role}
+      userPermissions={adminUser.permissions}
       defaultStatusFilter="MENUNGGU_VERIFIKASI"
     />
   );

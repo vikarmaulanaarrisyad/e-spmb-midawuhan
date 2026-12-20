@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import {
   adminOptionalFilesSchema,
   adminPendaftarEmisSchema,
@@ -140,11 +140,12 @@ function parseFormDataPayload(formData: FormData) {
 export async function createPendaftarByAdminAction(
   formData: FormData
 ): Promise<ActionResponse<AdminPendaftarSavedResult>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin atau Panitia.",
+      error:
+        "Akses ditolak. Anda tidak memiliki izin input atau edit data murid.",
     };
   }
 
@@ -173,7 +174,7 @@ export async function createPendaftarByAdminAction(
     const created = await createPendaftarByAdmin(
       parsedData.data,
       parsedFiles.data,
-      session.user.id
+      adminUser.id
     );
     revalidateAdminPendaftarPaths();
     return { success: true, data: created };
@@ -196,11 +197,12 @@ export async function updatePendaftarEmisAction(
   pendaftarId: string,
   formData: FormData
 ): Promise<ActionResponse<AdminPendaftarSavedResult>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin atau Panitia.",
+      error:
+        "Akses ditolak. Anda tidak memiliki izin input atau edit data murid.",
     };
   }
 
@@ -237,7 +239,7 @@ export async function updatePendaftarEmisAction(
       pendaftarId,
       parsedData.data,
       parsedFiles.data,
-      session.user.id
+      adminUser.id
     );
     revalidateAdminPendaftarPaths(pendaftarId);
     return { success: true, data: updated };

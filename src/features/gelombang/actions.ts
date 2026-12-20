@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import {
   deleteGelombangSchema,
   gelombangFormSchema,
@@ -63,11 +63,11 @@ function extractSafeErrorMessage(
 export async function getGelombangTableAction(
   rawQuery: Partial<GelombangTableQueryInput>
 ): Promise<ActionResponse<GelombangTableResult>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin mengelola gelombang.",
     };
   }
 
@@ -101,11 +101,11 @@ export async function getGelombangTableAction(
 export async function createGelombangAction(
   rawInput: GelombangFormInput
 ): Promise<ActionResponse<GelombangListItem>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin mengelola gelombang.",
     };
   }
 
@@ -118,7 +118,7 @@ export async function createGelombangAction(
   }
 
   try {
-    const created = await createGelombang(parsed.data, session.user.id);
+    const created = await createGelombang(parsed.data, adminUser.id);
     revalidateGelombangPaths();
     return {
       success: true,
@@ -143,11 +143,11 @@ export async function createGelombangAction(
 export async function updateGelombangAction(
   rawInput: UpdateGelombangInput
 ): Promise<ActionResponse<GelombangListItem>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin mengelola gelombang.",
     };
   }
 
@@ -160,7 +160,7 @@ export async function updateGelombangAction(
   }
 
   try {
-    const updated = await updateGelombang(parsed.data, session.user.id);
+    const updated = await updateGelombang(parsed.data, adminUser.id);
     revalidateGelombangPaths();
     return {
       success: true,
@@ -180,16 +180,15 @@ export async function updateGelombangAction(
 
 /**
  * Mengaktifkan / menonaktifkan status gelombang pendaftaran.
- * Hanya dapat diakses oleh SUPERADMIN & PANITIA.
  */
 export async function toggleGelombangStatusAction(
   rawInput: ToggleGelombangStatusInput
 ): Promise<ActionResponse<GelombangListItem>> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin mengelola gelombang.",
     };
   }
 
@@ -202,7 +201,7 @@ export async function toggleGelombangStatusAction(
   }
 
   try {
-    const updated = await toggleGelombangStatus(parsed.data, session.user.id);
+    const updated = await toggleGelombangStatus(parsed.data, adminUser.id);
     revalidateGelombangPaths();
     return {
       success: true,
@@ -221,21 +220,20 @@ export async function toggleGelombangStatusAction(
 }
 
 /**
- * Menghapus gelombang pendaftaran.
- * KHUSUS SUPERADMIN sesuai aturan RBAC.
+ * Menghapus gelombang pendaftaran (KHUSUS SUPERADMIN).
  */
 export async function deleteGelombangAction(
   rawInput: DeleteGelombangInput
 ): Promise<ActionResponse> {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
+  if (!adminUser) {
     return {
       success: false,
-      error: "Akses ditolak. Silakan masuk sebagai Admin/Panitia.",
+      error: "Akses ditolak. Anda tidak memiliki izin mengelola gelombang.",
     };
   }
 
-  if (session.user.role !== "SUPERADMIN") {
+  if (adminUser.role !== "SUPERADMIN") {
     return {
       success: false,
       error: "Akses ditolak. Hanya SUPERADMIN yang berhak menghapus gelombang.",
@@ -251,7 +249,7 @@ export async function deleteGelombangAction(
   }
 
   try {
-    await deleteGelombang(parsed.data.id, session.user.id);
+    await deleteGelombang(parsed.data.id, adminUser.id);
     revalidateGelombangPaths();
     return { success: true };
   } catch (error: unknown) {

@@ -5,7 +5,7 @@ import {
   getAdminPendaftarEditData,
   getAdminWaveOptions,
 } from "@/features/pendaftar-admin/service";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function EditPendaftarContent({
@@ -13,9 +13,13 @@ async function EditPendaftarContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
     redirect("/login");
+  }
+  const allowed = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
+  if (!allowed) {
+    redirect("/admin");
   }
 
   const { id } = await params;

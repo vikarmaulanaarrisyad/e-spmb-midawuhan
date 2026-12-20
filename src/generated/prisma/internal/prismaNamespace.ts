@@ -397,6 +397,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
+  RolePanitia: 'RolePanitia',
+  Guru: 'Guru',
   User: 'User',
   GelombangPendaftaran: 'GelombangPendaftaran',
   Pendaftar: 'Pendaftar',
@@ -417,10 +419,158 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "gelombangPendaftaran" | "pendaftar" | "dokumenPendaftar" | "auditLog"
+    modelProps: "rolePanitia" | "guru" | "user" | "gelombangPendaftaran" | "pendaftar" | "dokumenPendaftar" | "auditLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
+    RolePanitia: {
+      payload: Prisma.$RolePanitiaPayload<ExtArgs>
+      fields: Prisma.RolePanitiaFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RolePanitiaFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RolePanitiaFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>
+        }
+        findFirst: {
+          args: Prisma.RolePanitiaFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RolePanitiaFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>
+        }
+        findMany: {
+          args: Prisma.RolePanitiaFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>[]
+        }
+        create: {
+          args: Prisma.RolePanitiaCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>
+        }
+        createMany: {
+          args: Prisma.RolePanitiaCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RolePanitiaCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>[]
+        }
+        delete: {
+          args: Prisma.RolePanitiaDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>
+        }
+        update: {
+          args: Prisma.RolePanitiaUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>
+        }
+        deleteMany: {
+          args: Prisma.RolePanitiaDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RolePanitiaUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RolePanitiaUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>[]
+        }
+        upsert: {
+          args: Prisma.RolePanitiaUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RolePanitiaPayload>
+        }
+        aggregate: {
+          args: Prisma.RolePanitiaAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRolePanitia>
+        }
+        groupBy: {
+          args: Prisma.RolePanitiaGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RolePanitiaGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RolePanitiaCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RolePanitiaCountAggregateOutputType> | number
+        }
+      }
+    }
+    Guru: {
+      payload: Prisma.$GuruPayload<ExtArgs>
+      fields: Prisma.GuruFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GuruFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GuruFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>
+        }
+        findFirst: {
+          args: Prisma.GuruFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GuruFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>
+        }
+        findMany: {
+          args: Prisma.GuruFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>[]
+        }
+        create: {
+          args: Prisma.GuruCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>
+        }
+        createMany: {
+          args: Prisma.GuruCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GuruCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>[]
+        }
+        delete: {
+          args: Prisma.GuruDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>
+        }
+        update: {
+          args: Prisma.GuruUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>
+        }
+        deleteMany: {
+          args: Prisma.GuruDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GuruUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GuruUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>[]
+        }
+        upsert: {
+          args: Prisma.GuruUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GuruPayload>
+        }
+        aggregate: {
+          args: Prisma.GuruAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGuru>
+        }
+        groupBy: {
+          args: Prisma.GuruGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GuruGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GuruCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GuruCountAggregateOutputType> | number
+        }
+      }
+    }
     User: {
       payload: Prisma.$UserPayload<ExtArgs>
       fields: Prisma.UserFieldRefs
@@ -830,12 +980,45 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const RolePanitiaScalarFieldEnum = {
+  id: 'id',
+  kode: 'kode',
+  nama: 'nama',
+  deskripsi: 'deskripsi',
+  permissions: 'permissions',
+  isSystem: 'isSystem',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RolePanitiaScalarFieldEnum = (typeof RolePanitiaScalarFieldEnum)[keyof typeof RolePanitiaScalarFieldEnum]
+
+
+export const GuruScalarFieldEnum = {
+  id: 'id',
+  nip: 'nip',
+  namaLengkap: 'namaLengkap',
+  email: 'email',
+  noHpWa: 'noHpWa',
+  jabatanSekolah: 'jabatanSekolah',
+  statusKepegawaian: 'statusKepegawaian',
+  isActive: 'isActive',
+  userId: 'userId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GuruScalarFieldEnum = (typeof GuruScalarFieldEnum)[keyof typeof GuruScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   name: 'name',
   email: 'email',
   passwordHash: 'passwordHash',
   role: 'role',
+  rolePanitiaId: 'rolePanitiaId',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1022,20 +1205,6 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
- * Reference to a field of type 'Role'
- */
-export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role'>
-    
-
-
-/**
- * Reference to a field of type 'Role[]'
- */
-export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role[]'>
-    
-
-
-/**
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
@@ -1053,6 +1222,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Role'
+ */
+export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role'>
+    
+
+
+/**
+ * Reference to a field of type 'Role[]'
+ */
+export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Role[]'>
     
 
 
@@ -1304,6 +1487,8 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
  */
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
+  rolePanitia?: Prisma.RolePanitiaOmit
+  guru?: Prisma.GuruOmit
   user?: Prisma.UserOmit
   gelombangPendaftaran?: Prisma.GelombangPendaftaranOmit
   pendaftar?: Prisma.PendaftarOmit

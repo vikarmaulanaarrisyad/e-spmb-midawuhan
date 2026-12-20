@@ -5,7 +5,11 @@ import {
   type NextMiddleware,
   type NextRequest,
 } from "next/server";
-import { authConfig, isAdminRole } from "@/lib/auth.config";
+import {
+  authConfig,
+  canAccessAdminPath,
+  isAdminRole,
+} from "@/lib/auth.config";
 import { env } from "@/lib/env";
 
 const handleAuthProxy: (
@@ -25,11 +29,7 @@ const handleAuthProxy: (
       return NextResponse.redirect(loginUrl);
     }
 
-    if (
-      (pathname.startsWith("/admin/pengaturan") ||
-        pathname.startsWith("/admin/audit-log")) &&
-      sessionUser?.role !== "SUPERADMIN"
-    ) {
+    if (!canAccessAdminPath(sessionUser, pathname)) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }
 
@@ -58,7 +58,7 @@ function getAuthProxy(): NextMiddleware {
 
 /**
  * Next.js 16 Proxy (pengganti middleware.ts yang telah deprecated di Next.js 16)
- * untuk memproteksi seluruh route panel admin dan mengarahkan sesi belum login ke /login.
+ * untuk memproteksi seluruh route panel admin berdasarkan peran & hak akses.
  */
 export function proxy(request: NextRequest, event: NextFetchEvent) {
   return getAuthProxy()(request, event);

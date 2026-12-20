@@ -479,10 +479,6 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type GelombangPendaftaranCreateNestedOneWithoutPendaftarsInput = {
   create?: Prisma.XOR<Prisma.GelombangPendaftaranCreateWithoutPendaftarsInput, Prisma.GelombangPendaftaranUncheckedCreateWithoutPendaftarsInput>
   connectOrCreate?: Prisma.GelombangPendaftaranCreateOrConnectWithoutPendaftarsInput

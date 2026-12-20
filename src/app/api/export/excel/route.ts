@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth, isAdminRole } from "@/lib/auth";
+import { auth, getAuthorizedAdminUser, isAdminRole } from "@/lib/auth";
 import { generateAcceptedPendaftarExcelBuffer } from "@/features/verifikasi/service";
 
 /**
@@ -7,7 +7,7 @@ import { generateAcceptedPendaftarExcelBuffer } from "@/features/verifikasi/serv
  * dalam format `.xlsx` (siap olah untuk EMIS Kemenag / RDM).
  */
 export async function GET(request: NextRequest): Promise<Response> {
-  // Wajib cek sesi Admin/Panitia di baris paling atas
+  // Wajib cek sesi & izin export di baris paling atas
   const session = await auth();
   if (!session?.user) {
     return NextResponse.json(
@@ -19,6 +19,17 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (!isAdminRole(session.user.role)) {
     return NextResponse.json(
       { success: false, error: "Akses ditolak." },
+      { status: 403 }
+    );
+  }
+
+  const adminUser = await getAuthorizedAdminUser("EXPORT_EXCEL");
+  if (!adminUser) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Akses ditolak. Role Anda tidak memiliki izin export Excel.",
+      },
       { status: 403 }
     );
   }

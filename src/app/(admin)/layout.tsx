@@ -1,7 +1,7 @@
 import * as React from "react";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/features/auth/actions";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { AdminFooter } from "@/components/organisms/admin-footer";
 import { AdminHeader } from "@/components/organisms/admin-header";
 import { AdminSidebar } from "@/components/organisms/admin-sidebar";
@@ -11,16 +11,18 @@ async function AdminProtectedShell({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
+  const adminUser = await getAuthorizedAdminUser();
 
-  if (!session?.user || !isAdminRole(session.user.role)) {
+  if (!adminUser) {
     redirect("/login");
   }
 
   const sidebarUser = {
-    name: session.user.name,
-    email: session.user.email,
-    role: session.user.role,
+    name: adminUser.name,
+    email: adminUser.email,
+    role: adminUser.role,
+    roleLabel: adminUser.roleLabel,
+    permissions: adminUser.permissions,
   };
 
   return (

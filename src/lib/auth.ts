@@ -1,12 +1,27 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { findUserByEmailForAuth } from "@/features/auth/repository";
+import type { Role } from "@/generated/prisma/client";
+import {
+  findUserByEmailForAuth,
+  findUserById,
+} from "@/features/auth/repository";
 import { loginSchema } from "@/features/auth/schema";
-import { authConfig } from "@/lib/auth.config";
+import { authConfig, isAdminRole } from "@/lib/auth.config";
 import { env } from "@/lib/env";
+import { hasPermission, type PermissionKey } from "@/lib/permissions";
 
 export { ADMIN_ROLES, isAdminRole } from "@/lib/auth.config";
+
+export interface AuthorizedAdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  rolePanitiaId: string | null;
+  roleLabel: string;
+  permissions: PermissionKey[];
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   ...authConfig,
@@ -43,8 +58,46 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
           name: user.name,
           email: user.email,
           role: user.role,
+          rolePanitiaId: user.rolePanitiaId,
+          roleLabel: user.roleLabel,
+          permissions: user.permissions,
         };
       },
     }),
   ],
 }));
+
+/**
+ * Mengambil konteks pengguna admin terbaru dari database (status aktif & permission role dinamis).
+ * Mengembalikan null jika belum login, akun dinonaktifkan, atau bukan role admin/panitia.
+ */
+export async function getAuthorizedAdminUser(
+  requiredPermission?: PermissionKey
+): Promise<AuthorizedAdminUser | null> {
+  const session = await auth();
+  if (!session?.user || !isAdminRole(session.user.role)) {
+    return null;
+  }
+
+  const dbUser = await findUserById(session.user.id);
+  if (!dbUser || !dbUser.isActive || !isAdminRole(dbUser.role)) {
+    return null;
+  }
+
+  if (
+    requiredPermission &&
+    !hasPermission(dbUser.role, dbUser.permissions, requiredPermission)
+  ) {
+    return null;
+  }
+
+  return {
+    id: dbUser.id,
+    name: dbUser.name,
+    email: dbUser.email,
+    role: dbUser.role,
+    rolePanitiaId: dbUser.rolePanitiaId,
+    roleLabel: dbUser.roleLabel,
+    permissions: dbUser.permissions,
+  };
+}
