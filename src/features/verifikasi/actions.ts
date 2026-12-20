@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAuthorizedAdminUser } from "@/lib/auth";
+import {
+  getAuthorizedAdminUser,
+  getAuthorizedAdminUserAny,
+} from "@/lib/auth";
 import { canViewAllPendaftar } from "@/lib/permissions";
 import {
   auditLogQuerySchema,
@@ -109,7 +112,12 @@ export async function getDashboardStatsAction(): Promise<
 export async function getPendaftarTableAction(
   rawQuery: Partial<PendaftarFilterQueryInput>
 ): Promise<ActionResponse<PendaftarTableResult>> {
-  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_READ");
+  const adminUser = await getAuthorizedAdminUserAny([
+    "PENDAFTAR_READ",
+    "PENDAFTAR_READ_ALL",
+    "PENDAFTAR_WRITE",
+    "VERIFIKASI_MANAGE",
+  ]);
   if (!adminUser) {
     return {
       success: false,

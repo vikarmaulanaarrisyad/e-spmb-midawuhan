@@ -17,6 +17,8 @@ import {
   DEFAULT_PANITIA_PERMISSIONS,
   PERMISSION_DEFINITIONS,
   PERMISSION_KEYS,
+  TIM_INPUT_PERMISSIONS,
+  VERIFIKATOR_PERMISSIONS,
   type PermissionKey,
 } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
@@ -174,6 +176,24 @@ function RoleFormBody({
             >
               <CheckSquare className="size-3.5 text-primary" />
               <span>Semua</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 bg-card px-2 text-xs"
+              onClick={() => applyPreset(TIM_INPUT_PERMISSIONS)}
+            >
+              <span>Tim Input Guru</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 bg-card px-2 text-xs"
+              onClick={() => applyPreset(VERIFIKATOR_PERMISSIONS)}
+            >
+              <span>Tim Verifikator</span>
             </Button>
             <Button
               type="button"

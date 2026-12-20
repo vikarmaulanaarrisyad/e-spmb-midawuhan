@@ -65,6 +65,10 @@ export interface PendaftarPublicRecord {
   noHpWa: string;
   status: StatusPendaftaran;
   catatanVerifikasi: string | null;
+  isDaftarUlang: boolean;
+  tanggalDaftarUlang: Date | null;
+  kelasPenempatan: string | null;
+  nisMadrasah: string | null;
   verifiedAt: Date | null;
   createdAt: Date;
   gelombang: {
@@ -100,6 +104,10 @@ const PUBLIC_PENDAFTAR_SELECT = {
   noHpWa: true,
   status: true,
   catatanVerifikasi: true,
+  isDaftarUlang: true,
+  tanggalDaftarUlang: true,
+  kelasPenempatan: true,
+  nisMadrasah: true,
   verifiedAt: true,
   createdAt: true,
   gelombang: {

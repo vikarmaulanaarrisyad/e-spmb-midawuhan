@@ -2,18 +2,19 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { PendaftarVerificationView } from "@/features/verifikasi/components/pendaftar-verification-view";
 import { getPendaftarTableData } from "@/features/verifikasi/service";
-import { getAuthorizedAdminUser } from "@/lib/auth";
+import { getAuthorizedAdminUserAny } from "@/lib/auth";
 import { canViewAllPendaftar } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function PendaftarPageContent() {
-  const adminUser = await getAuthorizedAdminUser();
+  const adminUser = await getAuthorizedAdminUserAny([
+    "PENDAFTAR_READ",
+    "PENDAFTAR_READ_ALL",
+    "PENDAFTAR_WRITE",
+    "VERIFIKASI_MANAGE",
+  ]);
   if (!adminUser) {
     redirect("/login");
-  }
-  const allowed = await getAuthorizedAdminUser("PENDAFTAR_READ");
-  if (!allowed) {
-    redirect("/admin");
   }
 
   const canViewAll = canViewAllPendaftar(

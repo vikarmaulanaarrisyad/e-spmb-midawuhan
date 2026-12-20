@@ -100,6 +100,11 @@ export type PendaftarMinAggregateOutputType = {
   catatanVerifikasi: string | null
   verifiedById: string | null
   verifiedAt: Date | null
+  isDaftarUlang: boolean | null
+  tanggalDaftarUlang: Date | null
+  kelasPenempatan: string | null
+  nisMadrasah: string | null
+  catatanDaftarUlang: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -168,6 +173,11 @@ export type PendaftarMaxAggregateOutputType = {
   catatanVerifikasi: string | null
   verifiedById: string | null
   verifiedAt: Date | null
+  isDaftarUlang: boolean | null
+  tanggalDaftarUlang: Date | null
+  kelasPenempatan: string | null
+  nisMadrasah: string | null
+  catatanDaftarUlang: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -236,6 +246,11 @@ export type PendaftarCountAggregateOutputType = {
   catatanVerifikasi: number
   verifiedById: number
   verifiedAt: number
+  isDaftarUlang: number
+  tanggalDaftarUlang: number
+  kelasPenempatan: number
+  nisMadrasah: number
+  catatanDaftarUlang: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -316,6 +331,11 @@ export type PendaftarMinAggregateInputType = {
   catatanVerifikasi?: true
   verifiedById?: true
   verifiedAt?: true
+  isDaftarUlang?: true
+  tanggalDaftarUlang?: true
+  kelasPenempatan?: true
+  nisMadrasah?: true
+  catatanDaftarUlang?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -384,6 +404,11 @@ export type PendaftarMaxAggregateInputType = {
   catatanVerifikasi?: true
   verifiedById?: true
   verifiedAt?: true
+  isDaftarUlang?: true
+  tanggalDaftarUlang?: true
+  kelasPenempatan?: true
+  nisMadrasah?: true
+  catatanDaftarUlang?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -452,6 +477,11 @@ export type PendaftarCountAggregateInputType = {
   catatanVerifikasi?: true
   verifiedById?: true
   verifiedAt?: true
+  isDaftarUlang?: true
+  tanggalDaftarUlang?: true
+  kelasPenempatan?: true
+  nisMadrasah?: true
+  catatanDaftarUlang?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -607,6 +637,11 @@ export type PendaftarGroupByOutputType = {
   catatanVerifikasi: string | null
   verifiedById: string | null
   verifiedAt: Date | null
+  isDaftarUlang: boolean
+  tanggalDaftarUlang: Date | null
+  kelasPenempatan: string | null
+  nisMadrasah: string | null
+  catatanDaftarUlang: string | null
   createdAt: Date
   updatedAt: Date
   _count: PendaftarCountAggregateOutputType | null
@@ -698,6 +733,11 @@ export type PendaftarWhereInput = {
   catatanVerifikasi?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   verifiedById?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   verifiedAt?: Prisma.DateTimeNullableFilter<"Pendaftar"> | Date | string | null
+  isDaftarUlang?: Prisma.BoolFilter<"Pendaftar"> | boolean
+  tanggalDaftarUlang?: Prisma.DateTimeNullableFilter<"Pendaftar"> | Date | string | null
+  kelasPenempatan?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
+  nisMadrasah?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
+  catatanDaftarUlang?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Pendaftar"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Pendaftar"> | Date | string
   gelombang?: Prisma.XOR<Prisma.GelombangPendaftaranScalarRelationFilter, Prisma.GelombangPendaftaranWhereInput>
@@ -771,6 +811,11 @@ export type PendaftarOrderByWithRelationInput = {
   catatanVerifikasi?: Prisma.SortOrderInput | Prisma.SortOrder
   verifiedById?: Prisma.SortOrderInput | Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  isDaftarUlang?: Prisma.SortOrder
+  tanggalDaftarUlang?: Prisma.SortOrderInput | Prisma.SortOrder
+  kelasPenempatan?: Prisma.SortOrderInput | Prisma.SortOrder
+  nisMadrasah?: Prisma.SortOrderInput | Prisma.SortOrder
+  catatanDaftarUlang?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   gelombang?: Prisma.GelombangPendaftaranOrderByWithRelationInput
@@ -847,6 +892,11 @@ export type PendaftarWhereUniqueInput = Prisma.AtLeast<{
   catatanVerifikasi?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   verifiedById?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   verifiedAt?: Prisma.DateTimeNullableFilter<"Pendaftar"> | Date | string | null
+  isDaftarUlang?: Prisma.BoolFilter<"Pendaftar"> | boolean
+  tanggalDaftarUlang?: Prisma.DateTimeNullableFilter<"Pendaftar"> | Date | string | null
+  kelasPenempatan?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
+  nisMadrasah?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
+  catatanDaftarUlang?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Pendaftar"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Pendaftar"> | Date | string
   gelombang?: Prisma.XOR<Prisma.GelombangPendaftaranScalarRelationFilter, Prisma.GelombangPendaftaranWhereInput>
@@ -920,6 +970,11 @@ export type PendaftarOrderByWithAggregationInput = {
   catatanVerifikasi?: Prisma.SortOrderInput | Prisma.SortOrder
   verifiedById?: Prisma.SortOrderInput | Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  isDaftarUlang?: Prisma.SortOrder
+  tanggalDaftarUlang?: Prisma.SortOrderInput | Prisma.SortOrder
+  kelasPenempatan?: Prisma.SortOrderInput | Prisma.SortOrder
+  nisMadrasah?: Prisma.SortOrderInput | Prisma.SortOrder
+  catatanDaftarUlang?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PendaftarCountOrderByAggregateInput
@@ -996,6 +1051,11 @@ export type PendaftarScalarWhereWithAggregatesInput = {
   catatanVerifikasi?: Prisma.StringNullableWithAggregatesFilter<"Pendaftar"> | string | null
   verifiedById?: Prisma.StringNullableWithAggregatesFilter<"Pendaftar"> | string | null
   verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Pendaftar"> | Date | string | null
+  isDaftarUlang?: Prisma.BoolWithAggregatesFilter<"Pendaftar"> | boolean
+  tanggalDaftarUlang?: Prisma.DateTimeNullableWithAggregatesFilter<"Pendaftar"> | Date | string | null
+  kelasPenempatan?: Prisma.StringNullableWithAggregatesFilter<"Pendaftar"> | string | null
+  nisMadrasah?: Prisma.StringNullableWithAggregatesFilter<"Pendaftar"> | string | null
+  catatanDaftarUlang?: Prisma.StringNullableWithAggregatesFilter<"Pendaftar"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Pendaftar"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Pendaftar"> | Date | string
 }
@@ -1061,6 +1121,11 @@ export type PendaftarCreateInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   gelombang: Prisma.GelombangPendaftaranCreateNestedOneWithoutPendaftarsInput
@@ -1134,6 +1199,11 @@ export type PendaftarUncheckedCreateInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedCreateNestedManyWithoutPendaftarInput
@@ -1201,6 +1271,11 @@ export type PendaftarUpdateInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gelombang?: Prisma.GelombangPendaftaranUpdateOneRequiredWithoutPendaftarsNestedInput
@@ -1274,6 +1349,11 @@ export type PendaftarUncheckedUpdateInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedUpdateManyWithoutPendaftarNestedInput
@@ -1344,6 +1424,11 @@ export type PendaftarCreateManyInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1409,6 +1494,11 @@ export type PendaftarUpdateManyMutationInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1477,6 +1567,11 @@ export type PendaftarUncheckedUpdateManyInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1555,6 +1650,11 @@ export type PendaftarCountOrderByAggregateInput = {
   catatanVerifikasi?: Prisma.SortOrder
   verifiedById?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
+  isDaftarUlang?: Prisma.SortOrder
+  tanggalDaftarUlang?: Prisma.SortOrder
+  kelasPenempatan?: Prisma.SortOrder
+  nisMadrasah?: Prisma.SortOrder
+  catatanDaftarUlang?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1628,6 +1728,11 @@ export type PendaftarMaxOrderByAggregateInput = {
   catatanVerifikasi?: Prisma.SortOrder
   verifiedById?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
+  isDaftarUlang?: Prisma.SortOrder
+  tanggalDaftarUlang?: Prisma.SortOrder
+  kelasPenempatan?: Prisma.SortOrder
+  nisMadrasah?: Prisma.SortOrder
+  catatanDaftarUlang?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1696,6 +1801,11 @@ export type PendaftarMinOrderByAggregateInput = {
   catatanVerifikasi?: Prisma.SortOrder
   verifiedById?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
+  isDaftarUlang?: Prisma.SortOrder
+  tanggalDaftarUlang?: Prisma.SortOrder
+  kelasPenempatan?: Prisma.SortOrder
+  nisMadrasah?: Prisma.SortOrder
+  catatanDaftarUlang?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -1952,6 +2062,11 @@ export type PendaftarCreateWithoutPenanggungJawabInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   gelombang: Prisma.GelombangPendaftaranCreateNestedOneWithoutPendaftarsInput
@@ -2023,6 +2138,11 @@ export type PendaftarUncheckedCreateWithoutPenanggungJawabInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedCreateNestedManyWithoutPendaftarInput
@@ -2100,6 +2220,11 @@ export type PendaftarCreateWithoutVerifiedByInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   gelombang: Prisma.GelombangPendaftaranCreateNestedOneWithoutPendaftarsInput
@@ -2171,6 +2296,11 @@ export type PendaftarUncheckedCreateWithoutVerifiedByInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedCreateNestedManyWithoutPendaftarInput
@@ -2270,6 +2400,11 @@ export type PendaftarScalarWhereInput = {
   catatanVerifikasi?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   verifiedById?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   verifiedAt?: Prisma.DateTimeNullableFilter<"Pendaftar"> | Date | string | null
+  isDaftarUlang?: Prisma.BoolFilter<"Pendaftar"> | boolean
+  tanggalDaftarUlang?: Prisma.DateTimeNullableFilter<"Pendaftar"> | Date | string | null
+  kelasPenempatan?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
+  nisMadrasah?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
+  catatanDaftarUlang?: Prisma.StringNullableFilter<"Pendaftar"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Pendaftar"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Pendaftar"> | Date | string
 }
@@ -2351,6 +2486,11 @@ export type PendaftarCreateWithoutGelombangInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   penanggungJawab?: Prisma.UserCreateNestedOneWithoutManagedPendaftarsInput
@@ -2422,6 +2562,11 @@ export type PendaftarUncheckedCreateWithoutGelombangInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedCreateNestedManyWithoutPendaftarInput
@@ -2515,6 +2660,11 @@ export type PendaftarCreateWithoutDokumenInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   gelombang: Prisma.GelombangPendaftaranCreateNestedOneWithoutPendaftarsInput
@@ -2587,6 +2737,11 @@ export type PendaftarUncheckedCreateWithoutDokumenInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPendaftarInput
@@ -2669,6 +2824,11 @@ export type PendaftarUpdateWithoutDokumenInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gelombang?: Prisma.GelombangPendaftaranUpdateOneRequiredWithoutPendaftarsNestedInput
@@ -2741,6 +2901,11 @@ export type PendaftarUncheckedUpdateWithoutDokumenInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutPendaftarNestedInput
@@ -2807,6 +2972,11 @@ export type PendaftarCreateWithoutAuditLogsInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   gelombang: Prisma.GelombangPendaftaranCreateNestedOneWithoutPendaftarsInput
@@ -2879,6 +3049,11 @@ export type PendaftarUncheckedCreateWithoutAuditLogsInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedCreateNestedManyWithoutPendaftarInput
@@ -2961,6 +3136,11 @@ export type PendaftarUpdateWithoutAuditLogsInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gelombang?: Prisma.GelombangPendaftaranUpdateOneRequiredWithoutPendaftarsNestedInput
@@ -3033,6 +3213,11 @@ export type PendaftarUncheckedUpdateWithoutAuditLogsInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedUpdateManyWithoutPendaftarNestedInput
@@ -3101,6 +3286,11 @@ export type PendaftarCreateManyPenanggungJawabInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3168,6 +3358,11 @@ export type PendaftarCreateManyVerifiedByInput = {
   status?: $Enums.StatusPendaftaran
   catatanVerifikasi?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3233,6 +3428,11 @@ export type PendaftarUpdateWithoutPenanggungJawabInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gelombang?: Prisma.GelombangPendaftaranUpdateOneRequiredWithoutPendaftarsNestedInput
@@ -3304,6 +3504,11 @@ export type PendaftarUncheckedUpdateWithoutPenanggungJawabInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedUpdateManyWithoutPendaftarNestedInput
@@ -3373,6 +3578,11 @@ export type PendaftarUncheckedUpdateManyWithoutPenanggungJawabInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -3438,6 +3648,11 @@ export type PendaftarUpdateWithoutVerifiedByInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   gelombang?: Prisma.GelombangPendaftaranUpdateOneRequiredWithoutPendaftarsNestedInput
@@ -3509,6 +3724,11 @@ export type PendaftarUncheckedUpdateWithoutVerifiedByInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedUpdateManyWithoutPendaftarNestedInput
@@ -3578,6 +3798,11 @@ export type PendaftarUncheckedUpdateManyWithoutVerifiedByInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -3645,6 +3870,11 @@ export type PendaftarCreateManyGelombangInput = {
   catatanVerifikasi?: string | null
   verifiedById?: string | null
   verifiedAt?: Date | string | null
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: Date | string | null
+  kelasPenempatan?: string | null
+  nisMadrasah?: string | null
+  catatanDaftarUlang?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -3710,6 +3940,11 @@ export type PendaftarUpdateWithoutGelombangInput = {
   status?: Prisma.EnumStatusPendaftaranFieldUpdateOperationsInput | $Enums.StatusPendaftaran
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   penanggungJawab?: Prisma.UserUpdateOneWithoutManagedPendaftarsNestedInput
@@ -3781,6 +4016,11 @@ export type PendaftarUncheckedUpdateWithoutGelombangInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   dokumen?: Prisma.DokumenPendaftarUncheckedUpdateManyWithoutPendaftarNestedInput
@@ -3850,6 +4090,11 @@ export type PendaftarUncheckedUpdateManyWithoutGelombangInput = {
   catatanVerifikasi?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  isDaftarUlang?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  tanggalDaftarUlang?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  kelasPenempatan?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  nisMadrasah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  catatanDaftarUlang?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -3958,6 +4203,11 @@ export type PendaftarSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   catatanVerifikasi?: boolean
   verifiedById?: boolean
   verifiedAt?: boolean
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: boolean
+  kelasPenempatan?: boolean
+  nisMadrasah?: boolean
+  catatanDaftarUlang?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   gelombang?: boolean | Prisma.GelombangPendaftaranDefaultArgs<ExtArgs>
@@ -4032,6 +4282,11 @@ export type PendaftarSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   catatanVerifikasi?: boolean
   verifiedById?: boolean
   verifiedAt?: boolean
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: boolean
+  kelasPenempatan?: boolean
+  nisMadrasah?: boolean
+  catatanDaftarUlang?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   gelombang?: boolean | Prisma.GelombangPendaftaranDefaultArgs<ExtArgs>
@@ -4103,6 +4358,11 @@ export type PendaftarSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   catatanVerifikasi?: boolean
   verifiedById?: boolean
   verifiedAt?: boolean
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: boolean
+  kelasPenempatan?: boolean
+  nisMadrasah?: boolean
+  catatanDaftarUlang?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   gelombang?: boolean | Prisma.GelombangPendaftaranDefaultArgs<ExtArgs>
@@ -4174,11 +4434,16 @@ export type PendaftarSelectScalar = {
   catatanVerifikasi?: boolean
   verifiedById?: boolean
   verifiedAt?: boolean
+  isDaftarUlang?: boolean
+  tanggalDaftarUlang?: boolean
+  kelasPenempatan?: boolean
+  nisMadrasah?: boolean
+  catatanDaftarUlang?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PendaftarOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nomorPendaftaran" | "gelombangId" | "namaLengkap" | "nik" | "nisn" | "noKk" | "noAktaLahir" | "tempatLahir" | "tanggalLahir" | "jenisKelamin" | "agama" | "kewarganegaraan" | "anakKe" | "jumlahSaudara" | "citaCita" | "hobi" | "tinggalDengan" | "jarakKeSekolah" | "transportasi" | "asalSekolah" | "npsnAsal" | "noKip" | "alamat" | "rt" | "rw" | "desaKelurahan" | "kecamatan" | "kabupaten" | "provinsi" | "kodePos" | "namaKepalaKeluarga" | "namaAyah" | "statusAyah" | "nikAyah" | "tempatLahirAyah" | "tanggalLahirAyah" | "pendidikanAyah" | "pekerjaanAyah" | "penghasilanAyah" | "namaIbu" | "statusIbu" | "nikIbu" | "tempatLahirIbu" | "tanggalLahirIbu" | "pendidikanIbu" | "pekerjaanIbu" | "penghasilanIbu" | "namaWali" | "nikWali" | "hubunganWali" | "pendidikanWali" | "pekerjaanWali" | "penghasilanWali" | "noHpWa" | "emailOrtu" | "driveFolderId" | "penanggungJawabId" | "submittedAt" | "status" | "catatanVerifikasi" | "verifiedById" | "verifiedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["pendaftar"]>
+export type PendaftarOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nomorPendaftaran" | "gelombangId" | "namaLengkap" | "nik" | "nisn" | "noKk" | "noAktaLahir" | "tempatLahir" | "tanggalLahir" | "jenisKelamin" | "agama" | "kewarganegaraan" | "anakKe" | "jumlahSaudara" | "citaCita" | "hobi" | "tinggalDengan" | "jarakKeSekolah" | "transportasi" | "asalSekolah" | "npsnAsal" | "noKip" | "alamat" | "rt" | "rw" | "desaKelurahan" | "kecamatan" | "kabupaten" | "provinsi" | "kodePos" | "namaKepalaKeluarga" | "namaAyah" | "statusAyah" | "nikAyah" | "tempatLahirAyah" | "tanggalLahirAyah" | "pendidikanAyah" | "pekerjaanAyah" | "penghasilanAyah" | "namaIbu" | "statusIbu" | "nikIbu" | "tempatLahirIbu" | "tanggalLahirIbu" | "pendidikanIbu" | "pekerjaanIbu" | "penghasilanIbu" | "namaWali" | "nikWali" | "hubunganWali" | "pendidikanWali" | "pekerjaanWali" | "penghasilanWali" | "noHpWa" | "emailOrtu" | "driveFolderId" | "penanggungJawabId" | "submittedAt" | "status" | "catatanVerifikasi" | "verifiedById" | "verifiedAt" | "isDaftarUlang" | "tanggalDaftarUlang" | "kelasPenempatan" | "nisMadrasah" | "catatanDaftarUlang" | "createdAt" | "updatedAt", ExtArgs["result"]["pendaftar"]>
 export type PendaftarInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   gelombang?: boolean | Prisma.GelombangPendaftaranDefaultArgs<ExtArgs>
   penanggungJawab?: boolean | Prisma.Pendaftar$penanggungJawabArgs<ExtArgs>
@@ -4271,6 +4536,11 @@ export type $PendaftarPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     catatanVerifikasi: string | null
     verifiedById: string | null
     verifiedAt: Date | null
+    isDaftarUlang: boolean
+    tanggalDaftarUlang: Date | null
+    kelasPenempatan: string | null
+    nisMadrasah: string | null
+    catatanDaftarUlang: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["pendaftar"]>
@@ -4764,6 +5034,11 @@ export interface PendaftarFieldRefs {
   readonly catatanVerifikasi: Prisma.FieldRef<"Pendaftar", 'String'>
   readonly verifiedById: Prisma.FieldRef<"Pendaftar", 'String'>
   readonly verifiedAt: Prisma.FieldRef<"Pendaftar", 'DateTime'>
+  readonly isDaftarUlang: Prisma.FieldRef<"Pendaftar", 'Boolean'>
+  readonly tanggalDaftarUlang: Prisma.FieldRef<"Pendaftar", 'DateTime'>
+  readonly kelasPenempatan: Prisma.FieldRef<"Pendaftar", 'String'>
+  readonly nisMadrasah: Prisma.FieldRef<"Pendaftar", 'String'>
+  readonly catatanDaftarUlang: Prisma.FieldRef<"Pendaftar", 'String'>
   readonly createdAt: Prisma.FieldRef<"Pendaftar", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Pendaftar", 'DateTime'>
 }

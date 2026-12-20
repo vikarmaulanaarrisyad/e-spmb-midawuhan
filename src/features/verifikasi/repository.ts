@@ -189,6 +189,9 @@ export interface AcceptedPendaftarExportRecord {
   penghasilanWali: string | null;
   noHpWa: string;
   emailOrtu: string | null;
+  isDaftarUlang: boolean;
+  kelasPenempatan: string | null;
+  nisMadrasah: string | null;
   createdAt: Date;
   verifiedAt: Date | null;
   gelombang: {
@@ -728,6 +731,9 @@ export async function findAcceptedPendaftarForExport(
       penghasilanWali: true,
       noHpWa: true,
       emailOrtu: true,
+      isDaftarUlang: true,
+      kelasPenempatan: true,
+      nisMadrasah: true,
       createdAt: true,
       verifiedAt: true,
       gelombang: {

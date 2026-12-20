@@ -1107,6 +1107,11 @@ export const PendaftarScalarFieldEnum = {
   catatanVerifikasi: 'catatanVerifikasi',
   verifiedById: 'verifiedById',
   verifiedAt: 'verifiedAt',
+  isDaftarUlang: 'isDaftarUlang',
+  tanggalDaftarUlang: 'tanggalDaftarUlang',
+  kelasPenempatan: 'kelasPenempatan',
+  nisMadrasah: 'nisMadrasah',
+  catatanDaftarUlang: 'catatanDaftarUlang',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

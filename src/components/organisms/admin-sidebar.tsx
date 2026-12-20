@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Award,
   CalendarRange,
   FileCheck2,
   GraduationCap,
@@ -19,7 +20,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/generated/prisma/client";
-import { hasPermission, type PermissionKey } from "@/lib/permissions";
+import {
+  hasAnyPermission,
+  hasPermission,
+  type PermissionKey,
+} from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +45,7 @@ export interface AdminNavItem {
   icon: LucideIcon;
   allowedRoles?: readonly Role[];
   requiredPermission?: PermissionKey;
+  requiredAnyPermissions?: readonly PermissionKey[];
 }
 
 export interface AdminSidebarUser {
@@ -69,7 +75,12 @@ export const DEFAULT_ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     title: "Data Pendaftar",
     href: "/admin/pendaftar",
     icon: Users,
-    requiredPermission: "PENDAFTAR_READ",
+    requiredAnyPermissions: [
+      "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
+      "PENDAFTAR_WRITE",
+      "VERIFIKASI_MANAGE",
+    ],
   },
   {
     title: "Input Murid (EMIS)",
@@ -82,6 +93,17 @@ export const DEFAULT_ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     href: "/admin/verifikasi",
     icon: FileCheck2,
     requiredPermission: "VERIFIKASI_MANAGE",
+  },
+  {
+    title: "Murid Diterima",
+    href: "/admin/diterima",
+    icon: Award,
+    requiredAnyPermissions: [
+      "VERIFIKASI_MANAGE",
+      "EXPORT_EXCEL",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
+    ],
   },
   {
     title: "Gelombang & Kuota",
@@ -145,6 +167,16 @@ function SidebarContent({
     if (
       item.requiredPermission &&
       !hasPermission(user.role, user.permissions, item.requiredPermission)
+    ) {
+      return false;
+    }
+    if (
+      item.requiredAnyPermissions &&
+      !hasAnyPermission(
+        user.role,
+        user.permissions,
+        item.requiredAnyPermissions
+      )
     ) {
       return false;
     }

@@ -254,6 +254,55 @@ export function PendaftaranReceiptCard({
             </p>
           </div>
 
+          {data.status === "DITERIMA" && (
+            <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bold text-primary">
+                  SURAT KETERANGAN DITERIMA — INFO DAFTAR ULANG &amp; KELAS
+                </p>
+                <Badge variant="default">
+                  {data.isDaftarUlang
+                    ? "Sudah Daftar Ulang"
+                    : "Menunggu Daftar Ulang"}
+                </Badge>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border border-primary/20 bg-card px-3 py-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    Status Daftar Ulang
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {data.isDaftarUlang
+                      ? `Sudah (${
+                          data.tanggalDaftarUlang
+                            ? formatDateId(data.tanggalDaftarUlang)
+                            : "-"
+                        })`
+                      : "Segera konfirmasi ke Panitia"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-primary/20 bg-card px-3 py-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    Kelas / Rombel Awal
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {data.kelasPenempatan
+                      ? `Kelas ${data.kelasPenempatan}`
+                      : "Sedang dijadwalkan"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-primary/20 bg-card px-3 py-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    NIS Lokal Madrasah
+                  </p>
+                  <p className="font-mono font-semibold text-foreground">
+                    {data.nisMadrasah || "Dalam proses penerbitan"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {data.catatanVerifikasi && (
             <div className="rounded-xl border border-accent/40 bg-accent/10 p-4 text-xs">
               <p className="mb-1 font-semibold text-foreground">

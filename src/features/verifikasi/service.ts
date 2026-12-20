@@ -130,6 +130,7 @@ export interface SubmitToVerifikatorResult {
 
 export interface BulkAdvanceStageResult {
   updatedCount: number;
+  skippedCount: number;
   targetStatus: "TERVERIFIKASI" | "DITERIMA";
 }
 
@@ -352,9 +353,17 @@ export async function bulkAdvancePendaftarStage(
     throw new Error("Data calon murid yang dipilih tidak ditemukan.");
   }
 
-  const targetIds = targets.map((item) => item.id);
+  const eligible = targets.filter((item) => item.status !== "DRAFT");
+  if (eligible.length === 0) {
+    throw new Error(
+      "Siswa berstatus Draft belum diajukan oleh Guru Penginput. Tunggu pengajuan guru terlebih dahulu."
+    );
+  }
+
+  const targetIds = eligible.map((item) => item.id);
+  const skippedCount = targets.length - eligible.length;
   const rejectedCountByWave = new Map<string, { nama: string; count: number }>();
-  for (const item of targets) {
+  for (const item of eligible) {
     if (item.status === "DITOLAK") {
       const curr = rejectedCountByWave.get(item.gelombangId) ?? {
         nama: item.gelombang.nama,
@@ -393,13 +402,15 @@ export async function bulkAdvancePendaftarStage(
       details: {
         targetStatus: input.targetStatus,
         updatedCount: targetIds.length,
-        nomorPendaftaran: targets.map((item) => item.nomorPendaftaran).slice(0, 50),
+        skippedCount,
+        nomorPendaftaran: eligible.map((item) => item.nomorPendaftaran).slice(0, 50),
       },
     });
   });
 
   return {
     updatedCount: targetIds.length,
+    skippedCount,
     targetStatus: input.targetStatus,
   };
 }
@@ -617,13 +628,11 @@ export async function generateAcceptedPendaftarExcelBuffer(
   });
 
   // Judul Laporan
-  sheet.mergeCells("A1:BF1");
   const titleCell = sheet.getCell("A1");
   titleCell.value =
     "DATA CALON MURID BARU DITERIMA (FORMAT EMIS 4.0 & KARTU KELUARGA) - MI BUSTANUL HUDA DAWUHAN";
   titleCell.font = { bold: true, size: 13, color: { argb: "FF0F172A" } };
 
-  sheet.mergeCells("A2:BF2");
   const subtitleCell = sheet.getCell("A2");
   subtitleCell.value = `Format Siap Olah EMIS 4.0 Kemenag / RDM • Total Siswa Diterima: ${rows.length} • Diekspor: ${new Intl.DateTimeFormat(
     "id-ID",
@@ -637,6 +646,9 @@ export async function generateAcceptedPendaftarExcelBuffer(
   const headers = [
     "No",
     "No. Pendaftaran",
+    "NIS Lokal Madrasah",
+    "Kelas / Rombel",
+    "Status Daftar Ulang",
     "Gelombang",
     "Tahun Ajaran",
     "Nama Lengkap",
@@ -695,6 +707,9 @@ export async function generateAcceptedPendaftarExcelBuffer(
     "Tanggal Daftar",
   ];
 
+  sheet.mergeCells(1, 1, 1, headers.length);
+  sheet.mergeCells(2, 1, 2, headers.length);
+
   const headerRow = sheet.getRow(4);
   headerRow.values = headers;
   headerRow.height = 28;
@@ -715,13 +730,16 @@ export async function generateAcceptedPendaftarExcelBuffer(
   });
 
   const textFormatColumns = new Set([
-    2, 6, 7, 8, 9, 23, 24, 26, 27, 32, 36, 44, 51, 56,
+    2, 3, 9, 10, 11, 12, 26, 27, 29, 30, 35, 39, 47, 54, 59,
   ]);
 
   rows.forEach((item, index) => {
     const rowValues = [
       index + 1,
       item.nomorPendaftaran,
+      item.nisMadrasah ?? "-",
+      item.kelasPenempatan ?? "-",
+      item.isDaftarUlang ? "Sudah Daftar Ulang" : "Belum Daftar Ulang",
       item.gelombang.nama,
       item.gelombang.tahunAjaran,
       item.namaLengkap,

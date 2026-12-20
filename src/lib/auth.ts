@@ -9,7 +9,11 @@ import {
 import { loginSchema } from "@/features/auth/schema";
 import { authConfig, isAdminRole } from "@/lib/auth.config";
 import { env } from "@/lib/env";
-import { hasPermission, type PermissionKey } from "@/lib/permissions";
+import {
+  hasAnyPermission,
+  hasPermission,
+  type PermissionKey,
+} from "@/lib/permissions";
 
 export { ADMIN_ROLES, isAdminRole } from "@/lib/auth.config";
 
@@ -100,4 +104,26 @@ export async function getAuthorizedAdminUser(
     roleLabel: dbUser.roleLabel,
     permissions: dbUser.permissions,
   };
+}
+
+/**
+ * Mengambil konteks pengguna admin terbaru jika memiliki SALAH SATU dari permission yang diminta.
+ */
+export async function getAuthorizedAdminUserAny(
+  requiredPermissions: readonly PermissionKey[]
+): Promise<AuthorizedAdminUser | null> {
+  const adminUser = await getAuthorizedAdminUser();
+  if (!adminUser) {
+    return null;
+  }
+  if (
+    !hasAnyPermission(
+      adminUser.role,
+      adminUser.permissions,
+      requiredPermissions
+    )
+  ) {
+    return null;
+  }
+  return adminUser;
 }

@@ -48,6 +48,14 @@ async function EditPendaftarContent({
     redirect("/admin/pendaftar");
   }
 
+  if (
+    !canVerify &&
+    (editData.values.status === "TERVERIFIKASI" ||
+      editData.values.status === "DITERIMA")
+  ) {
+    redirect("/admin/pendaftar");
+  }
+
   return (
     <AdminPendaftarEmisForm
       waves={waves}

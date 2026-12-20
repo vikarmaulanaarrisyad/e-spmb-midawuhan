@@ -5,7 +5,10 @@ import {
   getFileStreamFromDrive,
   type AllowedMimeType,
 } from "@/lib/google-drive";
-import { hasAnyPermission } from "@/lib/permissions";
+import {
+  canReadPendaftarTable,
+  canViewAllPendaftar,
+} from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 function buildContentDisposition(
@@ -34,12 +37,7 @@ export async function GET(
     );
   }
 
-  if (
-    !hasAnyPermission(adminUser.role, adminUser.permissions, [
-      "PENDAFTAR_READ",
-      "VERIFIKASI_MANAGE",
-    ])
-  ) {
+  if (!canReadPendaftarTable(adminUser.role, adminUser.permissions)) {
     return NextResponse.json(
       {
         success: false,
@@ -66,6 +64,11 @@ export async function GET(
         mimeType: true,
         ukuranByte: true,
         driveFileId: true,
+        pendaftar: {
+          select: {
+            penanggungJawabId: true,
+          },
+        },
       },
     });
 
@@ -73,6 +76,20 @@ export async function GET(
       return NextResponse.json(
         { success: false, error: "Dokumen tidak ditemukan." },
         { status: 404 }
+      );
+    }
+
+    if (
+      !canViewAllPendaftar(adminUser.role, adminUser.permissions) &&
+      dokumen.pendaftar.penanggungJawabId !== adminUser.id
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Akses ditolak. Berkas ini bukan milik pendaftar tanggung jawab Anda.",
+        },
+        { status: 403 }
       );
     }
 

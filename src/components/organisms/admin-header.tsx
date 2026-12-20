@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { hasPermission } from "@/lib/permissions";
+import { canReadPendaftarTable, hasPermission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export interface AdminHeaderProps {
@@ -37,11 +37,7 @@ export interface AdminHeaderProps {
  * Header atas terpadu panel admin (mobile & desktop) dengan akses cepat portal publik dan menu akun RBAC.
  */
 export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
-  const canReadPendaftar = hasPermission(
-    user.role,
-    user.permissions,
-    "PENDAFTAR_READ"
-  );
+  const canReadPendaftar = canReadPendaftarTable(user.role, user.permissions);
   const canWritePendaftar = hasPermission(
     user.role,
     user.permissions,
@@ -173,6 +169,11 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
               {canVerify && (
                 <DropdownMenuItem asChild>
                   <Link href="/admin/verifikasi">Verifikasi Berkas</Link>
+                </DropdownMenuItem>
+              )}
+              {canReadPendaftar && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/diterima">Murid Diterima</Link>
                 </DropdownMenuItem>
               )}
               {canManageGuru && (

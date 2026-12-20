@@ -189,6 +189,13 @@ model Pendaftar {
   verifiedBy        User?             @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
   verifiedAt        DateTime?
 
+  // Proses Pasca-Diterima (Daftar Ulang, Penempatan Rombel & NIS Lokal Madrasah)
+  isDaftarUlang      Boolean   @default(false)
+  tanggalDaftarUlang DateTime?
+  kelasPenempatan    String?
+  nisMadrasah        String?
+  catatanDaftarUlang String?
+
   dokumen   DokumenPendaftar[]
   auditLogs AuditLog[]
 

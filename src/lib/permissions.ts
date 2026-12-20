@@ -98,6 +98,20 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   },
 ] as const;
 
+export const TIM_INPUT_PERMISSIONS: readonly PermissionKey[] = [
+  "DASHBOARD_VIEW",
+  "PENDAFTAR_READ",
+  "PENDAFTAR_WRITE",
+] as const;
+
+export const VERIFIKATOR_PERMISSIONS: readonly PermissionKey[] = [
+  "DASHBOARD_VIEW",
+  "PENDAFTAR_READ",
+  "PENDAFTAR_READ_ALL",
+  "VERIFIKASI_MANAGE",
+  "EXPORT_EXCEL",
+] as const;
+
 export const DEFAULT_PANITIA_PERMISSIONS: readonly PermissionKey[] = [
   "DASHBOARD_VIEW",
   "PENDAFTAR_READ",
@@ -107,6 +121,21 @@ export const DEFAULT_PANITIA_PERMISSIONS: readonly PermissionKey[] = [
   "GELOMBANG_MANAGE",
   "EXPORT_EXCEL",
 ] as const;
+
+export function canReadPendaftarTable(
+  role: string | undefined | null,
+  permissions: readonly string[] | undefined | null
+): boolean {
+  if (role === "SUPERADMIN") {
+    return true;
+  }
+  return hasAnyPermission(role, permissions, [
+    "PENDAFTAR_READ",
+    "PENDAFTAR_READ_ALL",
+    "PENDAFTAR_WRITE",
+    "VERIFIKASI_MANAGE",
+  ]);
+}
 
 export function canViewAllPendaftar(
   role: string | undefined | null,

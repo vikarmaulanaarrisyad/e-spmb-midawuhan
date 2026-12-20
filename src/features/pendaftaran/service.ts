@@ -77,6 +77,10 @@ export interface PendaftaranReceiptData {
   noHpWa: string;
   status: StatusPendaftaran;
   catatanVerifikasi: string | null;
+  isDaftarUlang: boolean;
+  tanggalDaftarUlang: string | null;
+  kelasPenempatan: string | null;
+  nisMadrasah: string | null;
   verifiedAt: string | null;
   createdAt: string;
   gelombang: {
@@ -113,6 +117,12 @@ function toReceiptData(record: PendaftarPublicRecord): PendaftaranReceiptData {
     noHpWa: record.noHpWa,
     status: record.status,
     catatanVerifikasi: record.catatanVerifikasi,
+    isDaftarUlang: record.isDaftarUlang,
+    tanggalDaftarUlang: record.tanggalDaftarUlang
+      ? record.tanggalDaftarUlang.toISOString()
+      : null,
+    kelasPenempatan: record.kelasPenempatan,
+    nisMadrasah: record.nisMadrasah,
     verifiedAt: record.verifiedAt ? record.verifiedAt.toISOString() : null,
     createdAt: record.createdAt.toISOString(),
     gelombang: record.gelombang,

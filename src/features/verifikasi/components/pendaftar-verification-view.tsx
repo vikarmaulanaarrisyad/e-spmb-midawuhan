@@ -29,7 +29,11 @@ import type {
   StatusDokumen,
   StatusPendaftaran,
 } from "@/generated/prisma/client";
-import { hasPermission, type PermissionKey } from "@/lib/permissions";
+import {
+  canViewAllPendaftar,
+  hasPermission,
+  type PermissionKey,
+} from "@/lib/permissions";
 import { ImportPendaftarDialog } from "@/features/pendaftar-admin/components/import-pendaftar-dialog";
 import {
   bulkAdvanceStageAction,
@@ -366,6 +370,82 @@ function VerificationDrawerActions({
   );
 }
 
+function TeacherApplicantActions({
+  applicant,
+  isSubmitting,
+  onSubmitToVerifikator,
+}: {
+  applicant: AdminPendaftarItem;
+  isSubmitting: boolean;
+  onSubmitToVerifikator: (id: string) => Promise<void>;
+}) {
+  const canEdit =
+    applicant.status !== "TERVERIFIKASI" && applicant.status !== "DITERIMA";
+  const canSubmit =
+    applicant.status === "DRAFT" || applicant.status === "PERLU_PERBAIKAN";
+
+  return (
+    <div className="space-y-3">
+      {applicant.status === "PERLU_PERBAIKAN" && (
+        <div className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-xs">
+          <p className="font-semibold text-accent">
+            Dikembalikan oleh Tim Verifikator
+          </p>
+          <p className="mt-1 text-foreground">
+            {applicant.catatanVerifikasi ||
+              "Periksa kembali data dan berkas siswa lalu ajukan ulang."}
+          </p>
+        </div>
+      )}
+
+      {!canEdit && (
+        <p className="rounded-lg border border-primary/25 bg-primary/5 p-2.5 text-xs text-primary">
+          Data murid ini sudah dinyatakan Valid/Diterima oleh Tim Verifikator dan
+          terkunci dari perubahan penginput.
+        </p>
+      )}
+
+      <div className="flex flex-col gap-2">
+        {canEdit && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            asChild
+            className="w-full gap-1.5 bg-card"
+          >
+            <Link href={`/admin/pendaftar/${applicant.id}/edit`}>
+              <Pencil className="size-3.5 text-primary" />
+              <span>Edit / Perbaiki Data EMIS 4.0</span>
+            </Link>
+          </Button>
+        )}
+
+        {canSubmit && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={isSubmitting}
+            onClick={() => void onSubmitToVerifikator(applicant.id)}
+            className="w-full gap-1.5"
+          >
+            {isSubmitting ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Send className="size-3.5" />
+            )}
+            <span>
+              {applicant.status === "PERLU_PERBAIKAN"
+                ? "Ajukan Ulang ke Tim Verifikator"
+                : "Ajukan ke Tim Verifikator"}
+            </span>
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function PendaftarVerificationView({
   initialData,
   userRole,
@@ -379,6 +459,7 @@ export function PendaftarVerificationView({
     userPermissions,
     "VERIFIKASI_MANAGE"
   );
+  const canViewAll = canViewAllPendaftar(userRole, userPermissions);
   const canExport = hasPermission(userRole, userPermissions, "EXPORT_EXCEL");
   const canDelete = hasPermission(
     userRole,
@@ -645,7 +726,11 @@ export function PendaftarVerificationView({
         return;
       }
       setFeedbackSuccess(
-        `${res.data.updatedCount} siswa berhasil diperbarui ke status ${STATUS_LABELS[res.data.targetStatus]}.`
+        `${res.data.updatedCount} siswa berhasil diperbarui ke status ${STATUS_LABELS[res.data.targetStatus]}.${
+          res.data.skippedCount > 0
+            ? ` (${res.data.skippedCount} berstatus Draft dilewati karena belum diajukan guru)`
+            : ""
+        }`
       );
       setSelectedIds(new Set());
       await fetchTableData();
@@ -901,6 +986,49 @@ export function PendaftarVerificationView({
 
   return (
     <div className="space-y-5">
+      {/* Panduan Alur sesuai Hak Akses Role */}
+      <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5 text-xs text-foreground">
+        {canVerify && canWrite ? (
+          <p>
+            <span className="font-semibold text-primary">
+              Akses Penuh Input &amp; Verifikasi:
+            </span>{" "}
+            Anda dapat menginput/mengimpor murid baru sekaligus memeriksa berkas,
+            mengembalikan ke guru penginput, atau meluluskan ke tahap
+            berikutnya.
+          </p>
+        ) : canVerify ? (
+          <p>
+            <span className="font-semibold text-primary">
+              Mode Tim Verifikator:
+            </span>{" "}
+            Klik <span className="font-semibold">Periksa</span> pada data yang
+            diajukan guru/wali untuk memeriksa berkas, mengembalikan jika tidak
+            valid (<span className="font-semibold">Perlu Perbaikan</span>), atau
+            meneruskan ke tahap berikutnya (<span className="font-semibold">Terverifikasi / Diterima</span>).
+          </p>
+        ) : canWrite ? (
+          <p>
+            <span className="font-semibold text-primary">
+              Mode Tim Input Guru:
+            </span>{" "}
+            Anda mengelola calon murid tanggung jawab Anda sendiri. Data baru
+            tersimpan sebagai <span className="font-semibold">Draft</span> —
+            centang murid lalu klik{" "}
+            <span className="font-semibold">Ajukan ke Tim Verifikator</span>,
+            dan perbaiki bila ada pengembalian.
+          </p>
+        ) : (
+          <p>
+            <span className="font-semibold text-primary">
+              Mode Pemantauan:
+            </span>{" "}
+            Anda dapat melihat daftar calon murid dan mengunduh rekap sesuai
+            hak akses role Anda.
+          </p>
+        )}
+      </div>
+
       {/* Top Feedback & Export Action */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
@@ -1105,7 +1233,7 @@ export function PendaftarVerificationView({
               </SelectContent>
             </Select>
 
-            {tableData.penanggungJawabOptions.length > 0 && (
+            {canViewAll && tableData.penanggungJawabOptions.length > 0 && (
               <Select
                 value={penanggungJawabFilter}
                 onValueChange={(value) => {
@@ -1118,14 +1246,14 @@ export function PendaftarVerificationView({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ALL">Semua Penanggung Jawab</SelectItem>
-                  {currentUserId && (
+                  {canWrite && currentUserId && (
                     <SelectItem value={currentUserId}>
                       Inputan Saya Saja
                     </SelectItem>
                   )}
                   <SelectItem value="ONLINE">Mandiri (Online)</SelectItem>
                   {tableData.penanggungJawabOptions
-                    .filter((opt) => opt.id !== currentUserId)
+                    .filter((opt) => !(canWrite && opt.id === currentUserId))
                     .map((opt) => (
                       <SelectItem key={opt.id} value={opt.id}>
                         {opt.name} ({opt.roleLabel})
@@ -1160,19 +1288,31 @@ export function PendaftarVerificationView({
         }
         onVerifyDokumen={canVerify ? handleVerifyDokumen : undefined}
         verificationActions={
-          selectedApplicant && canVerify ? (
-            <VerificationDrawerActions
-              key={selectedApplicant.id}
-              applicant={selectedApplicant}
-              canWrite={canWrite}
-              onUpdated={(updated) => {
-                setSelectedApplicant(updated);
-                setFeedbackSuccess(
-                  `Status ${updated.nomorPendaftaran} (${updated.namaLengkap}) diperbarui menjadi ${STATUS_LABELS[updated.status]}.`
-                );
-                void fetchTableData();
-              }}
-            />
+          selectedApplicant ? (
+            canVerify ? (
+              <VerificationDrawerActions
+                key={selectedApplicant.id}
+                applicant={selectedApplicant}
+                canWrite={canWrite}
+                onUpdated={(updated) => {
+                  setSelectedApplicant(updated);
+                  setFeedbackSuccess(
+                    `Status ${updated.nomorPendaftaran} (${updated.namaLengkap}) diperbarui menjadi ${STATUS_LABELS[updated.status]}.`
+                  );
+                  void fetchTableData();
+                }}
+              />
+            ) : canWrite ? (
+              <TeacherApplicantActions
+                key={selectedApplicant.id}
+                applicant={selectedApplicant}
+                isSubmitting={isBulkProcessing}
+                onSubmitToVerifikator={async (id) => {
+                  await handleBulkSubmitToVerifikator([id]);
+                  setDrawerOpen(false);
+                }}
+              />
+            ) : undefined
           ) : undefined
         }
       />

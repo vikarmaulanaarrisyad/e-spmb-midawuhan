@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
+  Award,
   CalendarRange,
   CheckCircle2,
   Clock,
@@ -15,7 +16,11 @@ import {
 import type { StatusPendaftaran } from "@/generated/prisma/client";
 import { getDashboardStats } from "@/features/verifikasi/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
-import { canViewAllPendaftar, hasPermission } from "@/lib/permissions";
+import {
+  canReadPendaftarTable,
+  canViewAllPendaftar,
+  hasPermission,
+} from "@/lib/permissions";
 import { StatCard } from "@/components/molecules/stat-card";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 import { Badge } from "@/components/ui/badge";
@@ -66,10 +71,9 @@ async function DashboardContent() {
     adminUser.permissions,
     "GELOMBANG_MANAGE"
   );
-  const canReadPendaftar = hasPermission(
+  const canReadPendaftar = canReadPendaftarTable(
     adminUser.role,
-    adminUser.permissions,
-    "PENDAFTAR_READ"
+    adminUser.permissions
   );
   const canWritePendaftar = hasPermission(
     adminUser.role,
@@ -140,6 +144,14 @@ async function DashboardContent() {
               <Link href="/admin/verifikasi">
                 <FileCheck2 className="size-4" />
                 <span>Verifikasi Berkas</span>
+              </Link>
+            </Button>
+          )}
+          {canReadPendaftar && (
+            <Button variant="outline" size="sm" asChild className="bg-background">
+              <Link href="/admin/diterima">
+                <Award className="size-4 text-primary" />
+                <span>Murid Diterima &amp; Daftar Ulang</span>
               </Link>
             </Button>
           )}

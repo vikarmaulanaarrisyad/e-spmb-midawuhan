@@ -298,10 +298,19 @@ export function AdminPendaftarEmisForm({
     });
 
     if (!isEditMode) {
-      reset(getDefaultValues(waves, null));
+      reset(getDefaultValues(waves, null, canVerify));
     }
     router.refresh();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleTeacherStatusSubmit = (
+    targetStatus: "DRAFT" | "MENUNGGU_VERIFIKASI"
+  ) => {
+    setValue("status", targetStatus);
+    void handleSubmit((values) =>
+      onSubmit({ ...values, status: targetStatus })
+    )();
   };
 
   if (waves.length === 0) {
@@ -326,6 +335,26 @@ export function AdminPendaftarEmisForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+      {editData &&
+        (editData.values.status === "PERLU_PERBAIKAN" ||
+          editData.values.status === "DITOLAK") && (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-accent/40 bg-accent/10 p-4 text-xs"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-accent" />
+            <div className="space-y-1">
+              <p className="font-semibold text-accent">
+                Catatan Pengembalian dari Tim Verifikator:
+              </p>
+              <p className="text-foreground">
+                {editData.values.catatanVerifikasi ||
+                  "Mohon periksa dan lengkapi kembali data calon murid beserta berkas pendukungnya, lalu klik Simpan & Ajukan Ulang ke Verifikator."}
+              </p>
+            </div>
+          </div>
+        )}
+
       {submitError && (
         <div
           role="alert"
@@ -1486,20 +1515,22 @@ export function AdminPendaftarEmisForm({
           {!canVerify ? (
             <>
               <Button
-                type="submit"
+                type="button"
                 variant="outline"
                 disabled={isSubmitting}
-                onClick={() => setValue("status", "DRAFT")}
+                onClick={() => handleTeacherStatusSubmit("DRAFT")}
                 className="w-full gap-2 bg-card sm:w-auto"
               >
                 <Save className="size-4 text-primary" />
                 <span>Simpan sebagai Draft</span>
               </Button>
               <Button
-                type="submit"
+                type="button"
                 size="lg"
                 disabled={isSubmitting}
-                onClick={() => setValue("status", "MENUNGGU_VERIFIKASI")}
+                onClick={() =>
+                  handleTeacherStatusSubmit("MENUNGGU_VERIFIKASI")
+                }
                 className="w-full gap-2 font-semibold sm:w-auto"
               >
                 {isSubmitting ? (
