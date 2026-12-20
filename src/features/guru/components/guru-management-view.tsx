@@ -510,7 +510,7 @@ export function GuruManagementView({
         searchPlaceholder="Cari nama guru, email, NIP, jabatan..."
         isLoading={isLoading}
         emptyMessage="Belum ada data Master Guru. Tambah manual atau import melalui template Excel."
-        toolbarActions={
+        filterToolbar={
           <Select
             value={statusFilter}
             onValueChange={(value) => {
