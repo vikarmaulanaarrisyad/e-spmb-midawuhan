@@ -30,22 +30,15 @@ export interface GuruFormDialogProps {
   onSaved: (message: string) => void;
 }
 
-const DEFAULT_VALUES: GuruFormInput = {
-  namaLengkap: "",
-  email: "",
-  nip: "",
-  noHpWa: "",
-  jabatanSekolah: "",
-  statusKepegawaian: "",
-  isActive: true,
-};
-
-export function GuruFormDialog({
-  open,
-  onOpenChange,
+function GuruFormBody({
   editingItem,
+  onClose,
   onSaved,
-}: GuruFormDialogProps) {
+}: {
+  editingItem: GuruListItem | null;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
   const isEditing = Boolean(editingItem);
   const [serverError, setServerError] = React.useState<string | null>(null);
 
@@ -53,33 +46,29 @@ export function GuruFormDialog({
     register,
     control,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<GuruFormInput>({
     resolver: zodResolver(guruFormSchema),
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: editingItem
+      ? {
+          namaLengkap: editingItem.namaLengkap,
+          email: editingItem.email,
+          nip: editingItem.nip ?? "",
+          noHpWa: editingItem.noHpWa ?? "",
+          jabatanSekolah: editingItem.jabatanSekolah ?? "",
+          statusKepegawaian: editingItem.statusKepegawaian ?? "",
+          isActive: editingItem.isActive,
+        }
+      : {
+          namaLengkap: "",
+          email: "",
+          nip: "",
+          noHpWa: "",
+          jabatanSekolah: "",
+          statusKepegawaian: "",
+          isActive: true,
+        },
   });
-
-  React.useEffect(() => {
-    if (!open) {
-      return;
-    }
-    setServerError(null);
-
-    if (editingItem) {
-      reset({
-        namaLengkap: editingItem.namaLengkap,
-        email: editingItem.email,
-        nip: editingItem.nip ?? "",
-        noHpWa: editingItem.noHpWa ?? "",
-        jabatanSekolah: editingItem.jabatanSekolah ?? "",
-        statusKepegawaian: editingItem.statusKepegawaian ?? "",
-        isActive: editingItem.isActive,
-      });
-    } else {
-      reset(DEFAULT_VALUES);
-    }
-  }, [open, editingItem, reset]);
 
   const onSubmit = async (values: GuruFormInput) => {
     setServerError(null);
@@ -98,8 +87,139 @@ export function GuruFormDialog({
         ? `Data guru "${response.data.namaLengkap}" berhasil diperbarui.`
         : `Guru "${response.data.namaLengkap}" berhasil ditambahkan ke Master Guru.`
     );
-    onOpenChange(false);
+    onClose();
   };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <span>{serverError}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="guru-nama">Nama Lengkap (beserta gelar) *</Label>
+          <Input
+            id="guru-nama"
+            placeholder="Contoh: Ahmad Mudzakir, S.Pd.I"
+            {...register("namaLengkap")}
+          />
+          {errors.namaLengkap && (
+            <p className="text-xs text-destructive">
+              {errors.namaLengkap.message}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="guru-email">Email Madrasah / Login *</Label>
+          <Input
+            id="guru-email"
+            type="email"
+            placeholder="nama@mibustanulhuda.sch.id"
+            {...register("email")}
+          />
+          {errors.email && (
+            <p className="text-xs text-destructive">{errors.email.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="guru-nip">NIP / NUPTK / PegID</Label>
+          <Input id="guru-nip" placeholder="Opsional" {...register("nip")} />
+          {errors.nip && (
+            <p className="text-xs text-destructive">{errors.nip.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="guru-hp">No. HP / WhatsApp</Label>
+          <Input
+            id="guru-hp"
+            placeholder="081234567890"
+            {...register("noHpWa")}
+          />
+          {errors.noHpWa && (
+            <p className="text-xs text-destructive">{errors.noHpWa.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="guru-jabatan">Jabatan di Madrasah</Label>
+          <Input
+            id="guru-jabatan"
+            placeholder="Contoh: Guru Kelas 1"
+            {...register("jabatanSekolah")}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="guru-status-pegawai">Status Kepegawaian</Label>
+          <Input
+            id="guru-status-pegawai"
+            placeholder="Contoh: PNS / PPPK / GTY / GTT"
+            {...register("statusKepegawaian")}
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+        <div className="space-y-0.5">
+          <Label htmlFor="guru-active" className="text-sm font-medium">
+            Status Guru Aktif
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Guru aktif dapat ditunjuk sebagai petugas/panitia SPMB.
+          </p>
+        </div>
+        <Controller
+          name="isActive"
+          control={control}
+          render={({ field }) => (
+            <Switch
+              id="guru-active"
+              checked={field.value}
+              onCheckedChange={field.onChange}
+            />
+          )}
+        />
+      </div>
+
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isSubmitting}
+        >
+          Batal
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Save className="size-4" />
+          )}
+          <span>{isEditing ? "Simpan Perubahan" : "Simpan Guru"}</span>
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function GuruFormDialog({
+  open,
+  onOpenChange,
+  editingItem,
+  onSaved,
+}: GuruFormDialogProps) {
+  const isEditing = Boolean(editingItem);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -115,133 +235,14 @@ export function GuruFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          {serverError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <span>{serverError}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="guru-nama">Nama Lengkap (beserta gelar) *</Label>
-              <Input
-                id="guru-nama"
-                placeholder="Contoh: Ahmad Mudzakir, S.Pd.I"
-                {...register("namaLengkap")}
-              />
-              {errors.namaLengkap && (
-                <p className="text-xs text-destructive">
-                  {errors.namaLengkap.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="guru-email">Email Madrasah / Login *</Label>
-              <Input
-                id="guru-email"
-                type="email"
-                placeholder="nama@mibustanulhuda.sch.id"
-                {...register("email")}
-              />
-              {errors.email && (
-                <p className="text-xs text-destructive">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="guru-nip">NIP / NUPTK / PegID</Label>
-              <Input
-                id="guru-nip"
-                placeholder="Opsional"
-                {...register("nip")}
-              />
-              {errors.nip && (
-                <p className="text-xs text-destructive">{errors.nip.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="guru-hp">No. HP / WhatsApp</Label>
-              <Input
-                id="guru-hp"
-                placeholder="081234567890"
-                {...register("noHpWa")}
-              />
-              {errors.noHpWa && (
-                <p className="text-xs text-destructive">
-                  {errors.noHpWa.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="guru-jabatan">Jabatan di Madrasah</Label>
-              <Input
-                id="guru-jabatan"
-                placeholder="Contoh: Guru Kelas 1"
-                {...register("jabatanSekolah")}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="guru-status-pegawai">Status Kepegawaian</Label>
-              <Input
-                id="guru-status-pegawai"
-                placeholder="Contoh: PNS / PPPK / GTY / GTT"
-                {...register("statusKepegawaian")}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3 py-2.5">
-            <div className="space-y-0.5">
-              <Label htmlFor="guru-active" className="text-sm font-medium">
-                Status Guru Aktif
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                Guru aktif dapat ditunjuk sebagai petugas/panitia SPMB.
-              </p>
-            </div>
-            <Controller
-              name="isActive"
-              control={control}
-              render={({ field }) => (
-                <Switch
-                  id="guru-active"
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              )}
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              Batal
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Save className="size-4" />
-              )}
-              <span>{isEditing ? "Simpan Perubahan" : "Simpan Guru"}</span>
-            </Button>
-          </DialogFooter>
-        </form>
+        {open && (
+          <GuruFormBody
+            key={editingItem?.id ?? "new"}
+            editingItem={editingItem}
+            onClose={() => onOpenChange(false)}
+            onSaved={onSaved}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
