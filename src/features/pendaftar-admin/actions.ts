@@ -1,0 +1,254 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { auth, isAdminRole } from "@/lib/auth";
+import {
+  adminOptionalFilesSchema,
+  adminPendaftarEmisSchema,
+} from "@/features/pendaftar-admin/schema";
+import {
+  createPendaftarByAdmin,
+  updatePendaftarEmisByAdmin,
+  type AdminPendaftarSavedResult,
+} from "@/features/pendaftar-admin/service";
+
+export interface ActionResponse<T = undefined> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
+
+function getFormString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function getFormFile(formData: FormData, key: string): File | null {
+  const value = formData.get(key);
+  if (value instanceof File && value.size > 0) {
+    return value;
+  }
+  return null;
+}
+
+function revalidateAdminPendaftarPaths(pendaftarId?: string): void {
+  revalidatePath("/admin");
+  revalidatePath("/admin/pendaftar");
+  revalidatePath("/admin/verifikasi");
+  revalidatePath("/admin/gelombang");
+  revalidatePath("/admin/audit-log");
+  if (pendaftarId) {
+    revalidatePath(`/admin/pendaftar/${pendaftarId}/edit`);
+  }
+  revalidatePath("/daftar");
+  revalidatePath("/cek-status");
+}
+
+function extractSafeAdminError(
+  error: unknown,
+  fallbackMessage: string
+): string {
+  if (error instanceof Error && error.message.trim().length > 0) {
+    if (
+      error.message.includes("prisma") ||
+      error.message.includes("Prisma") ||
+      error.message.includes("Unique constraint") ||
+      error.message.includes("SELECT ") ||
+      error.message.includes("INSERT ")
+    ) {
+      return fallbackMessage;
+    }
+    return error.message;
+  }
+  return fallbackMessage;
+}
+
+function parseFormDataPayload(formData: FormData) {
+  const rawBiodata = {
+    gelombangId: getFormString(formData, "gelombangId"),
+    status: getFormString(formData, "status"),
+    catatanVerifikasi: getFormString(formData, "catatanVerifikasi"),
+    namaLengkap: getFormString(formData, "namaLengkap"),
+    nik: getFormString(formData, "nik"),
+    nisn: getFormString(formData, "nisn"),
+    noKk: getFormString(formData, "noKk"),
+    noAktaLahir: getFormString(formData, "noAktaLahir"),
+    tempatLahir: getFormString(formData, "tempatLahir"),
+    tanggalLahir: getFormString(formData, "tanggalLahir"),
+    jenisKelamin: getFormString(formData, "jenisKelamin"),
+    agama: getFormString(formData, "agama"),
+    kewarganegaraan: getFormString(formData, "kewarganegaraan"),
+    anakKe: getFormString(formData, "anakKe"),
+    jumlahSaudara: getFormString(formData, "jumlahSaudara"),
+    citaCita: getFormString(formData, "citaCita"),
+    hobi: getFormString(formData, "hobi"),
+    tinggalDengan: getFormString(formData, "tinggalDengan"),
+    jarakKeSekolah: getFormString(formData, "jarakKeSekolah"),
+    transportasi: getFormString(formData, "transportasi"),
+    asalSekolah: getFormString(formData, "asalSekolah"),
+    npsnAsal: getFormString(formData, "npsnAsal"),
+    noKip: getFormString(formData, "noKip"),
+    alamat: getFormString(formData, "alamat"),
+    rt: getFormString(formData, "rt"),
+    rw: getFormString(formData, "rw"),
+    desaKelurahan: getFormString(formData, "desaKelurahan"),
+    kecamatan: getFormString(formData, "kecamatan"),
+    kabupaten: getFormString(formData, "kabupaten"),
+    provinsi: getFormString(formData, "provinsi"),
+    kodePos: getFormString(formData, "kodePos"),
+    namaKepalaKeluarga: getFormString(formData, "namaKepalaKeluarga"),
+    namaAyah: getFormString(formData, "namaAyah"),
+    statusAyah: getFormString(formData, "statusAyah"),
+    nikAyah: getFormString(formData, "nikAyah"),
+    tempatLahirAyah: getFormString(formData, "tempatLahirAyah"),
+    tanggalLahirAyah: getFormString(formData, "tanggalLahirAyah"),
+    pendidikanAyah: getFormString(formData, "pendidikanAyah"),
+    pekerjaanAyah: getFormString(formData, "pekerjaanAyah"),
+    penghasilanAyah: getFormString(formData, "penghasilanAyah"),
+    namaIbu: getFormString(formData, "namaIbu"),
+    statusIbu: getFormString(formData, "statusIbu"),
+    nikIbu: getFormString(formData, "nikIbu"),
+    tempatLahirIbu: getFormString(formData, "tempatLahirIbu"),
+    tanggalLahirIbu: getFormString(formData, "tanggalLahirIbu"),
+    pendidikanIbu: getFormString(formData, "pendidikanIbu"),
+    pekerjaanIbu: getFormString(formData, "pekerjaanIbu"),
+    penghasilanIbu: getFormString(formData, "penghasilanIbu"),
+    namaWali: getFormString(formData, "namaWali"),
+    nikWali: getFormString(formData, "nikWali"),
+    hubunganWali: getFormString(formData, "hubunganWali"),
+    pendidikanWali: getFormString(formData, "pendidikanWali"),
+    pekerjaanWali: getFormString(formData, "pekerjaanWali"),
+    penghasilanWali: getFormString(formData, "penghasilanWali"),
+    noHpWa: getFormString(formData, "noHpWa"),
+    emailOrtu: getFormString(formData, "emailOrtu"),
+  };
+
+  const rawFiles = {
+    kartuKeluarga: getFormFile(formData, "kartuKeluarga"),
+    aktaKelahiran: getFormFile(formData, "aktaKelahiran"),
+    pasFoto: getFormFile(formData, "pasFoto"),
+    ijazahTkRa: getFormFile(formData, "ijazahTkRa"),
+    kipPkhKks: getFormFile(formData, "kipPkhKks"),
+  };
+
+  return { rawBiodata, rawFiles };
+}
+
+/**
+ * Server Action bagi PANITIA / SUPERADMIN untuk menginputkan murid baru lengkap (EMIS 4.0 & KK).
+ */
+export async function createPendaftarByAdminAction(
+  formData: FormData
+): Promise<ActionResponse<AdminPendaftarSavedResult>> {
+  const session = await auth();
+  if (!session?.user || !isAdminRole(session.user.role)) {
+    return {
+      success: false,
+      error: "Akses ditolak. Silakan masuk sebagai Admin atau Panitia.",
+    };
+  }
+
+  const { rawBiodata, rawFiles } = parseFormDataPayload(formData);
+  const parsedData = adminPendaftarEmisSchema.safeParse(rawBiodata);
+  if (!parsedData.success) {
+    return {
+      success: false,
+      error:
+        parsedData.error.issues[0]?.message ??
+        "Mohon periksa kembali isian data calon murid dan orang tua.",
+    };
+  }
+
+  const parsedFiles = adminOptionalFilesSchema.safeParse(rawFiles);
+  if (!parsedFiles.success) {
+    return {
+      success: false,
+      error:
+        parsedFiles.error.issues[0]?.message ??
+        "Format atau ukuran berkas tidak sesuai (maks. 2 MB).",
+    };
+  }
+
+  try {
+    const created = await createPendaftarByAdmin(
+      parsedData.data,
+      parsedFiles.data,
+      session.user.id
+    );
+    revalidateAdminPendaftarPaths();
+    return { success: true, data: created };
+  } catch (error: unknown) {
+    console.error("[createPendaftarByAdminAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafeAdminError(
+        error,
+        "Gagal menyimpan data calon murid baru."
+      ),
+    };
+  }
+}
+
+/**
+ * Server Action bagi PANITIA / SUPERADMIN untuk melengkapi atau mengubah data EMIS 4.0 & KK pendaftar.
+ */
+export async function updatePendaftarEmisAction(
+  pendaftarId: string,
+  formData: FormData
+): Promise<ActionResponse<AdminPendaftarSavedResult>> {
+  const session = await auth();
+  if (!session?.user || !isAdminRole(session.user.role)) {
+    return {
+      success: false,
+      error: "Akses ditolak. Silakan masuk sebagai Admin atau Panitia.",
+    };
+  }
+
+  if (!pendaftarId || pendaftarId.trim().length === 0) {
+    return {
+      success: false,
+      error: "ID pendaftar tidak valid.",
+    };
+  }
+
+  const { rawBiodata, rawFiles } = parseFormDataPayload(formData);
+  const parsedData = adminPendaftarEmisSchema.safeParse(rawBiodata);
+  if (!parsedData.success) {
+    return {
+      success: false,
+      error:
+        parsedData.error.issues[0]?.message ??
+        "Mohon periksa kembali isian data calon murid dan orang tua.",
+    };
+  }
+
+  const parsedFiles = adminOptionalFilesSchema.safeParse(rawFiles);
+  if (!parsedFiles.success) {
+    return {
+      success: false,
+      error:
+        parsedFiles.error.issues[0]?.message ??
+        "Format atau ukuran berkas tidak sesuai (maks. 2 MB).",
+    };
+  }
+
+  try {
+    const updated = await updatePendaftarEmisByAdmin(
+      pendaftarId,
+      parsedData.data,
+      parsedFiles.data,
+      session.user.id
+    );
+    revalidateAdminPendaftarPaths(pendaftarId);
+    return { success: true, data: updated };
+  } catch (error: unknown) {
+    console.error("[updatePendaftarEmisAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafeAdminError(
+        error,
+        "Gagal memperbarui data EMIS pendaftar."
+      ),
+    };
+  }
+}

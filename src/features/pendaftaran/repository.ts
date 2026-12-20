@@ -1,0 +1,239 @@
+import type {
+  JenisDokumen,
+  JenisKelamin,
+  Prisma,
+  StatusDokumen,
+  StatusPendaftaran,
+} from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+
+export interface ActiveWaveRecord {
+  id: string;
+  nama: string;
+  tahunAjaran: string;
+  tanggalMulai: Date;
+  tanggalSelesai: Date;
+  kuota: number;
+  isActive: boolean;
+  deskripsi: string | null;
+}
+
+export interface CreatePendaftarDbInput {
+  nomorPendaftaran: string;
+  gelombangId: string;
+  namaLengkap: string;
+  nik: string;
+  nisn: string | null;
+  noKk: string;
+  tempatLahir: string;
+  tanggalLahir: Date;
+  jenisKelamin: JenisKelamin;
+  asalSekolah: string | null;
+  alamat: string;
+  namaAyah: string;
+  pekerjaanAyah: string | null;
+  namaIbu: string;
+  pekerjaanIbu: string | null;
+  namaWali: string | null;
+  noHpWa: string;
+  emailOrtu: string | null;
+  driveFolderId: string;
+}
+
+export interface CreateDokumenDbInput {
+  jenis: JenisDokumen;
+  namaFile: string;
+  mimeType: string;
+  ukuranByte: number;
+  driveFileId: string;
+}
+
+export interface PendaftarPublicRecord {
+  id: string;
+  nomorPendaftaran: string;
+  namaLengkap: string;
+  nik: string;
+  nisn: string | null;
+  tempatLahir: string;
+  tanggalLahir: Date;
+  jenisKelamin: JenisKelamin;
+  asalSekolah: string | null;
+  alamat: string;
+  namaAyah: string;
+  namaIbu: string;
+  namaWali: string | null;
+  noHpWa: string;
+  status: StatusPendaftaran;
+  catatanVerifikasi: string | null;
+  verifiedAt: Date | null;
+  createdAt: Date;
+  gelombang: {
+    id: string;
+    nama: string;
+    tahunAjaran: string;
+  };
+  dokumen: Array<{
+    id: string;
+    jenis: JenisDokumen;
+    namaFile: string;
+    mimeType: string;
+    ukuranByte: number;
+    status: StatusDokumen;
+    catatan: string | null;
+  }>;
+}
+
+const PUBLIC_PENDAFTAR_SELECT = {
+  id: true,
+  nomorPendaftaran: true,
+  namaLengkap: true,
+  nik: true,
+  nisn: true,
+  tempatLahir: true,
+  tanggalLahir: true,
+  jenisKelamin: true,
+  asalSekolah: true,
+  alamat: true,
+  namaAyah: true,
+  namaIbu: true,
+  namaWali: true,
+  noHpWa: true,
+  status: true,
+  catatanVerifikasi: true,
+  verifiedAt: true,
+  createdAt: true,
+  gelombang: {
+    select: {
+      id: true,
+      nama: true,
+      tahunAjaran: true,
+    },
+  },
+  dokumen: {
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      jenis: true,
+      namaFile: true,
+      mimeType: true,
+      ukuranByte: true,
+      status: true,
+      catatan: true,
+    },
+  },
+} satisfies Prisma.PendaftarSelect;
+
+/**
+ * Mengambil gelombang pendaftaran yang sedang berstatus aktif.
+ */
+export async function findActiveGelombangForRegistration(): Promise<ActiveWaveRecord | null> {
+  return prisma.gelombangPendaftaran.findFirst({
+    where: { isActive: true },
+    orderBy: { tanggalMulai: "asc" },
+    select: {
+      id: true,
+      nama: true,
+      tahunAjaran: true,
+      tanggalMulai: true,
+      tanggalSelesai: true,
+      kuota: true,
+      isActive: true,
+      deskripsi: true,
+    },
+  });
+}
+
+/**
+ * Menghitung jumlah pendaftar yang terhitung mengisi kuota pada suatu gelombang.
+ */
+export async function countQuotaUsageByGelombangId(
+  gelombangId: string
+): Promise<number> {
+  return prisma.pendaftar.count({
+    where: {
+      gelombangId,
+      status: { not: "DITOLAK" },
+    },
+  });
+}
+
+/**
+ * Mencari pendaftar berdasarkan NIK untuk mencegah pendaftaran ganda.
+ */
+export async function findPendaftarByNik(
+  nik: string
+): Promise<{ id: string; nomorPendaftaran: string } | null> {
+  return prisma.pendaftar.findUnique({
+    where: { nik },
+    select: {
+      id: true,
+      nomorPendaftaran: true,
+    },
+  });
+}
+
+/**
+ * Mengambil nomor pendaftaran terakhir berdasarkan prefix tahun (mis. `SPMB-2026-`).
+ */
+export async function findLastNomorPendaftaranByPrefix(
+  prefix: string
+): Promise<string | null> {
+  const latest = await prisma.pendaftar.findFirst({
+    where: {
+      nomorPendaftaran: { startsWith: prefix },
+    },
+    orderBy: { nomorPendaftaran: "desc" },
+    select: { nomorPendaftaran: true },
+  });
+
+  return latest?.nomorPendaftaran ?? null;
+}
+
+/**
+ * Menyimpan data Pendaftar beserta DokumenPendaftar dalam satu transaksi atomik.
+ */
+export async function createPendaftarWithDokumen(
+  pendaftarData: CreatePendaftarDbInput,
+  dokumenList: CreateDokumenDbInput[]
+): Promise<PendaftarPublicRecord> {
+  return prisma.$transaction(async (tx) => {
+    return tx.pendaftar.create({
+      data: {
+        ...pendaftarData,
+        dokumen: {
+          create: dokumenList,
+        },
+      },
+      select: PUBLIC_PENDAFTAR_SELECT,
+    });
+  });
+}
+
+/**
+ * Mencari status pendaftaran publik berdasarkan Nomor Pendaftaran + verifikasi NIK atau Tanggal Lahir.
+ */
+export async function findPendaftarStatusByNomorAndIdentity(
+  nomorPendaftaran: string,
+  identity:
+    | { type: "nik"; nik: string }
+    | { type: "dob"; startOfDay: Date; endOfDay: Date }
+): Promise<PendaftarPublicRecord | null> {
+  const where: Prisma.PendaftarWhereInput =
+    identity.type === "nik"
+      ? {
+          nomorPendaftaran,
+          nik: identity.nik,
+        }
+      : {
+          nomorPendaftaran,
+          tanggalLahir: {
+            gte: identity.startOfDay,
+            lte: identity.endOfDay,
+          },
+        };
+
+  return prisma.pendaftar.findFirst({
+    where,
+    select: PUBLIC_PENDAFTAR_SELECT,
+  });
+}

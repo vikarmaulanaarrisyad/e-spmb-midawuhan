@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPERADMIN
+  PANITIA
+}
+
+enum JenisKelamin {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+enum StatusPendaftaran {
+  MENUNGGU_VERIFIKASI
+  TERVERIFIKASI
+  PERLU_PERBAIKAN
+  DITERIMA
+  DITOLAK
+}
+
+enum JenisDokumen {
+  KARTU_KELUARGA
+  AKTA_KELAHIRAN
+  PAS_FOTO
+  IJAZAH_TK_RA
+  KIP_PKH_KKS
+  LAINNYA
+}
+
+enum StatusDokumen {
+  BELUM_DIVERIFIKASI
+  VALID
+  TIDAK_VALID
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(PANITIA)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  verifiedPendaftars Pendaftar[] @relation("VerifiedBy")
+  auditLogs          AuditLog[]
+
+  @@index([role])
+}
+
+model GelombangPendaftaran {
+  id             String   @id @default(cuid())
+  nama           String
+  tahunAjaran    String
+  tanggalMulai   DateTime
+  tanggalSelesai DateTime
+  kuota          Int
+  isActive       Boolean  @default(true)
+  deskripsi      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  pendaftars Pendaftar[]
+
+  @@index([tahunAjaran, isActive])
+}
+
+model Pendaftar {
+  id               String               @id @default(cuid())
+  nomorPendaftaran String               @unique
+  gelombangId      String
+  gelombang        GelombangPendaftaran @relation(fields: [gelombangId], references: [id], onDelete: Restrict)
+
+  // Data Calon Murid (Sesuai KK & EMIS 4.0 Kemenag)
+  namaLengkap     String
+  nik             String       @unique
+  nisn            String?
+  noKk            String
+  noAktaLahir     String?
+  tempatLahir     String
+  tanggalLahir    DateTime
+  jenisKelamin    JenisKelamin
+  agama           String       @default("Islam")
+  kewarganegaraan String       @default("WNI")
+  anakKe          Int?
+  jumlahSaudara   Int?
+  citaCita        String?
+  hobi            String?
+  tinggalDengan   String?
+  jarakKeSekolah  String?
+  transportasi    String?
+  asalSekolah     String?
+  npsnAsal        String?
+  noKip           String?
+
+  // Alamat Tempat Tinggal (Sesuai Kartu Keluarga & EMIS 4.0)
+  alamat        String
+  rt            String?
+  rw            String?
+  desaKelurahan String?
+  kecamatan     String?
+  kabupaten     String?
+  provinsi      String?
+  kodePos       String?
+
+  // Data Kepala Keluarga, Orang Tua & Wali (Sesuai KK & EMIS 4.0)
+  namaKepalaKeluarga String?
+  namaAyah           String
+  statusAyah         String?
+  nikAyah            String?
+  tempatLahirAyah    String?
+  tanggalLahirAyah   DateTime?
+  pendidikanAyah     String?
+  pekerjaanAyah      String?
+  penghasilanAyah    String?
+  namaIbu            String
+  statusIbu          String?
+  nikIbu             String?
+  tempatLahirIbu     String?
+  tanggalLahirIbu    DateTime?
+  pendidikanIbu      String?
+  pekerjaanIbu       String?
+  penghasilanIbu     String?
+  namaWali           String?
+  nikWali            String?
+  hubunganWali       String?
+  pendidikanWali     String?
+  pekerjaanWali      String?
+  penghasilanWali    String?
+  noHpWa             String
+  emailOrtu          String?
+
+  // Penyimpanan Google Drive & Status Verifikasi
+  driveFolderId     String?
+  status            StatusPendaftaran @default(MENUNGGU_VERIFIKASI)
+  catatanVerifikasi String?
+  verifiedById      String?
+  verifiedBy        User?             @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt        DateTime?
+
+  dokumen   DokumenPendaftar[]
+  auditLogs AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([gelombangId])
+  @@index([status])
+  @@index([namaLengkap])
+  @@index([createdAt])
+}
+
+model DokumenPendaftar {
+  id          String        @id @default(cuid())
+  pendaftarId String
+  pendaftar   Pendaftar     @relation(fields: [pendaftarId], references: [id], onDelete: Cascade)
+  jenis       JenisDokumen
+  namaFile    String
+  mimeType    String
+  ukuranByte  Int
+  driveFileId String
+  status      StatusDokumen @default(BELUM_DIVERIFIKASI)
+  catatan     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([pendaftarId, jenis])
+  @@index([pendaftarId])
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  action      String
+  targetType  String     @default("PENDAFTAR")
+  targetId    String
+  pendaftarId String?
+  pendaftar   Pendaftar? @relation(fields: [pendaftarId], references: [id], onDelete: SetNull)
+  details     Json?
+  createdAt   DateTime   @default(now())
+
+  @@index([userId])
+  @@index([targetId])
+  @@index([pendaftarId])
+  @@index([createdAt])
+}

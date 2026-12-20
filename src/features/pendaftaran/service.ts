@@ -1,0 +1,423 @@
+import type {
+  JenisDokumen,
+  JenisKelamin,
+  StatusDokumen,
+  StatusPendaftaran,
+} from "@/generated/prisma/client";
+import {
+  ALLOWED_MIME_TYPES,
+  deleteFileFromDrive,
+  getOrCreateApplicantFolder,
+  uploadFileToDrive,
+  type AllowedMimeType,
+} from "@/lib/google-drive";
+import {
+  countQuotaUsageByGelombangId,
+  createPendaftarWithDokumen,
+  findActiveGelombangForRegistration,
+  findLastNomorPendaftaranByPrefix,
+  findPendaftarByNik,
+  findPendaftarStatusByNomorAndIdentity,
+  type CreateDokumenDbInput,
+  type PendaftarPublicRecord,
+} from "@/features/pendaftaran/repository";
+import {
+  MAX_PENDAFTARAN_FILE_BYTES,
+  type CekStatusInput,
+  type PendaftaranBiodataInput,
+  type PendaftaranFilesInput,
+} from "@/features/pendaftaran/schema";
+
+export interface PublicWaveInfo {
+  isOpenForRegistration: boolean;
+  closedReason:
+    | "NONE"
+    | "NO_ACTIVE_WAVE"
+    | "NOT_STARTED"
+    | "CLOSED"
+    | "QUOTA_FULL";
+  wave: {
+    id: string;
+    nama: string;
+    tahunAjaran: string;
+    tanggalMulai: string;
+    tanggalSelesai: string;
+    kuota: number;
+    terisiKuota: number;
+    sisaKuota: number;
+    deskripsi: string | null;
+  } | null;
+}
+
+export interface PendaftaranReceiptDocument {
+  id: string;
+  jenis: JenisDokumen;
+  namaFile: string;
+  mimeType: string;
+  ukuranByte: number;
+  status: StatusDokumen;
+  catatan: string | null;
+}
+
+export interface PendaftaranReceiptData {
+  id: string;
+  nomorPendaftaran: string;
+  namaLengkap: string;
+  nik: string;
+  nisn: string | null;
+  tempatLahir: string;
+  tanggalLahir: string;
+  jenisKelamin: JenisKelamin;
+  asalSekolah: string | null;
+  alamat: string;
+  namaAyah: string;
+  namaIbu: string;
+  namaWali: string | null;
+  noHpWa: string;
+  status: StatusPendaftaran;
+  catatanVerifikasi: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  gelombang: {
+    id: string;
+    nama: string;
+    tahunAjaran: string;
+  };
+  dokumen: PendaftaranReceiptDocument[];
+}
+
+interface PreparedUploadDocument {
+  jenis: JenisDokumen;
+  filePrefix: string;
+  originalName: string;
+  mimeType: AllowedMimeType;
+  buffer: Buffer;
+}
+
+function toReceiptData(record: PendaftarPublicRecord): PendaftaranReceiptData {
+  return {
+    id: record.id,
+    nomorPendaftaran: record.nomorPendaftaran,
+    namaLengkap: record.namaLengkap,
+    nik: record.nik,
+    nisn: record.nisn,
+    tempatLahir: record.tempatLahir,
+    tanggalLahir: record.tanggalLahir.toISOString(),
+    jenisKelamin: record.jenisKelamin,
+    asalSekolah: record.asalSekolah,
+    alamat: record.alamat,
+    namaAyah: record.namaAyah,
+    namaIbu: record.namaIbu,
+    namaWali: record.namaWali,
+    noHpWa: record.noHpWa,
+    status: record.status,
+    catatanVerifikasi: record.catatanVerifikasi,
+    verifiedAt: record.verifiedAt ? record.verifiedAt.toISOString() : null,
+    createdAt: record.createdAt.toISOString(),
+    gelombang: record.gelombang,
+    dokumen: record.dokumen,
+  };
+}
+
+function getExtensionFromMime(mimeType: AllowedMimeType): string {
+  switch (mimeType) {
+    case "image/jpeg":
+      return "jpg";
+    case "image/png":
+      return "png";
+    case "application/pdf":
+      return "pdf";
+  }
+}
+
+function normalizeWhatsappNumber(raw: string): string {
+  const cleaned = raw.replace(/[\s-]/g, "");
+  if (cleaned.startsWith("+62")) {
+    return `0${cleaned.slice(3)}`;
+  }
+  if (cleaned.startsWith("62")) {
+    return `0${cleaned.slice(2)}`;
+  }
+  return cleaned;
+}
+
+function extractRegistrationYear(tahunAjaran: string): string {
+  const match = tahunAjaran.match(/^(\d{4})\//);
+  return match?.[1] ?? String(new Date().getFullYear());
+}
+
+async function generateUniqueNomorPendaftaran(
+  tahunAjaran: string
+): Promise<string> {
+  const year = extractRegistrationYear(tahunAjaran);
+  const prefix = `SPMB-${year}-`;
+  const lastNomor = await findLastNomorPendaftaranByPrefix(prefix);
+
+  let nextSequence = 1;
+  if (lastNomor) {
+    const parts = lastNomor.split("-");
+    const lastDigits = Number(parts[2]);
+    if (Number.isFinite(lastDigits) && lastDigits >= 1) {
+      nextSequence = lastDigits + 1;
+    }
+  }
+
+  return `${prefix}${String(nextSequence).padStart(4, "0")}`;
+}
+
+async function prepareDocument(
+  file: File,
+  jenis: JenisDokumen,
+  filePrefix: string,
+  label: string
+): Promise<PreparedUploadDocument> {
+  if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
+    throw new Error(
+      `${label}: Format file tidak diizinkan. Gunakan JPG, PNG, atau PDF.`
+    );
+  }
+
+  if (file.size <= 0 || file.size > MAX_PENDAFTARAN_FILE_BYTES) {
+    throw new Error(`${label}: Ukuran file wajib antara 1 byte hingga 2 MB.`);
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  if (buffer.byteLength > MAX_PENDAFTARAN_FILE_BYTES) {
+    throw new Error(`${label}: Ukuran file melebihi batas maksimal 2 MB.`);
+  }
+
+  return {
+    jenis,
+    filePrefix,
+    originalName: file.name,
+    mimeType: file.type as AllowedMimeType,
+    buffer,
+  };
+}
+
+/**
+ * Mengambil informasi gelombang pendaftaran aktif dan status kuota untuk halaman publik.
+ */
+export async function getPublicRegistrationWaveInfo(): Promise<PublicWaveInfo> {
+  const wave = await findActiveGelombangForRegistration();
+  if (!wave) {
+    return {
+      isOpenForRegistration: false,
+      closedReason: "NO_ACTIVE_WAVE",
+      wave: null,
+    };
+  }
+
+  const terisiKuota = await countQuotaUsageByGelombangId(wave.id);
+  const sisaKuota = Math.max(0, wave.kuota - terisiKuota);
+  const now = new Date();
+
+  let closedReason: PublicWaveInfo["closedReason"] = "NONE";
+  if (now < wave.tanggalMulai) {
+    closedReason = "NOT_STARTED";
+  } else if (now > wave.tanggalSelesai) {
+    closedReason = "CLOSED";
+  } else if (sisaKuota <= 0) {
+    closedReason = "QUOTA_FULL";
+  }
+
+  return {
+    isOpenForRegistration: closedReason === "NONE",
+    closedReason,
+    wave: {
+      id: wave.id,
+      nama: wave.nama,
+      tahunAjaran: wave.tahunAjaran,
+      tanggalMulai: wave.tanggalMulai.toISOString(),
+      tanggalSelesai: wave.tanggalSelesai.toISOString(),
+      kuota: wave.kuota,
+      terisiKuota,
+      sisaKuota,
+      deskripsi: wave.deskripsi,
+    },
+  };
+}
+
+/**
+ * Memproses pendaftaran calon murid baru:
+ * 1. Validasi gelombang aktif, jadwal, kuota, dan duplikat NIK.
+ * 2. Generate nomor pendaftaran `SPMB-YYYY-XXXX`.
+ * 3. Membuat folder di Google Drive & mengunggah seluruh dokumen.
+ * 4. Menyimpan Pendaftar + DokumenPendaftar ke PostgreSQL, dengan rollback/cleanup Drive jika gagal.
+ */
+export async function submitPendaftaran(
+  biodata: PendaftaranBiodataInput,
+  files: PendaftaranFilesInput
+): Promise<PendaftaranReceiptData> {
+  const activeWave = await findActiveGelombangForRegistration();
+  if (!activeWave) {
+    throw new Error(
+      "Pendaftaran belum dibuka karena belum ada gelombang pendaftaran yang aktif."
+    );
+  }
+
+  const now = new Date();
+  if (now < activeWave.tanggalMulai) {
+    throw new Error(
+      `Pendaftaran ${activeWave.nama} belum dibuka. Silakan coba kembali sesuai jadwal.`
+    );
+  }
+  if (now > activeWave.tanggalSelesai) {
+    throw new Error(
+      `Masa pendaftaran ${activeWave.nama} telah berakhir.`
+    );
+  }
+
+  const terisiKuota = await countQuotaUsageByGelombangId(activeWave.id);
+  if (terisiKuota >= activeWave.kuota) {
+    throw new Error(
+      `Mohon maaf, kuota ${activeWave.nama} (${activeWave.kuota} murid) sudah penuh.`
+    );
+  }
+
+  const existingByNik = await findPendaftarByNik(biodata.nik);
+  if (existingByNik) {
+    throw new Error(
+      `NIK ${biodata.nik} sudah terdaftar dengan nomor ${existingByNik.nomorPendaftaran}. Silakan cek status pendaftaran Anda.`
+    );
+  }
+
+  // Siapkan buffer dokumen sebelum menyentuh Google Drive
+  const preparedDocs: PreparedUploadDocument[] = [
+    await prepareDocument(
+      files.kartuKeluarga,
+      "KARTU_KELUARGA",
+      "KK",
+      "Kartu Keluarga (KK)"
+    ),
+    await prepareDocument(
+      files.aktaKelahiran,
+      "AKTA_KELAHIRAN",
+      "AKTA",
+      "Akta Kelahiran"
+    ),
+    await prepareDocument(
+      files.pasFoto,
+      "PAS_FOTO",
+      "FOTO",
+      "Pas Foto Calon Murid"
+    ),
+  ];
+
+  if (files.ijazahTkRa) {
+    preparedDocs.push(
+      await prepareDocument(
+        files.ijazahTkRa,
+        "IJAZAH_TK_RA",
+        "IJAZAH_TK_RA",
+        "Ijazah / SKL TK/RA"
+      )
+    );
+  }
+
+  const nomorPendaftaran = await generateUniqueNomorPendaftaran(
+    activeWave.tahunAjaran
+  );
+
+  // Buat folder di Google Drive: ROOT_FOLDER / {TAHUN_AJARAN} / {NO_PENDAFTARAN}_{NAMA_SISWA}
+  const driveFolderId = await getOrCreateApplicantFolder(
+    activeWave.tahunAjaran,
+    nomorPendaftaran,
+    biodata.namaLengkap
+  );
+
+  const uploadedFileIds: string[] = [];
+
+  try {
+    const dokumenToSave: CreateDokumenDbInput[] = [];
+
+    for (const doc of preparedDocs) {
+      const ext = getExtensionFromMime(doc.mimeType);
+      const driveFileName = `${doc.filePrefix}_${nomorPendaftaran}.${ext}`;
+
+      const uploaded = await uploadFileToDrive({
+        folderId: driveFolderId,
+        fileName: driveFileName,
+        mimeType: doc.mimeType,
+        body: doc.buffer,
+      });
+
+      uploadedFileIds.push(uploaded.driveFileId);
+
+      dokumenToSave.push({
+        jenis: doc.jenis,
+        namaFile: doc.originalName || driveFileName,
+        mimeType: doc.mimeType,
+        ukuranByte: doc.buffer.byteLength,
+        driveFileId: uploaded.driveFileId,
+      });
+    }
+
+    const created = await createPendaftarWithDokumen(
+      {
+        nomorPendaftaran,
+        gelombangId: activeWave.id,
+        namaLengkap: biodata.namaLengkap,
+        nik: biodata.nik,
+        nisn: biodata.nisn || null,
+        noKk: biodata.noKk,
+        tempatLahir: biodata.tempatLahir,
+        tanggalLahir: new Date(`${biodata.tanggalLahir}T00:00:00.000Z`),
+        jenisKelamin: biodata.jenisKelamin,
+        asalSekolah: biodata.asalSekolah || null,
+        alamat: biodata.alamat,
+        namaAyah: biodata.namaAyah,
+        pekerjaanAyah: biodata.pekerjaanAyah || null,
+        namaIbu: biodata.namaIbu,
+        pekerjaanIbu: biodata.pekerjaanIbu || null,
+        namaWali: biodata.namaWali || null,
+        noHpWa: normalizeWhatsappNumber(biodata.noHpWa),
+        emailOrtu: biodata.emailOrtu || null,
+        driveFolderId,
+      },
+      dokumenToSave
+    );
+
+    return toReceiptData(created);
+  } catch (error: unknown) {
+    // Rollback/cleanup: hapus file dan folder yang sempat terbuat di Google Drive
+    await Promise.allSettled(
+      uploadedFileIds.map((fileId) => deleteFileFromDrive(fileId))
+    );
+    await Promise.allSettled([deleteFileFromDrive(driveFolderId)]);
+
+    throw error;
+  }
+}
+
+/**
+ * Mengecek status pendaftaran secara aman menggunakan Nomor Pendaftaran + NIK/Tanggal Lahir.
+ */
+export async function cekStatusPendaftaran(
+  input: CekStatusInput
+): Promise<PendaftaranReceiptData> {
+  const isNik = /^\d{16}$/.test(input.verifikasiIdentitas);
+
+  const identity = isNik
+    ? { type: "nik" as const, nik: input.verifikasiIdentitas }
+    : {
+        type: "dob" as const,
+        startOfDay: new Date(`${input.verifikasiIdentitas}T00:00:00.000Z`),
+        endOfDay: new Date(`${input.verifikasiIdentitas}T23:59:59.999Z`),
+      };
+
+  const found = await findPendaftarStatusByNomorAndIdentity(
+    input.nomorPendaftaran,
+    identity
+  );
+
+  if (!found) {
+    throw new Error(
+      "Data pendaftaran tidak ditemukan. Pastikan Nomor Pendaftaran dan NIK atau Tanggal Lahir sudah sesuai."
+    );
+  }
+
+  return toReceiptData(found);
+}
