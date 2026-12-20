@@ -44,6 +44,8 @@ export interface AdminPendaftarRecord {
   noHpWa: string;
   emailOrtu: string | null;
   driveFolderId: string | null;
+  penanggungJawabId: string | null;
+  submittedAt: Date | null;
   status: StatusPendaftaran;
   catatanVerifikasi: string | null;
   verifiedAt: Date | null;
@@ -53,11 +55,26 @@ export interface AdminPendaftarRecord {
     nama: string;
     tahunAjaran: string;
   };
+  penanggungJawab: {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+    rolePanitia: {
+      nama: string;
+    } | null;
+  } | null;
   verifiedBy: {
     id: string;
     name: string;
   } | null;
   dokumen: AdminDokumenRecord[];
+}
+
+export interface PenanggungJawabOptionRecord {
+  id: string;
+  name: string;
+  roleLabel: string;
 }
 
 export interface GelombangOptionRecord {
@@ -78,6 +95,7 @@ export interface DashboardQuotaPerWaveRecord {
 
 export interface DashboardSummaryDbData {
   totalPendaftar: number;
+  draft: number;
   menungguVerifikasi: number;
   perluPerbaikan: number;
   terverifikasi: number;
@@ -200,6 +218,8 @@ const ADMIN_PENDAFTAR_SELECT = {
   noHpWa: true,
   emailOrtu: true,
   driveFolderId: true,
+  penanggungJawabId: true,
+  submittedAt: true,
   status: true,
   catatanVerifikasi: true,
   verifiedAt: true,
@@ -209,6 +229,17 @@ const ADMIN_PENDAFTAR_SELECT = {
       id: true,
       nama: true,
       tahunAjaran: true,
+    },
+  },
+  penanggungJawab: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      rolePanitia: {
+        select: { nama: true },
+      },
     },
   },
   verifiedBy: {
@@ -241,11 +272,18 @@ export async function runInTransaction<T>(
 /**
  * Mengambil statistik ringkas dashboard admin dan sisa kuota per gelombang.
  */
-export async function findDashboardSummary(): Promise<DashboardSummaryDbData> {
+export async function findDashboardSummary(
+  scopeUserId?: string
+): Promise<DashboardSummaryDbData> {
+  const scopeWhere: Prisma.PendaftarWhereInput = scopeUserId
+    ? { penanggungJawabId: scopeUserId }
+    : {};
+
   const [statusCounts, waves, quotaUsageGrouped, recentPendaftars] =
     await Promise.all([
       prisma.pendaftar.groupBy({
         by: ["status"],
+        where: scopeWhere,
         _count: { _all: true },
       }),
       prisma.gelombangPendaftaran.findMany({
@@ -264,6 +302,7 @@ export async function findDashboardSummary(): Promise<DashboardSummaryDbData> {
         _count: { _all: true },
       }),
       prisma.pendaftar.findMany({
+        where: scopeWhere,
         take: 5,
         orderBy: { createdAt: "desc" },
         select: {
@@ -280,6 +319,7 @@ export async function findDashboardSummary(): Promise<DashboardSummaryDbData> {
     ]);
 
   const countMap: Record<StatusPendaftaran, number> = {
+    DRAFT: 0,
     MENUNGGU_VERIFIKASI: 0,
     PERLU_PERBAIKAN: 0,
     TERVERIFIKASI: 0,
@@ -300,6 +340,7 @@ export async function findDashboardSummary(): Promise<DashboardSummaryDbData> {
 
   return {
     totalPendaftar,
+    draft: countMap.DRAFT,
     menungguVerifikasi: countMap.MENUNGGU_VERIFIKASI,
     perluPerbaikan: countMap.PERLU_PERBAIKAN,
     terverifikasi: countMap.TERVERIFIKASI,
@@ -311,6 +352,35 @@ export async function findDashboardSummary(): Promise<DashboardSummaryDbData> {
     })),
     recentPendaftars,
   };
+}
+
+/**
+ * Mengambil daftar penanggung jawab (guru/panitia) untuk filter admin/verifikator.
+ */
+export async function findPenanggungJawabOptions(): Promise<
+  PenanggungJawabOptionRecord[]
+> {
+  const users = await prisma.user.findMany({
+    where: { isActive: true },
+    orderBy: [{ role: "asc" }, { name: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      rolePanitia: {
+        select: { nama: true },
+      },
+    },
+  });
+
+  return users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    roleLabel:
+      u.role === "SUPERADMIN"
+        ? "Superadmin"
+        : u.rolePanitia?.nama ?? "Panitia",
+  }));
 }
 
 /**
@@ -332,9 +402,20 @@ export async function findGelombangOptions(): Promise<GelombangOptionRecord[]> {
  * Query server-side pagination, sorting, & filtering untuk DataTable pendaftar.
  */
 export async function findPendaftarPaginated(
-  query: PendaftarFilterQueryInput
+  query: PendaftarFilterQueryInput,
+  scopeUserId?: string
 ): Promise<{ rows: AdminPendaftarRecord[]; totalCount: number }> {
   const conditions: Prisma.PendaftarWhereInput[] = [];
+
+  if (scopeUserId) {
+    conditions.push({ penanggungJawabId: scopeUserId });
+  } else if (query.penanggungJawabId && query.penanggungJawabId !== "ALL") {
+    if (query.penanggungJawabId === "ONLINE") {
+      conditions.push({ penanggungJawabId: null });
+    } else {
+      conditions.push({ penanggungJawabId: query.penanggungJawabId });
+    }
+  }
 
   if (query.search.length > 0) {
     conditions.push({
@@ -386,6 +467,74 @@ export async function findPendaftarByIdForAdmin(
   });
 }
 
+export async function findPendaftarsByIdsForWorkflow(ids: string[]) {
+  return prisma.pendaftar.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      nomorPendaftaran: true,
+      namaLengkap: true,
+      status: true,
+      penanggungJawabId: true,
+      gelombangId: true,
+      gelombang: {
+        select: { nama: true },
+      },
+    },
+  });
+}
+
+export async function submitPendaftarBatchTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    ids: string[];
+    actorUserId: string;
+    submittedAt: Date;
+  }
+): Promise<void> {
+  await tx.pendaftar.updateMany({
+    where: {
+      id: { in: params.ids },
+      status: { in: ["DRAFT", "PERLU_PERBAIKAN"] },
+    },
+    data: {
+      status: "MENUNGGU_VERIFIKASI",
+      submittedAt: params.submittedAt,
+    },
+  });
+
+  await tx.pendaftar.updateMany({
+    where: {
+      id: { in: params.ids },
+      penanggungJawabId: null,
+    },
+    data: {
+      penanggungJawabId: params.actorUserId,
+    },
+  });
+}
+
+export async function advanceStageBatchTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    ids: string[];
+    targetStatus: "TERVERIFIKASI" | "DITERIMA";
+    verifiedById: string;
+    verifiedAt: Date;
+  }
+): Promise<void> {
+  await tx.pendaftar.updateMany({
+    where: {
+      id: { in: params.ids },
+    },
+    data: {
+      status: params.targetStatus,
+      verifiedById: params.verifiedById,
+      verifiedAt: params.verifiedAt,
+    },
+  });
+}
+
 export async function updatePendaftarStatusRecord(
   tx: Prisma.TransactionClient,
   input: {
@@ -416,6 +565,8 @@ export async function findDokumenByIdForAdmin(dokumenId: string) {
       pendaftarId: true,
       jenis: true,
       namaFile: true,
+      mimeType: true,
+      ukuranByte: true,
       status: true,
       catatan: true,
       pendaftar: {
@@ -447,10 +598,32 @@ export async function updateDokumenStatusRecord(
       pendaftarId: true,
       jenis: true,
       namaFile: true,
+      mimeType: true,
+      ukuranByte: true,
       status: true,
       catatan: true,
     },
   });
+}
+
+export async function lockWaveAndCountQuotaTx(
+  tx: Prisma.TransactionClient,
+  gelombangId: string
+): Promise<{ kuota: number; terisi: number }> {
+  const rows = await tx.$queryRaw<Array<{ id: string; kuota: number }>>`
+    SELECT "id", "kuota" FROM "GelombangPendaftaran" WHERE "id" = ${gelombangId} FOR UPDATE
+  `;
+  const wave = rows[0];
+  if (!wave) {
+    throw new Error("Gelombang pendaftaran terkait tidak ditemukan.");
+  }
+  const terisi = await tx.pendaftar.count({
+    where: {
+      gelombangId,
+      status: { not: "DITOLAK" },
+    },
+  });
+  return { kuota: wave.kuota, terisi };
 }
 
 export async function deletePendaftarRecord(
@@ -491,10 +664,13 @@ export async function createVerifikasiAuditLog(
 export async function findAcceptedPendaftarForExport(
   gelombangId?: string
 ): Promise<AcceptedPendaftarExportRecord[]> {
+  const normalizedWaveId = gelombangId?.trim();
   return prisma.pendaftar.findMany({
     where: {
       status: "DITERIMA",
-      ...(gelombangId && gelombangId !== "ALL" ? { gelombangId } : {}),
+      ...(normalizedWaveId && normalizedWaveId !== "ALL"
+        ? { gelombangId: normalizedWaveId }
+        : {}),
     },
     orderBy: { nomorPendaftaran: "asc" },
     select: {

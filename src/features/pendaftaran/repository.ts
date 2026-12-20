@@ -178,25 +178,65 @@ export async function findPendaftarByNik(
 export async function findLastNomorPendaftaranByPrefix(
   prefix: string
 ): Promise<string | null> {
-  const latest = await prisma.pendaftar.findFirst({
+  const rows = await prisma.pendaftar.findMany({
     where: {
       nomorPendaftaran: { startsWith: prefix },
     },
-    orderBy: { nomorPendaftaran: "desc" },
     select: { nomorPendaftaran: true },
   });
 
-  return latest?.nomorPendaftaran ?? null;
+  if (rows.length === 0) {
+    return null;
+  }
+
+  let maxNum = 0;
+  let maxNomor: string | null = null;
+  for (const row of rows) {
+    const seq = Number(row.nomorPendaftaran.split("-")[2]);
+    if (Number.isFinite(seq) && seq >= maxNum) {
+      maxNum = seq;
+      maxNomor = row.nomorPendaftaran;
+    }
+  }
+  return maxNomor;
 }
 
 /**
- * Menyimpan data Pendaftar beserta DokumenPendaftar dalam satu transaksi atomik.
+ * Menyimpan data Pendaftar beserta DokumenPendaftar dalam satu transaksi atomik
+ * sambil mengunci baris GelombangPendaftaran dan memastikan kuota belum terlampaui.
  */
 export async function createPendaftarWithDokumen(
   pendaftarData: CreatePendaftarDbInput,
   dokumenList: CreateDokumenDbInput[]
 ): Promise<PendaftarPublicRecord> {
   return prisma.$transaction(async (tx) => {
+    const lockedWaves = await tx.$queryRaw<
+      Array<{ id: string; nama: string; kuota: number; isActive: boolean }>
+    >`
+      SELECT "id", "nama", "kuota", "isActive"
+      FROM "GelombangPendaftaran"
+      WHERE "id" = ${pendaftarData.gelombangId}
+      FOR UPDATE
+    `;
+
+    const wave = lockedWaves[0];
+    if (!wave || !wave.isActive) {
+      throw new Error("Gelombang pendaftaran sudah tidak aktif.");
+    }
+
+    const terisi = await tx.pendaftar.count({
+      where: {
+        gelombangId: wave.id,
+        status: { not: "DITOLAK" },
+      },
+    });
+
+    if (terisi >= wave.kuota) {
+      throw new Error(
+        `Mohon maaf, kuota ${wave.nama} (${wave.kuota} murid) sudah penuh.`
+      );
+    }
+
     return tx.pendaftar.create({
       data: {
         ...pendaftarData,

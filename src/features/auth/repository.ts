@@ -1,6 +1,5 @@
 import type { Role } from "@/generated/prisma/client";
 import {
-  DEFAULT_PANITIA_PERMISSIONS,
   PERMISSION_KEYS,
   normalizePermissionKeys,
   type PermissionKey,
@@ -71,8 +70,8 @@ function resolveUserAccessFields(record: {
 
   return {
     rolePanitiaId: null,
-    roleLabel: "Panitia",
-    permissions: [...DEFAULT_PANITIA_PERMISSIONS],
+    roleLabel: "Panitia (Belum Ada Role)",
+    permissions: [],
   };
 }
 

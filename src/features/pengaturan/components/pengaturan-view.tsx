@@ -19,6 +19,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import type { Role } from "@/generated/prisma/client";
 import {
   deletePanitiaUserAction,
   deleteRolePanitiaAction,
@@ -75,6 +76,7 @@ export interface PengaturanViewProps {
   initialRoles: RoleTableResult;
   initialUsers: UserTableResult;
   canManageGuru?: boolean;
+  currentActorRole?: Role;
 }
 
 const roleColumnHelper = createDataTableColumnHelper<RolePanitiaListItem>();
@@ -91,6 +93,7 @@ export function PengaturanView({
   initialRoles,
   initialUsers,
   canManageGuru = false,
+  currentActorRole = "PANITIA",
 }: PengaturanViewProps) {
   const [roleData, setRoleData] = React.useState<RoleTableResult>(initialRoles);
   const [rolePagination, setRolePagination] = React.useState<PaginationState>({
@@ -366,11 +369,13 @@ export function PengaturanView({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  disabled={item.userCount > 0}
+                  disabled={item.isSystem || item.userCount > 0}
                   title={
-                    item.userCount > 0
-                      ? "Pindahkan akun dari role ini sebelum menghapus"
-                      : "Hapus role"
+                    item.isSystem
+                      ? "Role bawaan sistem tidak dapat dihapus"
+                      : item.userCount > 0
+                        ? "Pindahkan akun dari role ini sebelum menghapus"
+                        : "Hapus role"
                   }
                   onClick={() => setDeletingRole(item)}
                   className="text-muted-foreground hover:text-destructive"
@@ -441,6 +446,17 @@ export function PengaturanView({
           enableHiding: false,
           cell: (info) => {
             const item = info.row.original;
+            const canEditThisUser =
+              item.role !== "SUPERADMIN" || currentActorRole === "SUPERADMIN";
+
+            if (!canEditThisUser) {
+              return (
+                <Badge variant="outline" className="text-[11px] text-muted-foreground">
+                  Dilindungi
+                </Badge>
+              );
+            }
+
             return (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -482,7 +498,7 @@ export function PengaturanView({
           },
         }),
       ]),
-    []
+    [currentActorRole]
   );
 
   return (

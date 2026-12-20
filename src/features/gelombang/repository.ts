@@ -23,6 +23,8 @@ export interface GelombangSummaryCounts {
   activeGelombangCount: number;
   totalKuota: number;
   totalPendaftar: number;
+  activeKuota: number;
+  activePendaftar: number;
 }
 
 export interface CreateGelombangDbInput {
@@ -160,19 +162,37 @@ export async function findActiveGelombang(): Promise<GelombangRecord | null> {
 }
 
 export async function countGelombangSummary(): Promise<GelombangSummaryCounts> {
-  const [totalGelombang, activeGelombangCount, aggregateKuota, totalPendaftar] =
-    await Promise.all([
-      prisma.gelombangPendaftaran.count(),
-      prisma.gelombangPendaftaran.count({ where: { isActive: true } }),
-      prisma.gelombangPendaftaran.aggregate({ _sum: { kuota: true } }),
-      prisma.pendaftar.count({ where: { status: { not: "DITOLAK" } } }),
-    ]);
+  const [
+    totalGelombang,
+    activeGelombangCount,
+    aggregateKuota,
+    totalPendaftar,
+    aggregateActiveKuota,
+    activePendaftar,
+  ] = await Promise.all([
+    prisma.gelombangPendaftaran.count(),
+    prisma.gelombangPendaftaran.count({ where: { isActive: true } }),
+    prisma.gelombangPendaftaran.aggregate({ _sum: { kuota: true } }),
+    prisma.pendaftar.count({ where: { status: { not: "DITOLAK" } } }),
+    prisma.gelombangPendaftaran.aggregate({
+      where: { isActive: true },
+      _sum: { kuota: true },
+    }),
+    prisma.pendaftar.count({
+      where: {
+        status: { not: "DITOLAK" },
+        gelombang: { isActive: true },
+      },
+    }),
+  ]);
 
   return {
     totalGelombang,
     activeGelombangCount,
     totalKuota: aggregateKuota._sum.kuota ?? 0,
     totalPendaftar,
+    activeKuota: aggregateActiveKuota._sum.kuota ?? 0,
+    activePendaftar,
   };
 }
 

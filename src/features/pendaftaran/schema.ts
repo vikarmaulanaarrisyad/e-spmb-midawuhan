@@ -17,8 +17,18 @@ function isValidPastOrTodayDate(dateStr: string): boolean {
   if (!DATE_YYYY_MM_DD_REGEX.test(dateStr)) {
     return false;
   }
-  const date = new Date(`${dateStr}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) {
+  const [yearStr, monthStr, dayStr] = dateStr.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() + 1 !== month ||
+    date.getUTCDate() !== day
+  ) {
     return false;
   }
   const todayEnd = new Date();

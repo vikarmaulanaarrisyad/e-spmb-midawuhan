@@ -75,7 +75,7 @@ export function FileDropzone({
   const [localError, setLocalError] = React.useState<string | null>(null);
   const [originalSize, setOriginalSize] = React.useState<number | null>(null);
 
-  const displayError = error ?? localError;
+  const displayError = localError ?? error;
 
   const setValidationError = React.useCallback(
     (message: string | null) => {

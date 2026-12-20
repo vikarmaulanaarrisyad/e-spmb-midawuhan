@@ -2,8 +2,7 @@ import type { JenisDokumen, StatusDokumen } from "@/generated/prisma/client";
 import {
   ALLOWED_MIME_TYPES,
   deleteFileFromDrive,
-  getOrCreateApplicantFolder,
-  replaceFileInDrive,
+  getOrCreateApplicantFolderWithStatus,
   uploadFileToDrive,
   type AllowedMimeType,
 } from "@/lib/google-drive";
@@ -17,6 +16,7 @@ import {
   findLastNomorPendaftaranByPrefix,
   findPendaftarByNikExcludeId,
   findPendaftarForAdminEdit,
+  lockGelombangAndCheckQuota,
   runInTransaction,
   updatePendaftarByAdminRecord,
   upsertDokumenPendaftarRecord,
@@ -40,6 +40,7 @@ export interface ExistingAdminDokumenSummary {
 export interface AdminPendaftarEditData {
   id: string;
   nomorPendaftaran: string;
+  penanggungJawabId: string | null;
   values: AdminPendaftarEmisInput;
   existingDokumen: ExistingAdminDokumenSummary[];
 }
@@ -143,16 +144,44 @@ function getExtensionFromMime(mimeType: AllowedMimeType): string {
 
 function mapInputToPersist(
   input: AdminPendaftarEmisInput,
-  actorUserId: string
+  actorUserId: string,
+  options?: {
+    penanggungJawabId?: string | null;
+    submittedAt?: Date | null;
+    verificationOverride?: {
+      status: AdminPendaftarEmisInput["status"];
+      catatanVerifikasi: string | null;
+      verifiedById: string | null;
+      verifiedAt: Date | null;
+    };
+  }
 ): PendaftarEmisPersistInput {
-  const isVerifiedState = input.status !== "MENUNGGU_VERIFIKASI";
+  const isVerifiedState =
+    input.status !== "DRAFT" && input.status !== "MENUNGGU_VERIFIKASI";
+  const verificationOverride = options?.verificationOverride;
 
   return {
     gelombangId: input.gelombangId,
-    status: input.status,
-    catatanVerifikasi: nullableStr(input.catatanVerifikasi),
-    verifiedById: isVerifiedState ? actorUserId : null,
-    verifiedAt: isVerifiedState ? new Date() : null,
+    ...(options?.penanggungJawabId !== undefined
+      ? { penanggungJawabId: options.penanggungJawabId }
+      : {}),
+    ...(options?.submittedAt !== undefined
+      ? { submittedAt: options.submittedAt }
+      : {}),
+    status: verificationOverride ? verificationOverride.status : input.status,
+    catatanVerifikasi: verificationOverride
+      ? verificationOverride.catatanVerifikasi
+      : nullableStr(input.catatanVerifikasi),
+    verifiedById: verificationOverride
+      ? verificationOverride.verifiedById
+      : isVerifiedState
+        ? actorUserId
+        : null,
+    verifiedAt: verificationOverride
+      ? verificationOverride.verifiedAt
+      : isVerifiedState
+        ? new Date()
+        : null,
     namaLengkap: input.namaLengkap,
     nik: input.nik,
     nisn: nullableStr(input.nisn),
@@ -298,6 +327,7 @@ export async function getAdminPendaftarEditData(
   return {
     id: record.id,
     nomorPendaftaran: record.nomorPendaftaran,
+    penanggungJawabId: record.penanggungJawabId,
     values: {
       gelombangId: record.gelombangId,
       status: record.status,
@@ -374,14 +404,26 @@ export async function getAdminPendaftarEditData(
 export async function createPendaftarByAdmin(
   input: AdminPendaftarEmisInput,
   files: AdminOptionalFilesInput,
-  actorUserId: string
+  actorUserId: string,
+  canVerify = true
 ): Promise<AdminPendaftarSavedResult> {
-  const wave = await findGelombangByIdSimple(input.gelombangId);
+  const effectiveInput: AdminPendaftarEmisInput = canVerify
+    ? input
+    : {
+        ...input,
+        status:
+          input.status === "DRAFT" || input.status === "MENUNGGU_VERIFIKASI"
+            ? input.status
+            : "DRAFT",
+        catatanVerifikasi: "",
+      };
+
+  const wave = await findGelombangByIdSimple(effectiveInput.gelombangId);
   if (!wave) {
     throw new Error("Gelombang pendaftaran yang dipilih tidak ditemukan.");
   }
 
-  if (input.status !== "DITOLAK") {
+  if (effectiveInput.status !== "DITOLAK") {
     const terisi = await countQuotaUsageByGelombangId(wave.id);
     if (terisi >= wave.kuota) {
       throw new Error(
@@ -390,10 +432,10 @@ export async function createPendaftarByAdmin(
     }
   }
 
-  const duplicateNik = await findPendaftarByNikExcludeId(input.nik);
+  const duplicateNik = await findPendaftarByNikExcludeId(effectiveInput.nik);
   if (duplicateNik) {
     throw new Error(
-      `NIK ${input.nik} sudah terdaftar dengan nomor ${duplicateNik.nomorPendaftaran}.`
+      `NIK ${effectiveInput.nik} sudah terdaftar dengan nomor ${duplicateNik.nomorPendaftaran}.`
     );
   }
 
@@ -403,16 +445,19 @@ export async function createPendaftarByAdmin(
   );
 
   let driveFolderId: string | null = null;
+  let folderCreatedNow = false;
   const uploadedFileIds: string[] = [];
   const dokumenToSave: UpsertDokumenDbInput[] = [];
 
   try {
     if (preparedFiles.length > 0) {
-      driveFolderId = await getOrCreateApplicantFolder(
+      const folderResult = await getOrCreateApplicantFolderWithStatus(
         wave.tahunAjaran,
         nomorPendaftaran,
-        input.namaLengkap
+        effectiveInput.namaLengkap
       );
+      driveFolderId = folderResult.folderId;
+      folderCreatedNow = folderResult.created;
 
       for (const file of preparedFiles) {
         const ext = getExtensionFromMime(file.mimeType);
@@ -436,9 +481,22 @@ export async function createPendaftarByAdmin(
       }
     }
 
-    const persistData = mapInputToPersist(input, actorUserId);
+    const persistData = mapInputToPersist(effectiveInput, actorUserId, {
+      penanggungJawabId: actorUserId,
+      submittedAt:
+        effectiveInput.status === "MENUNGGU_VERIFIKASI" ? new Date() : null,
+    });
 
     const created = await runInTransaction(async (tx) => {
+      if (effectiveInput.status !== "DITOLAK") {
+        const { kuota, terisi } = await lockGelombangAndCheckQuota(tx, wave.id);
+        if (terisi >= kuota) {
+          throw new Error(
+            `Kuota ${wave.nama} (${kuota} murid) sudah penuh. Pilih gelombang lain atau tingkatkan kuota terlebih dahulu.`
+          );
+        }
+      }
+
       const record = await createPendaftarByAdminRecord(
         tx,
         {
@@ -458,7 +516,7 @@ export async function createPendaftarByAdmin(
           nomorPendaftaran: record.nomorPendaftaran,
           namaLengkap: record.namaLengkap,
           gelombang: `${wave.nama} (${wave.tahunAjaran})`,
-          status: input.status,
+          status: effectiveInput.status,
           uploadedDocumentsCount: dokumenToSave.length,
         },
       });
@@ -473,7 +531,7 @@ export async function createPendaftarByAdmin(
         uploadedFileIds.map((fileId) => deleteFileFromDrive(fileId))
       );
     }
-    if (driveFolderId) {
+    if (driveFolderId && folderCreatedNow) {
       await Promise.allSettled([deleteFileFromDrive(driveFolderId)]);
     }
     throw error;
@@ -487,11 +545,28 @@ export async function updatePendaftarEmisByAdmin(
   pendaftarId: string,
   input: AdminPendaftarEmisInput,
   files: AdminOptionalFilesInput,
-  actorUserId: string
+  actorUserId: string,
+  canVerify = true,
+  canViewAll = true
 ): Promise<AdminPendaftarSavedResult> {
   const existing = await findPendaftarForAdminEdit(pendaftarId);
   if (!existing) {
     throw new Error("Data pendaftar tidak ditemukan.");
+  }
+
+  if (!canViewAll && existing.penanggungJawabId !== actorUserId) {
+    throw new Error(
+      "Akses ditolak. Anda hanya berhak mengedit calon murid tanggung jawab Anda sendiri."
+    );
+  }
+
+  if (
+    !canVerify &&
+    (existing.status === "TERVERIFIKASI" || existing.status === "DITERIMA")
+  ) {
+    throw new Error(
+      "Data murid ini sudah dinyatakan Valid/Diterima oleh Tim Verifikator dan tidak dapat diubah lagi oleh penginput."
+    );
   }
 
   const wave = await findGelombangByIdSimple(input.gelombangId);
@@ -499,7 +574,45 @@ export async function updatePendaftarEmisByAdmin(
     throw new Error("Gelombang pendaftaran yang dipilih tidak ditemukan.");
   }
 
-  if (input.gelombangId !== existing.gelombangId && input.status !== "DITOLAK") {
+  let nextStatus = existing.status;
+  let nextCatatan = existing.catatanVerifikasi;
+  if (canVerify) {
+    nextStatus = input.status;
+    nextCatatan = nullableStr(input.catatanVerifikasi);
+  } else if (
+    input.status === "DRAFT" ||
+    input.status === "MENUNGGU_VERIFIKASI"
+  ) {
+    nextStatus = input.status;
+  }
+
+  const isStatusOrNoteChanged =
+    canVerify &&
+    (nextStatus !== existing.status ||
+      nextCatatan !== existing.catatanVerifikasi);
+
+  const verificationOverride = isStatusOrNoteChanged
+    ? undefined
+    : {
+        status: nextStatus,
+        catatanVerifikasi: nextCatatan,
+        verifiedById: existing.verifiedById,
+        verifiedAt: existing.verifiedAt,
+      };
+
+  const nextSubmittedAt =
+    nextStatus === "MENUNGGU_VERIFIKASI" &&
+    existing.status !== "MENUNGGU_VERIFIKASI"
+      ? new Date()
+      : existing.submittedAt;
+
+  const consumesQuotaAfter = nextStatus !== "DITOLAK";
+  const consumesQuotaBefore = existing.status !== "DITOLAK";
+  const needsQuotaCheck =
+    consumesQuotaAfter &&
+    (input.gelombangId !== existing.gelombangId || !consumesQuotaBefore);
+
+  if (needsQuotaCheck) {
     const terisi = await countQuotaUsageByGelombangId(wave.id);
     if (terisi >= wave.kuota) {
       throw new Error(
@@ -521,81 +634,122 @@ export async function updatePendaftarEmisByAdmin(
   );
 
   let nextDriveFolderId = existing.driveFolderId;
+  let folderCreatedNow = false;
+  const newlyUploadedFileIds: string[] = [];
+  const oldDriveFileIdsToDelete: string[] = [];
   const uploadedDokumen: UpsertDokumenDbInput[] = [];
 
-  if (preparedFiles.length > 0) {
-    const needsNewFolder =
-      !nextDriveFolderId || nextDriveFolderId.startsWith("SIMULASI_");
+  try {
+    if (preparedFiles.length > 0) {
+      const needsNewFolder =
+        !nextDriveFolderId || nextDriveFolderId.startsWith("SIMULASI_");
 
-    if (needsNewFolder) {
-      nextDriveFolderId = await getOrCreateApplicantFolder(
-        wave.tahunAjaran,
-        existing.nomorPendaftaran,
-        input.namaLengkap
+      if (needsNewFolder) {
+        const folderResult = await getOrCreateApplicantFolderWithStatus(
+          wave.tahunAjaran,
+          existing.nomorPendaftaran,
+          input.namaLengkap
+        );
+        nextDriveFolderId = folderResult.folderId;
+        folderCreatedNow = folderResult.created;
+      }
+
+      if (!nextDriveFolderId) {
+        throw new Error("Gagal menentukan folder Google Drive pendaftar.");
+      }
+
+      for (const file of preparedFiles) {
+        const ext = getExtensionFromMime(file.mimeType);
+        const driveFileName = `${file.prefix}_${existing.nomorPendaftaran}.${ext}`;
+        const previousDoc = existingDocByJenis.get(file.jenis);
+        const oldDriveFileId =
+          previousDoc && !previousDoc.driveFileId.startsWith("SIMULASI_")
+            ? previousDoc.driveFileId
+            : null;
+
+        const uploaded = await uploadFileToDrive({
+          folderId: nextDriveFolderId,
+          fileName: driveFileName,
+          mimeType: file.mimeType,
+          body: file.buffer,
+        });
+
+        newlyUploadedFileIds.push(uploaded.driveFileId);
+        if (oldDriveFileId && oldDriveFileId !== uploaded.driveFileId) {
+          oldDriveFileIdsToDelete.push(oldDriveFileId);
+        }
+
+        uploadedDokumen.push({
+          jenis: file.jenis,
+          namaFile: file.originalName || driveFileName,
+          mimeType: file.mimeType,
+          ukuranByte: file.buffer.byteLength,
+          driveFileId: uploaded.driveFileId,
+        });
+      }
+    }
+
+    const persistData = mapInputToPersist(input, actorUserId, {
+      penanggungJawabId: existing.penanggungJawabId ?? actorUserId,
+      submittedAt: nextSubmittedAt,
+      verificationOverride,
+    });
+
+    const updated = await runInTransaction(async (tx) => {
+      if (needsQuotaCheck) {
+        const { kuota, terisi } = await lockGelombangAndCheckQuota(tx, wave.id);
+        if (terisi >= kuota) {
+          throw new Error(
+            `Kuota ${wave.nama} (${kuota} murid) sudah penuh.`
+          );
+        }
+      }
+
+      const record = await updatePendaftarByAdminRecord(tx, existing.id, {
+        ...persistData,
+        ...(nextDriveFolderId !== existing.driveFolderId
+          ? { driveFolderId: nextDriveFolderId }
+          : {}),
+      });
+
+      for (const doc of uploadedDokumen) {
+        await upsertDokumenPendaftarRecord(tx, existing.id, doc);
+      }
+
+      await createAdminPendaftarAuditLog(tx, {
+        userId: actorUserId,
+        action: "ADMIN_UPDATE_EMIS_PENDAFTAR",
+        targetId: record.id,
+        pendaftarId: record.id,
+        details: {
+          nomorPendaftaran: record.nomorPendaftaran,
+          namaLengkap: record.namaLengkap,
+          previousStatus: existing.status,
+          newStatus: nextStatus,
+          updatedDocumentsCount: uploadedDokumen.length,
+        },
+      });
+
+      return record;
+    });
+
+    // Hapus file Drive lama HANYA setelah transaksi DB sukses (agar aman dari rollback)
+    if (oldDriveFileIdsToDelete.length > 0) {
+      await Promise.allSettled(
+        oldDriveFileIdsToDelete.map((fileId) => deleteFileFromDrive(fileId))
       );
     }
 
-    if (!nextDriveFolderId) {
-      throw new Error("Gagal menentukan folder Google Drive pendaftar.");
+    return updated;
+  } catch (error: unknown) {
+    if (newlyUploadedFileIds.length > 0) {
+      await Promise.allSettled(
+        newlyUploadedFileIds.map((fileId) => deleteFileFromDrive(fileId))
+      );
     }
-
-    for (const file of preparedFiles) {
-      const ext = getExtensionFromMime(file.mimeType);
-      const driveFileName = `${file.prefix}_${existing.nomorPendaftaran}.${ext}`;
-      const previousDoc = existingDocByJenis.get(file.jenis);
-      const oldDriveFileId =
-        previousDoc && !previousDoc.driveFileId.startsWith("SIMULASI_")
-          ? previousDoc.driveFileId
-          : null;
-
-      const uploaded = await replaceFileInDrive({
-        oldFileId: oldDriveFileId,
-        folderId: nextDriveFolderId,
-        fileName: driveFileName,
-        mimeType: file.mimeType,
-        body: file.buffer,
-      });
-
-      uploadedDokumen.push({
-        jenis: file.jenis,
-        namaFile: file.originalName || driveFileName,
-        mimeType: file.mimeType,
-        ukuranByte: file.buffer.byteLength,
-        driveFileId: uploaded.driveFileId,
-      });
+    if (nextDriveFolderId && folderCreatedNow) {
+      await Promise.allSettled([deleteFileFromDrive(nextDriveFolderId)]);
     }
+    throw error;
   }
-
-  const persistData = mapInputToPersist(input, actorUserId);
-
-  const updated = await runInTransaction(async (tx) => {
-    const record = await updatePendaftarByAdminRecord(tx, existing.id, {
-      ...persistData,
-      ...(nextDriveFolderId !== existing.driveFolderId
-        ? { driveFolderId: nextDriveFolderId }
-        : {}),
-    });
-
-    for (const doc of uploadedDokumen) {
-      await upsertDokumenPendaftarRecord(tx, existing.id, doc);
-    }
-
-    await createAdminPendaftarAuditLog(tx, {
-      userId: actorUserId,
-      action: "ADMIN_UPDATE_EMIS_PENDAFTAR",
-      targetId: record.id,
-      pendaftarId: record.id,
-      details: {
-        nomorPendaftaran: record.nomorPendaftaran,
-        namaLengkap: record.namaLengkap,
-        previousStatus: existing.status,
-        newStatus: input.status,
-        updatedDocumentsCount: uploadedDokumen.length,
-      },
-    });
-
-    return record;
-  });
-
-  return updated;
 }

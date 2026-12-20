@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -97,6 +98,13 @@ export interface DataTableProps<TData extends RowData> {
   searchPlaceholder?: string;
   filterToolbar?: React.ReactNode;
   enableColumnVisibility?: boolean;
+  showRowNumber?: boolean;
+  enableRowSelection?: boolean;
+  selectedRowIds?: Set<string>;
+  onSelectedRowIdsChange?: (nextSelectedIds: Set<string>) => void;
+  getRowId?: (row: TData, index: number) => string;
+  isRowSelectable?: (row: TData) => boolean;
+  hideSelectionSummary?: boolean;
   isLoading?: boolean;
   emptyMessage?: string;
   pageSizeOptions?: number[];
@@ -106,9 +114,26 @@ export interface DataTableProps<TData extends RowData> {
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50];
 
+function resolveDefaultRowId<TData>(
+  row: TData,
+  index: number,
+  pageOffset: number
+): string {
+  if (
+    typeof row === "object" &&
+    row !== null &&
+    "id" in row &&
+    typeof (row as { id?: unknown }).id === "string"
+  ) {
+    return (row as { id: string }).id;
+  }
+  return String(pageOffset + index);
+}
+
 /**
  * Komponen tabel standar panel admin berbasis @tanstack/react-table v9
- * dengan dukungan penuh Server-Side Pagination, Sorting, & Filtering.
+ * dengan dukungan penuh Server-Side Pagination, Sorting, & Filtering,
+ * serta kolom `No` dan `Select All` terintegrasi di seluruh tabel.
  */
 export function DataTable<TData extends RowData>({
   columns,
@@ -126,6 +151,13 @@ export function DataTable<TData extends RowData>({
   searchPlaceholder = "Cari data...",
   filterToolbar,
   enableColumnVisibility = true,
+  showRowNumber = true,
+  enableRowSelection = true,
+  selectedRowIds,
+  onSelectedRowIdsChange,
+  getRowId,
+  isRowSelectable,
+  hideSelectionSummary = false,
   isLoading = false,
   emptyMessage = "Belum ada data yang sesuai.",
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
@@ -134,16 +166,179 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
   const [columnVisibility, setColumnVisibility] =
     React.useState<ColumnVisibilityState>({});
+  const [internalSelectedIds, setInternalSelectedIds] = React.useState<
+    Set<string>
+  >(() => new Set());
+
+  const activeSelectedIds = selectedRowIds ?? internalSelectedIds;
+  const updateSelectedIds = React.useCallback(
+    (nextSet: Set<string>) => {
+      if (onSelectedRowIdsChange) {
+        onSelectedRowIdsChange(nextSet);
+      } else {
+        setInternalSelectedIds(nextSet);
+      }
+    },
+    [onSelectedRowIdsChange]
+  );
+
+  const pageOffset = pagination.pageIndex * pagination.pageSize;
+
+  const resolveRowKey = React.useCallback(
+    (row: TData, index: number) =>
+      getRowId ? getRowId(row, index) : resolveDefaultRowId(row, index, pageOffset),
+    [getRowId, pageOffset]
+  );
+
+  const selectableIdsOnPage = React.useMemo(() => {
+    const ids: string[] = [];
+    data.forEach((row, index) => {
+      if (!isRowSelectable || isRowSelectable(row)) {
+        ids.push(resolveRowKey(row, index));
+      }
+    });
+    return ids;
+  }, [data, isRowSelectable, resolveRowKey]);
+
+  const selectedOnPageCount = React.useMemo(
+    () => selectableIdsOnPage.filter((id) => activeSelectedIds.has(id)).length,
+    [selectableIdsOnPage, activeSelectedIds]
+  );
+
+  const headerCheckboxState: boolean | "indeterminate" =
+    selectableIdsOnPage.length > 0 &&
+    selectedOnPageCount === selectableIdsOnPage.length
+      ? true
+      : selectedOnPageCount > 0
+        ? "indeterminate"
+        : false;
+
+  const handleToggleSelectAll = React.useCallback(
+    (checked: boolean) => {
+      const next = new Set(activeSelectedIds);
+      for (const id of selectableIdsOnPage) {
+        if (checked) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      }
+      updateSelectedIds(next);
+    },
+    [activeSelectedIds, selectableIdsOnPage, updateSelectedIds]
+  );
+
+  const handleToggleRow = React.useCallback(
+    (rowId: string, checked: boolean) => {
+      const next = new Set(activeSelectedIds);
+      if (checked) {
+        next.add(rowId);
+      } else {
+        next.delete(rowId);
+      }
+      updateSelectedIds(next);
+    },
+    [activeSelectedIds, updateSelectedIds]
+  );
+
+  const enhancedColumns = React.useMemo<DataTableColumns<TData>>(() => {
+    if (!enableRowSelection && !showRowNumber) {
+      return columns;
+    }
+
+    const helper = createDataTableColumnHelper<TData>();
+    const prefixColumns: DataTableColumns<TData> = [];
+
+    if (enableRowSelection) {
+      prefixColumns.push(
+        helper.display({
+          id: "__select__",
+          enableHiding: false,
+          header: () => (
+            <div
+              className="flex items-center justify-center"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <Checkbox
+                aria-label="Pilih semua baris di halaman ini"
+                disabled={selectableIdsOnPage.length === 0 || isLoading}
+                checked={headerCheckboxState}
+                onCheckedChange={(checked) =>
+                  handleToggleSelectAll(checked === true)
+                }
+              />
+            </div>
+          ),
+          cell: (info) => {
+            const row = info.row.original;
+            const rowId = resolveRowKey(row, info.row.index);
+            const selectable = !isRowSelectable || isRowSelectable(row);
+
+            return (
+              <div
+                className="flex items-center justify-center"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <Checkbox
+                  aria-label={`Pilih baris ${pageOffset + info.row.index + 1}`}
+                  disabled={!selectable}
+                  checked={activeSelectedIds.has(rowId)}
+                  onCheckedChange={(checked) => {
+                    if (selectable) {
+                      handleToggleRow(rowId, checked === true);
+                    }
+                  }}
+                />
+              </div>
+            );
+          },
+        })
+      );
+    }
+
+    if (showRowNumber) {
+      prefixColumns.push(
+        helper.display({
+          id: "__no__",
+          enableHiding: false,
+          header: () => (
+            <span className="block text-center">No</span>
+          ),
+          cell: (info) => (
+            <span className="block text-center font-mono text-xs text-muted-foreground tabular-nums">
+              {pageOffset + info.row.index + 1}
+            </span>
+          ),
+        })
+      );
+    }
+
+    return [...prefixColumns, ...columns];
+  }, [
+    activeSelectedIds,
+    columns,
+    enableRowSelection,
+    handleToggleRow,
+    handleToggleSelectAll,
+    headerCheckboxState,
+    isLoading,
+    isRowSelectable,
+    pageOffset,
+    resolveRowKey,
+    selectableIdsOnPage.length,
+    showRowNumber,
+  ]);
 
   const table = useTable({
     features: dataTableFeatures,
     data,
-    columns,
+    columns: enhancedColumns,
     rowCount,
     pageCount,
     manualPagination: true,
     manualSorting: true,
     manualFiltering: true,
+    enableSortingRemoval: false,
     state: {
       pagination,
       sorting,
@@ -223,6 +418,28 @@ export function DataTable<TData extends RowData>({
           )}
         </div>
       )}
+
+      {enableRowSelection &&
+        !hideSelectionSummary &&
+        activeSelectedIds.size > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+            <span className="font-medium text-foreground">
+              <span className="font-bold text-primary">
+                {activeSelectedIds.size}
+              </span>{" "}
+              data dipilih
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => updateSelectedIds(new Set())}
+            >
+              Batal Pilih
+            </Button>
+          </div>
+        )}
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
         <Table>

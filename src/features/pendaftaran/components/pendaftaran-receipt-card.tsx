@@ -34,6 +34,7 @@ export interface PendaftaranReceiptCardProps {
 const DEFAULT_PANITIA_WA = "6281234567890";
 
 const STATUS_LABEL: Record<StatusPendaftaran, string> = {
+  DRAFT: "Draft Inputan Guru",
   MENUNGGU_VERIFIKASI: "Menunggu Verifikasi",
   TERVERIFIKASI: "Berkas Terverifikasi",
   PERLU_PERBAIKAN: "Perlu Perbaikan",
@@ -42,6 +43,8 @@ const STATUS_LABEL: Record<StatusPendaftaran, string> = {
 };
 
 const STATUS_DESCRIPTION: Record<StatusPendaftaran, string> = {
+  DRAFT:
+    "Data calon murid sedang disiapkan oleh guru penginput dan belum diajukan ke Tim Verifikator.",
   MENUNGGU_VERIFIKASI:
     "Data dan berkas Anda telah diterima sistem dan sedang dalam antrean pemeriksaan Panitia SPMB.",
   TERVERIFIKASI:
@@ -78,6 +81,7 @@ function formatDateId(isoDate: string): string {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -190,12 +194,12 @@ export function PendaftaranReceiptCard({
       </div>
 
       {/* Printable Proof Card (A4 / F4 friendly) */}
-      <Card className="overflow-hidden border-border bg-card shadow-sm print:rounded-none print:border print:shadow-none">
+      <Card className="overflow-hidden border-border bg-card shadow-sm print:overflow-visible print:rounded-none print:border print:shadow-none">
         {/* Kop Madrasah */}
         <CardHeader className="border-b border-border bg-muted/40 px-6 py-5 print:bg-transparent">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground print:border print:border-primary">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground print:border print:border-primary print:bg-transparent print:text-primary">
                 <GraduationCap className="size-6" />
               </div>
               <div>
@@ -260,7 +264,7 @@ export function PendaftaranReceiptCard({
           )}
 
           {/* Rincian Data Calon Murid & Orang Tua */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 print:grid-cols-2">
             <div>
               <h3 className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 Data Calon Murid
@@ -308,36 +312,40 @@ export function PendaftaranReceiptCard({
               </h3>
               <div className="divide-y divide-border rounded-xl border border-border px-4 py-1">
                 {data.dokumen.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-center justify-between gap-2 py-2 text-xs"
-                  >
-                    <span className="flex items-center gap-1.5 font-medium text-foreground">
-                      <FileCheck2 className="size-3.5 text-primary" />
-                      {JENIS_DOKUMEN_LABEL[doc.jenis]}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      {doc.status === "VALID" ? (
-                        <>
-                          <CheckCircle2 className="size-3.5 text-primary" />
-                          <span className="text-primary">
-                            {STATUS_DOKUMEN_LABEL[doc.status]}
-                          </span>
-                        </>
-                      ) : doc.status === "TIDAK_VALID" ? (
-                        <>
-                          <AlertTriangle className="size-3.5 text-destructive" />
-                          <span className="text-destructive">
-                            {STATUS_DOKUMEN_LABEL[doc.status]}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <Clock className="size-3.5" />
-                          <span>{STATUS_DOKUMEN_LABEL[doc.status]}</span>
-                        </>
-                      )}
-                    </span>
+                  <div key={doc.id} className="space-y-1 py-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 font-medium text-foreground">
+                        <FileCheck2 className="size-3.5 text-primary" />
+                        {JENIS_DOKUMEN_LABEL[doc.jenis]}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        {doc.status === "VALID" ? (
+                          <>
+                            <CheckCircle2 className="size-3.5 text-primary" />
+                            <span className="text-primary">
+                              {STATUS_DOKUMEN_LABEL[doc.status]}
+                            </span>
+                          </>
+                        ) : doc.status === "TIDAK_VALID" ? (
+                          <>
+                            <AlertTriangle className="size-3.5 text-destructive" />
+                            <span className="text-destructive">
+                              {STATUS_DOKUMEN_LABEL[doc.status]}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="size-3.5" />
+                            <span>{STATUS_DOKUMEN_LABEL[doc.status]}</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    {doc.catatan && (
+                      <p className="pl-5 text-[11px] text-destructive">
+                        Catatan: {doc.catatan}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

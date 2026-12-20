@@ -20,6 +20,26 @@ interface RolePresetSeed {
 
 const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
   {
+    kode: "TIM_INPUT",
+    nama: "Tim Input Guru",
+    deskripsi:
+      "Tim guru penginput data murid baru (manual/Excel), bertanggung jawab mengajukan ke Verifikator dan memperbaiki data yang dikembalikan.",
+    permissions: ["DASHBOARD_VIEW", "PENDAFTAR_READ", "PENDAFTAR_WRITE"],
+  },
+  {
+    kode: "VERIFIKATOR",
+    nama: "Tim Verifikator",
+    deskripsi:
+      "Tim verifikator madrasah yang memeriksa pengajuan data & berkas dari guru, mengembalikan jika tidak valid, atau meneruskan ke tahap berikutnya.",
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
+      "VERIFIKASI_MANAGE",
+      "EXPORT_EXCEL",
+    ],
+  },
+  {
     kode: "KETUA",
     nama: "Ketua Panitia",
     deskripsi:
@@ -27,6 +47,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     permissions: [
       "DASHBOARD_VIEW",
       "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
       "GELOMBANG_MANAGE",
@@ -44,6 +65,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     permissions: [
       "DASHBOARD_VIEW",
       "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
       "GELOMBANG_MANAGE",
@@ -56,7 +78,12 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     nama: "Bendahara",
     deskripsi:
       "Memantau data pendaftar dan mengunduh rekap data calon murid diterima.",
-    permissions: ["DASHBOARD_VIEW", "PENDAFTAR_READ", "EXPORT_EXCEL"],
+    permissions: [
+      "DASHBOARD_VIEW",
+      "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
+      "EXPORT_EXCEL",
+    ],
   },
   {
     kode: "PANITIA_1",
@@ -66,6 +93,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     permissions: [
       "DASHBOARD_VIEW",
       "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
       "EXPORT_EXCEL",
@@ -79,6 +107,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     permissions: [
       "DASHBOARD_VIEW",
       "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
     ],
@@ -91,6 +120,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     permissions: [
       "DASHBOARD_VIEW",
       "PENDAFTAR_READ",
+      "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
     ],
@@ -100,7 +130,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
     nama: "Anggota",
     deskripsi:
       "Anggota panitia dengan akses pemantauan dashboard dan daftar calon murid.",
-    permissions: ["DASHBOARD_VIEW", "PENDAFTAR_READ"],
+    permissions: ["DASHBOARD_VIEW", "PENDAFTAR_READ", "PENDAFTAR_READ_ALL"],
   },
 ];
 

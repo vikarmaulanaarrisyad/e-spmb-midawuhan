@@ -6,7 +6,7 @@ import type {
   SortingState,
   Updater,
 } from "@tanstack/react-table";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Eye } from "lucide-react";
 import { getAuditLogTableAction } from "@/features/verifikasi/actions";
 import type {
   AuditLogListItem,
@@ -18,6 +18,14 @@ import {
   type DataTableColumns,
 } from "@/components/organisms/data-table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -83,6 +91,9 @@ export function AuditLogView({ initialData }: AuditLogViewProps) {
   const [actionFilter, setActionFilter] = React.useState("ALL");
   const [isLoading, setIsLoading] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [detailItem, setDetailItem] = React.useState<AuditLogListItem | null>(
+    null
+  );
 
   const isFirstRender = React.useRef(true);
 
@@ -212,11 +223,27 @@ export function AuditLogView({ initialData }: AuditLogViewProps) {
         columnHelper.display({
           id: "details",
           header: "Rincian Perubahan",
-          cell: (info) => (
-            <p className="line-clamp-2 max-w-md text-xs text-muted-foreground">
-              {formatDetailsSummary(info.row.original.details)}
-            </p>
-          ),
+          cell: (info) => {
+            const item = info.row.original;
+            return (
+              <div className="flex items-center justify-between gap-2">
+                <p className="line-clamp-2 max-w-md text-xs text-muted-foreground">
+                  {formatDetailsSummary(item.details)}
+                </p>
+                {item.details && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setDetailItem(item)}
+                    aria-label="Lihat detail rincian"
+                  >
+                    <Eye className="size-3.5 text-primary" />
+                  </Button>
+                )}
+              </div>
+            );
+          },
         }),
       ]),
     []
@@ -270,6 +297,47 @@ export function AuditLogView({ initialData }: AuditLogViewProps) {
           </Select>
         }
       />
+
+      <Dialog
+        open={Boolean(detailItem)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setDetailItem(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Detail Audit Log</DialogTitle>
+            <DialogDescription>
+              {detailItem
+                ? `${detailItem.action} • ${formatDateTimeId(detailItem.createdAt)}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {detailItem && (
+            <div className="space-y-3 text-xs">
+              <div className="rounded-lg border border-border bg-muted/30 p-3">
+                <p>
+                  <span className="text-muted-foreground">Pelaku:</span>{" "}
+                  <span className="font-semibold text-foreground">
+                    {detailItem.user.name} ({detailItem.user.email})
+                  </span>
+                </p>
+                <p>
+                  <span className="text-muted-foreground">Target:</span>{" "}
+                  <span className="font-mono text-foreground">
+                    {detailItem.targetType} / {detailItem.targetId}
+                  </span>
+                </p>
+              </div>
+              <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed text-foreground">
+                {JSON.stringify(detailItem.details, null, 2)}
+              </pre>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -61,6 +61,7 @@ export interface PreviewApplicantData {
   noHpWa: string;
   status: StatusPendaftaran;
   catatanVerifikasi?: string | null;
+  penanggungJawabName?: string | null;
   gelombangNama?: string;
   tahunAjaran?: string;
   dokumen: PreviewApplicantDocument[];
@@ -73,6 +74,12 @@ export interface DocumentPreviewDrawerProps {
   initialDocumentId?: string | null;
   /** Slot tombol aksi verifikasi panitia di bagian bawah panel kiri. */
   verificationActions?: React.ReactNode;
+  /** Handler opsional untuk memverifikasi status dokumen individual (VALID / TIDAK_VALID). */
+  onVerifyDokumen?: (
+    dokumenId: string,
+    status: StatusDokumen,
+    catatan?: string
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 const JENIS_DOKUMEN_LABEL: Record<JenisDokumen, string> = {
@@ -85,6 +92,7 @@ const JENIS_DOKUMEN_LABEL: Record<JenisDokumen, string> = {
 };
 
 const STATUS_PENDAFTARAN_LABEL: Record<StatusPendaftaran, string> = {
+  DRAFT: "Draft (Belum Diajukan)",
   MENUNGGU_VERIFIKASI: "Menunggu Verifikasi",
   TERVERIFIKASI: "Terverifikasi",
   PERLU_PERBAIKAN: "Perlu Perbaikan",
@@ -107,6 +115,7 @@ function formatDateId(value: string | Date): string {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -166,6 +175,7 @@ export function DocumentPreviewDrawer({
   applicant,
   initialDocumentId,
   verificationActions,
+  onVerifyDokumen,
 }: DocumentPreviewDrawerProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -211,6 +221,7 @@ export function DocumentPreviewDrawer({
             applicant={applicant}
             initialDocumentId={initialDocumentId}
             verificationActions={verificationActions}
+            onVerifyDokumen={onVerifyDokumen}
           />
         )}
       </SheetContent>
@@ -222,10 +233,16 @@ function DocumentPreviewBody({
   applicant,
   initialDocumentId,
   verificationActions,
+  onVerifyDokumen,
 }: {
   applicant: PreviewApplicantData;
   initialDocumentId?: string | null;
   verificationActions?: React.ReactNode;
+  onVerifyDokumen?: (
+    dokumenId: string,
+    status: StatusDokumen,
+    catatan?: string
+  ) => Promise<{ success: boolean; error?: string }>;
 }) {
   const initialDoc =
     applicant.dokumen.find((doc) => doc.id === initialDocumentId) ??
@@ -241,7 +258,20 @@ function DocumentPreviewBody({
   const [isPreviewLoading, setIsPreviewLoading] = React.useState<boolean>(
     Boolean(initialDoc)
   );
-  const [previewError, setPreviewError] = React.useState<boolean>(false);
+  const [previewErrorMessage, setPreviewErrorMessage] = React.useState<
+    string | null
+  >(null);
+  const [pdfPreview, setPdfPreview] = React.useState<{
+    docId: string;
+    url: string;
+  } | null>(null);
+  const [docNoteDraft, setDocNoteDraft] = React.useState<string>(
+    initialDoc?.catatan ?? ""
+  );
+  const [isVerifyingDoc, setIsVerifyingDoc] = React.useState(false);
+  const [docVerifyError, setDocVerifyError] = React.useState<string | null>(
+    null
+  );
 
   const activeDocument = React.useMemo(() => {
     if (applicant.dokumen.length === 0) {
@@ -253,18 +283,6 @@ function DocumentPreviewBody({
     );
   }, [applicant, selectedDocId]);
 
-  const handleSelectDocument = (docId: string) => {
-    setMobileTab("preview");
-    if (docId === activeDocument?.id) {
-      return;
-    }
-    setSelectedDocId(docId);
-    setZoomLevel(1);
-    setRotationDeg(0);
-    setPreviewError(false);
-    setIsPreviewLoading(true);
-  };
-
   const previewUrl = activeDocument
     ? `/api/dokumen/${encodeURIComponent(activeDocument.id)}`
     : null;
@@ -273,6 +291,119 @@ function DocumentPreviewBody({
     : null;
 
   const isPdf = activeDocument?.mimeType === "application/pdf";
+  const activeDocId = activeDocument?.id ?? null;
+  const pdfObjectUrl =
+    isPdf && pdfPreview && pdfPreview.docId === activeDocId
+      ? pdfPreview.url
+      : null;
+
+  React.useEffect(() => {
+    if (!isPdf || !previewUrl || !activeDocId) {
+      return;
+    }
+
+    let revoked = false;
+    let createdObjectUrl: string | null = null;
+    const controller = new AbortController();
+
+    async function loadPdfBlob(url: string, docId: string) {
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) {
+          let message =
+            "Pastikan sesi panitia aktif dan file tersedia di Google Drive.";
+          try {
+            const json = (await res.json()) as { error?: string };
+            if (json.error) {
+              message = json.error;
+            }
+          } catch {
+            // abaikan parsing non-JSON
+          }
+          if (!revoked) {
+            setPreviewErrorMessage(message);
+            setPdfPreview(null);
+          }
+          return;
+        }
+
+        const contentType = res.headers.get("content-type") ?? "";
+        if (!contentType.includes("pdf")) {
+          if (!revoked) {
+            setPreviewErrorMessage("Format dokumen PDF tidak valid.");
+            setPdfPreview(null);
+          }
+          return;
+        }
+
+        const blob = await res.blob();
+        createdObjectUrl = URL.createObjectURL(blob);
+        if (!revoked) {
+          setPdfPreview({ docId, url: createdObjectUrl });
+        } else {
+          URL.revokeObjectURL(createdObjectUrl);
+        }
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        if (!revoked) {
+          setPreviewErrorMessage("Gagal mengambil file PDF dari server.");
+        }
+      } finally {
+        if (!revoked) {
+          setIsPreviewLoading(false);
+        }
+      }
+    }
+
+    void loadPdfBlob(previewUrl, activeDocId);
+
+    return () => {
+      revoked = true;
+      controller.abort();
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
+    };
+  }, [isPdf, previewUrl, activeDocId]);
+
+  const handleSelectDocument = (docId: string) => {
+    setMobileTab("preview");
+    if (docId === activeDocument?.id) {
+      return;
+    }
+    const nextDoc = applicant.dokumen.find((doc) => doc.id === docId);
+    setSelectedDocId(docId);
+    setDocNoteDraft(nextDoc?.catatan ?? "");
+    setDocVerifyError(null);
+    setZoomLevel(1);
+    setRotationDeg(0);
+    setPreviewErrorMessage(null);
+    setIsPreviewLoading(true);
+  };
+
+  const handleVerifyDocument = async (nextStatus: StatusDokumen) => {
+    if (!activeDocument || !onVerifyDokumen) {
+      return;
+    }
+    setDocVerifyError(null);
+    setIsVerifyingDoc(true);
+    try {
+      const res = await onVerifyDokumen(
+        activeDocument.id,
+        nextStatus,
+        docNoteDraft.trim() || undefined
+      );
+      if (!res.success) {
+        setDocVerifyError(
+          res.error ?? "Gagal memperbarui status dokumen ini."
+        );
+      }
+    } finally {
+      setIsVerifyingDoc(false);
+    }
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[380px_1fr]">
@@ -344,6 +475,10 @@ function DocumentPreviewBody({
                   value={applicant.asalSekolah || "-"}
                 />
                 <InfoRow label="Alamat" value={applicant.alamat} />
+                <InfoRow
+                  label="Penanggung Jawab"
+                  value={applicant.penanggungJawabName || "Mandiri (Online)"}
+                />
               </div>
             </section>
 
@@ -440,6 +575,11 @@ function DocumentPreviewBody({
                               </span>
                             )}
                           </div>
+                          {doc.catatan && (
+                            <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                              Catatan: {doc.catatan}
+                            </p>
+                          )}
                         </div>
                       </button>
                     );
@@ -535,9 +675,57 @@ function DocumentPreviewBody({
               </div>
             </div>
 
+            {/* Bar Verifikasi Individual Dokumen */}
+            {onVerifyDokumen && (
+              <div className="flex flex-col gap-2 border-b border-border bg-muted/20 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <input
+                  type="text"
+                  value={docNoteDraft}
+                  onChange={(event) => setDocNoteDraft(event.target.value)}
+                  placeholder="Catatan dokumen (opsional, misal: Foto KK buram)..."
+                  className="h-8 flex-1 rounded-md border border-input bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={
+                      activeDocument.status === "VALID" ? "default" : "outline"
+                    }
+                    disabled={isVerifyingDoc}
+                    onClick={() => void handleVerifyDocument("VALID")}
+                    className="h-8 gap-1 text-xs"
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    <span>Valid</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={
+                      activeDocument.status === "TIDAK_VALID"
+                        ? "destructive"
+                        : "outline"
+                    }
+                    disabled={isVerifyingDoc}
+                    onClick={() => void handleVerifyDocument("TIDAK_VALID")}
+                    className="h-8 gap-1 text-xs"
+                  >
+                    <AlertTriangle className="size-3.5" />
+                    <span>Tidak Valid</span>
+                  </Button>
+                </div>
+                {docVerifyError && (
+                  <p className="text-[11px] text-destructive sm:basis-full">
+                    {docVerifyError}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Preview Canvas */}
             <div className="relative flex flex-1 items-center justify-center overflow-auto p-4">
-              {isPreviewLoading && !previewError && (
+              {isPreviewLoading && !previewErrorMessage && (
                 <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/60">
                   <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground shadow-xs">
                     <Loader2 className="size-4 animate-spin text-primary" />
@@ -546,29 +734,25 @@ function DocumentPreviewBody({
                 </div>
               )}
 
-              {previewError ? (
+              {previewErrorMessage ? (
                 <div className="flex max-w-sm flex-col items-center gap-2 rounded-xl border border-border bg-card p-6 text-center">
                   <AlertTriangle className="size-8 text-destructive" />
                   <p className="text-sm font-medium text-foreground">
                     Gagal memuat pratinjau dokumen
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Pastikan sesi panitia aktif dan file tersedia di
-                    Google Drive.
+                    {previewErrorMessage}
                   </p>
                 </div>
               ) : isPdf ? (
-                <iframe
-                  key={previewUrl}
-                  src={previewUrl}
-                  title={activeDocument.namaFile}
-                  onLoad={() => setIsPreviewLoading(false)}
-                  onError={() => {
-                    setIsPreviewLoading(false);
-                    setPreviewError(true);
-                  }}
-                  className="h-full min-h-[480px] w-full rounded-lg border border-border bg-card"
-                />
+                pdfObjectUrl ? (
+                  <iframe
+                    key={pdfObjectUrl}
+                    src={pdfObjectUrl}
+                    title={activeDocument.namaFile}
+                    className="h-full min-h-[480px] w-full rounded-lg border border-border bg-card"
+                  />
+                ) : null
               ) : (
                 <div className="flex max-h-full max-w-full items-center justify-center overflow-auto">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -579,7 +763,9 @@ function DocumentPreviewBody({
                     onLoad={() => setIsPreviewLoading(false)}
                     onError={() => {
                       setIsPreviewLoading(false);
-                      setPreviewError(true);
+                      setPreviewErrorMessage(
+                        "Pastikan sesi panitia aktif dan file tersedia di Google Drive."
+                      );
                     }}
                     style={{
                       transform: `scale(${zoomLevel}) rotate(${rotationDeg}deg)`,

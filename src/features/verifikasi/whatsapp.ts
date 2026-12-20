@@ -31,6 +31,10 @@ export function buildWhatsappStatusLink(input: WhatsappMessageInput): string {
 
   let statusMessage = "";
   switch (input.status) {
+    case "DRAFT":
+      statusMessage =
+        "Data pendaftaran Ananda sedang disiapkan dalam *Draft* oleh Guru Penanggung Jawab dan akan segera diajukan ke Tim Verifikator.";
+      break;
     case "MENUNGGU_VERIFIKASI":
       statusMessage =
         "Data pendaftaran Ananda telah kami terima dan saat ini berstatus *Menunggu Verifikasi* oleh Panitia SPMB.";

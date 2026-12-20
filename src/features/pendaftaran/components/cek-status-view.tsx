@@ -37,6 +37,7 @@ export function CekStatusView({ initialNomor = "" }: CekStatusViewProps) {
     register,
     handleSubmit,
     setValue,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<CekStatusInput>({
     resolver: zodResolver(cekStatusSchema),
@@ -49,6 +50,7 @@ export function CekStatusView({ initialNomor = "" }: CekStatusViewProps) {
   const handleModeSwitch = (mode: "nik" | "dob") => {
     setIdentityMode(mode);
     setValue("verifikasiIdentitas", "", { shouldValidate: false });
+    clearErrors("verifikasiIdentitas");
     setServerError(null);
   };
 

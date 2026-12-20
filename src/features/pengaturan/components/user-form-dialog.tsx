@@ -32,7 +32,12 @@ export interface UserFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingItem: PanitiaUserListItem | null;
-  roleOptions: Array<{ id: string; kode: string; nama: string }>;
+  roleOptions: Array<{
+    id: string;
+    kode: string;
+    nama: string;
+    isActive: boolean;
+  }>;
   unlinkedGurus: UnlinkedGuruOption[];
   onSaved: (message: string) => void;
 }
@@ -45,13 +50,23 @@ function UserFormBody({
   onSaved,
 }: {
   editingItem: PanitiaUserListItem | null;
-  roleOptions: Array<{ id: string; kode: string; nama: string }>;
+  roleOptions: Array<{
+    id: string;
+    kode: string;
+    nama: string;
+    isActive: boolean;
+  }>;
   unlinkedGurus: UnlinkedGuruOption[];
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
   const isEditing = Boolean(editingItem);
   const isSuperadmin = editingItem?.role === "SUPERADMIN";
+
+  const selectableRoles = roleOptions.filter(
+    (roleItem) =>
+      roleItem.isActive || roleItem.id === editingItem?.rolePanitiaId
+  );
 
   const [selectedGuruId, setSelectedGuruId] = React.useState<string>("MANUAL");
   const [name, setName] = React.useState(editingItem?.name ?? "");
@@ -60,7 +75,10 @@ function UserFormBody({
     editingItem ? "" : "PanitiaSPMB2026!"
   );
   const [rolePanitiaId, setRolePanitiaId] = React.useState(
-    editingItem?.rolePanitiaId || roleOptions[0]?.id || ""
+    editingItem?.rolePanitiaId ||
+      selectableRoles.find((r) => r.isActive)?.id ||
+      selectableRoles[0]?.id ||
+      ""
   );
   const [isActive, setIsActive] = React.useState(
     editingItem ? editingItem.isActive : true
@@ -186,9 +204,10 @@ function UserFormBody({
               <SelectValue placeholder="Pilih role..." />
             </SelectTrigger>
             <SelectContent>
-              {roleOptions.map((roleItem) => (
+              {selectableRoles.map((roleItem) => (
                 <SelectItem key={roleItem.id} value={roleItem.id}>
                   {roleItem.nama}
+                  {!roleItem.isActive ? " (Nonaktif)" : ""}
                 </SelectItem>
               ))}
             </SelectContent>

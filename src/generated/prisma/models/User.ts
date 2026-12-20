@@ -216,6 +216,7 @@ export type UserWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   rolePanitia?: Prisma.XOR<Prisma.RolePanitiaNullableScalarRelationFilter, Prisma.RolePanitiaWhereInput> | null
   guru?: Prisma.XOR<Prisma.GuruNullableScalarRelationFilter, Prisma.GuruWhereInput> | null
+  managedPendaftars?: Prisma.PendaftarListRelationFilter
   verifiedPendaftars?: Prisma.PendaftarListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
 }
@@ -232,6 +233,7 @@ export type UserOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   rolePanitia?: Prisma.RolePanitiaOrderByWithRelationInput
   guru?: Prisma.GuruOrderByWithRelationInput
+  managedPendaftars?: Prisma.PendaftarOrderByRelationAggregateInput
   verifiedPendaftars?: Prisma.PendaftarOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
 }
@@ -251,6 +253,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   rolePanitia?: Prisma.XOR<Prisma.RolePanitiaNullableScalarRelationFilter, Prisma.RolePanitiaWhereInput> | null
   guru?: Prisma.XOR<Prisma.GuruNullableScalarRelationFilter, Prisma.GuruWhereInput> | null
+  managedPendaftars?: Prisma.PendaftarListRelationFilter
   verifiedPendaftars?: Prisma.PendaftarListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
 }, "id" | "email">
@@ -296,6 +299,7 @@ export type UserCreateInput = {
   updatedAt?: Date | string
   rolePanitia?: Prisma.RolePanitiaCreateNestedOneWithoutUsersInput
   guru?: Prisma.GuruCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutVerifiedByInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
 }
@@ -311,6 +315,7 @@ export type UserUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   guru?: Prisma.GuruUncheckedCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutVerifiedByInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
 }
@@ -326,6 +331,7 @@ export type UserUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rolePanitia?: Prisma.RolePanitiaUpdateOneWithoutUsersNestedInput
   guru?: Prisma.GuruUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUpdateManyWithoutVerifiedByNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
 }
@@ -341,6 +347,7 @@ export type UserUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   guru?: Prisma.GuruUncheckedUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutVerifiedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -498,10 +505,26 @@ export type EnumRoleFieldUpdateOperationsInput = {
   set?: $Enums.Role
 }
 
+export type UserCreateNestedOneWithoutManagedPendaftarsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutManagedPendaftarsInput, Prisma.UserUncheckedCreateWithoutManagedPendaftarsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutManagedPendaftarsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
 export type UserCreateNestedOneWithoutVerifiedPendaftarsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutVerifiedPendaftarsInput, Prisma.UserUncheckedCreateWithoutVerifiedPendaftarsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutVerifiedPendaftarsInput
   connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutManagedPendaftarsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutManagedPendaftarsInput, Prisma.UserUncheckedCreateWithoutManagedPendaftarsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutManagedPendaftarsInput
+  upsert?: Prisma.UserUpsertWithoutManagedPendaftarsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutManagedPendaftarsInput, Prisma.UserUpdateWithoutManagedPendaftarsInput>, Prisma.UserUncheckedUpdateWithoutManagedPendaftarsInput>
 }
 
 export type UserUpdateOneWithoutVerifiedPendaftarsNestedInput = {
@@ -538,6 +561,7 @@ export type UserCreateWithoutRolePanitiaInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   guru?: Prisma.GuruCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutVerifiedByInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
 }
@@ -552,6 +576,7 @@ export type UserUncheckedCreateWithoutRolePanitiaInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   guru?: Prisma.GuruUncheckedCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutVerifiedByInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
 }
@@ -607,6 +632,7 @@ export type UserCreateWithoutGuruInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   rolePanitia?: Prisma.RolePanitiaCreateNestedOneWithoutUsersInput
+  managedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutVerifiedByInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
 }
@@ -621,6 +647,7 @@ export type UserUncheckedCreateWithoutGuruInput = {
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  managedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutVerifiedByInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
 }
@@ -651,6 +678,7 @@ export type UserUpdateWithoutGuruInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rolePanitia?: Prisma.RolePanitiaUpdateOneWithoutUsersNestedInput
+  managedPendaftars?: Prisma.PendaftarUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUpdateManyWithoutVerifiedByNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
 }
@@ -665,8 +693,44 @@ export type UserUncheckedUpdateWithoutGuruInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  managedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutVerifiedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutManagedPendaftarsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash: string
+  role?: $Enums.Role
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rolePanitia?: Prisma.RolePanitiaCreateNestedOneWithoutUsersInput
+  guru?: Prisma.GuruCreateNestedOneWithoutUserInput
+  verifiedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutVerifiedByInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutManagedPendaftarsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash: string
+  role?: $Enums.Role
+  rolePanitiaId?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  guru?: Prisma.GuruUncheckedCreateNestedOneWithoutUserInput
+  verifiedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutVerifiedByInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutManagedPendaftarsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutManagedPendaftarsInput, Prisma.UserUncheckedCreateWithoutManagedPendaftarsInput>
 }
 
 export type UserCreateWithoutVerifiedPendaftarsInput = {
@@ -680,6 +744,7 @@ export type UserCreateWithoutVerifiedPendaftarsInput = {
   updatedAt?: Date | string
   rolePanitia?: Prisma.RolePanitiaCreateNestedOneWithoutUsersInput
   guru?: Prisma.GuruCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutPenanggungJawabInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutUserInput
 }
 
@@ -694,12 +759,54 @@ export type UserUncheckedCreateWithoutVerifiedPendaftarsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   guru?: Prisma.GuruUncheckedCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutPenanggungJawabInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVerifiedPendaftarsInput = {
   where: Prisma.UserWhereUniqueInput
   create: Prisma.XOR<Prisma.UserCreateWithoutVerifiedPendaftarsInput, Prisma.UserUncheckedCreateWithoutVerifiedPendaftarsInput>
+}
+
+export type UserUpsertWithoutManagedPendaftarsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutManagedPendaftarsInput, Prisma.UserUncheckedUpdateWithoutManagedPendaftarsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutManagedPendaftarsInput, Prisma.UserUncheckedCreateWithoutManagedPendaftarsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutManagedPendaftarsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutManagedPendaftarsInput, Prisma.UserUncheckedUpdateWithoutManagedPendaftarsInput>
+}
+
+export type UserUpdateWithoutManagedPendaftarsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rolePanitia?: Prisma.RolePanitiaUpdateOneWithoutUsersNestedInput
+  guru?: Prisma.GuruUpdateOneWithoutUserNestedInput
+  verifiedPendaftars?: Prisma.PendaftarUpdateManyWithoutVerifiedByNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutManagedPendaftarsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rolePanitiaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  guru?: Prisma.GuruUncheckedUpdateOneWithoutUserNestedInput
+  verifiedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutVerifiedByNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutVerifiedPendaftarsInput = {
@@ -724,6 +831,7 @@ export type UserUpdateWithoutVerifiedPendaftarsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rolePanitia?: Prisma.RolePanitiaUpdateOneWithoutUsersNestedInput
   guru?: Prisma.GuruUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUpdateManyWithoutPenanggungJawabNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
 }
 
@@ -738,6 +846,7 @@ export type UserUncheckedUpdateWithoutVerifiedPendaftarsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   guru?: Prisma.GuruUncheckedUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutPenanggungJawabNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
@@ -752,6 +861,7 @@ export type UserCreateWithoutAuditLogsInput = {
   updatedAt?: Date | string
   rolePanitia?: Prisma.RolePanitiaCreateNestedOneWithoutUsersInput
   guru?: Prisma.GuruCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarCreateNestedManyWithoutVerifiedByInput
 }
 
@@ -766,6 +876,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   guru?: Prisma.GuruUncheckedCreateNestedOneWithoutUserInput
+  managedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutPenanggungJawabInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedCreateNestedManyWithoutVerifiedByInput
 }
 
@@ -796,6 +907,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rolePanitia?: Prisma.RolePanitiaUpdateOneWithoutUsersNestedInput
   guru?: Prisma.GuruUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUpdateManyWithoutVerifiedByNestedInput
 }
 
@@ -810,6 +922,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   guru?: Prisma.GuruUncheckedUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutVerifiedByNestedInput
 }
 
@@ -834,6 +947,7 @@ export type UserUpdateWithoutRolePanitiaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   guru?: Prisma.GuruUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUpdateManyWithoutVerifiedByNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutUserNestedInput
 }
@@ -848,6 +962,7 @@ export type UserUncheckedUpdateWithoutRolePanitiaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   guru?: Prisma.GuruUncheckedUpdateOneWithoutUserNestedInput
+  managedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutPenanggungJawabNestedInput
   verifiedPendaftars?: Prisma.PendaftarUncheckedUpdateManyWithoutVerifiedByNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -869,11 +984,13 @@ export type UserUncheckedUpdateManyWithoutRolePanitiaInput = {
  */
 
 export type UserCountOutputType = {
+  managedPendaftars: number
   verifiedPendaftars: number
   auditLogs: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  managedPendaftars?: boolean | UserCountOutputTypeCountManagedPendaftarsArgs
   verifiedPendaftars?: boolean | UserCountOutputTypeCountVerifiedPendaftarsArgs
   auditLogs?: boolean | UserCountOutputTypeCountAuditLogsArgs
 }
@@ -886,6 +1003,13 @@ export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
    * Select specific fields to fetch from the UserCountOutputType
    */
   select?: Prisma.UserCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountManagedPendaftarsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PendaftarWhereInput
 }
 
 /**
@@ -915,6 +1039,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   rolePanitia?: boolean | Prisma.User$rolePanitiaArgs<ExtArgs>
   guru?: boolean | Prisma.User$guruArgs<ExtArgs>
+  managedPendaftars?: boolean | Prisma.User$managedPendaftarsArgs<ExtArgs>
   verifiedPendaftars?: boolean | Prisma.User$verifiedPendaftarsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.User$auditLogsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -962,6 +1087,7 @@ export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rolePanitia?: boolean | Prisma.User$rolePanitiaArgs<ExtArgs>
   guru?: boolean | Prisma.User$guruArgs<ExtArgs>
+  managedPendaftars?: boolean | Prisma.User$managedPendaftarsArgs<ExtArgs>
   verifiedPendaftars?: boolean | Prisma.User$verifiedPendaftarsArgs<ExtArgs>
   auditLogs?: boolean | Prisma.User$auditLogsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -978,6 +1104,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     rolePanitia: Prisma.$RolePanitiaPayload<ExtArgs> | null
     guru: Prisma.$GuruPayload<ExtArgs> | null
+    managedPendaftars: Prisma.$PendaftarPayload<ExtArgs>[]
     verifiedPendaftars: Prisma.$PendaftarPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
   }
@@ -1387,6 +1514,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   rolePanitia<T extends Prisma.User$rolePanitiaArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rolePanitiaArgs<ExtArgs>>): Prisma.Prisma__RolePanitiaClient<runtime.Types.Result.GetResult<Prisma.$RolePanitiaPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   guru<T extends Prisma.User$guruArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$guruArgs<ExtArgs>>): Prisma.Prisma__GuruClient<runtime.Types.Result.GetResult<Prisma.$GuruPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  managedPendaftars<T extends Prisma.User$managedPendaftarsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$managedPendaftarsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendaftarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   verifiedPendaftars<T extends Prisma.User$verifiedPendaftarsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$verifiedPendaftarsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PendaftarPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.User$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1863,6 +1991,30 @@ export type User$guruArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    */
   include?: Prisma.GuruInclude<ExtArgs> | null
   where?: Prisma.GuruWhereInput
+}
+
+/**
+ * User.managedPendaftars
+ */
+export type User$managedPendaftarsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Pendaftar
+   */
+  select?: Prisma.PendaftarSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Pendaftar
+   */
+  omit?: Prisma.PendaftarOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PendaftarInclude<ExtArgs> | null
+  where?: Prisma.PendaftarWhereInput
+  orderBy?: Prisma.PendaftarOrderByWithRelationInput | Prisma.PendaftarOrderByWithRelationInput[]
+  cursor?: Prisma.PendaftarWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PendaftarScalarFieldEnum | Prisma.PendaftarScalarFieldEnum[]
 }
 
 /**

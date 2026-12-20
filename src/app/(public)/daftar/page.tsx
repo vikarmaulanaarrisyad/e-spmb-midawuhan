@@ -61,6 +61,11 @@ async function DaftarContent() {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
             <Button asChild variant="outline">
+              <Link href="/">
+                <span>Kembali ke Beranda</span>
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/cek-status">
                 <ClipboardCheck className="size-4" />
                 <span>Cek Status Pendaftaran</span>

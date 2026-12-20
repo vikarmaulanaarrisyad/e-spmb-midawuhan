@@ -21,6 +21,7 @@ async function VerifikasiQueueContent() {
     search: "",
     status: "MENUNGGU_VERIFIKASI",
     gelombangId: "ALL",
+    penanggungJawabId: "ALL",
     sortBy: "createdAt",
     sortOrder: "desc",
   });
@@ -30,6 +31,7 @@ async function VerifikasiQueueContent() {
       initialData={initialData}
       userRole={adminUser.role}
       userPermissions={adminUser.permissions}
+      currentUserId={adminUser.id}
       defaultStatusFilter="MENUNGGU_VERIFIKASI"
     />
   );

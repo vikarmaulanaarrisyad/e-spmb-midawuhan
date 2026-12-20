@@ -2,9 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { canViewAllPendaftar, hasPermission } from "@/lib/permissions";
+import {
+  importPendaftarFromExcelBuffer,
+  type ImportPendaftarSummary,
+} from "@/features/pendaftar-admin/excel";
 import {
   adminOptionalFilesSchema,
   adminPendaftarEmisSchema,
+  importPendaftarOptionsSchema,
 } from "@/features/pendaftar-admin/schema";
 import {
   createPendaftarByAdmin,
@@ -171,10 +177,16 @@ export async function createPendaftarByAdminAction(
   }
 
   try {
+    const canVerify = hasPermission(
+      adminUser.role,
+      adminUser.permissions,
+      "VERIFIKASI_MANAGE"
+    );
     const created = await createPendaftarByAdmin(
       parsedData.data,
       parsedFiles.data,
-      adminUser.id
+      adminUser.id,
+      canVerify
     );
     revalidateAdminPendaftarPaths();
     return { success: true, data: created };
@@ -235,11 +247,22 @@ export async function updatePendaftarEmisAction(
   }
 
   try {
+    const canVerify = hasPermission(
+      adminUser.role,
+      adminUser.permissions,
+      "VERIFIKASI_MANAGE"
+    );
+    const canViewAll = canViewAllPendaftar(
+      adminUser.role,
+      adminUser.permissions
+    );
     const updated = await updatePendaftarEmisByAdmin(
       pendaftarId,
       parsedData.data,
       parsedFiles.data,
-      adminUser.id
+      adminUser.id,
+      canVerify,
+      canViewAll
     );
     revalidateAdminPendaftarPaths(pendaftarId);
     return { success: true, data: updated };
@@ -250,6 +273,80 @@ export async function updatePendaftarEmisAction(
       error: extractSafeAdminError(
         error,
         "Gagal memperbarui data EMIS pendaftar."
+      ),
+    };
+  }
+}
+
+const MAX_IMPORT_EXCEL_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Server Action bagi Tim Guru / Panitia untuk mengimpor calon murid baru dari template Excel EMIS 4.0 & KK.
+ */
+export async function importPendaftarExcelAction(
+  formData: FormData
+): Promise<ActionResponse<ImportPendaftarSummary>> {
+  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
+  if (!adminUser) {
+    return {
+      success: false,
+      error:
+        "Akses ditolak. Anda tidak memiliki izin mengimpor data murid baru.",
+    };
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return {
+      success: false,
+      error: "Pilih file template Excel (.xlsx) terlebih dahulu.",
+    };
+  }
+
+  if (!file.name.toLowerCase().endsWith(".xlsx")) {
+    return {
+      success: false,
+      error: "Format file tidak didukung. Gunakan file Excel (.xlsx).",
+    };
+  }
+
+  if (file.size > MAX_IMPORT_EXCEL_BYTES) {
+    return {
+      success: false,
+      error: "Ukuran file Excel maksimal 5 MB.",
+    };
+  }
+
+  const parsedOptions = importPendaftarOptionsSchema.safeParse({
+    gelombangId: getFormString(formData, "gelombangId"),
+    submitMode: getFormString(formData, "submitMode") || "DRAFT",
+  });
+
+  if (!parsedOptions.success) {
+    return {
+      success: false,
+      error:
+        parsedOptions.error.issues[0]?.message ??
+        "Pengaturan import tidak valid.",
+    };
+  }
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const summary = await importPendaftarFromExcelBuffer(
+      buffer,
+      parsedOptions.data,
+      adminUser.id
+    );
+    revalidateAdminPendaftarPaths();
+    return { success: true, data: summary };
+  } catch (error: unknown) {
+    console.error("[importPendaftarExcelAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafeAdminError(
+        error,
+        "Gagal memproses file Excel data calon murid."
       ),
     };
   }

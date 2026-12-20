@@ -8,7 +8,7 @@ import type {
 import {
   ALLOWED_MIME_TYPES,
   deleteFileFromDrive,
-  getOrCreateApplicantFolder,
+  getOrCreateApplicantFolderWithStatus,
   uploadFileToDrive,
   type AllowedMimeType,
 } from "@/lib/google-drive";
@@ -324,11 +324,12 @@ export async function submitPendaftaran(
   );
 
   // Buat folder di Google Drive: ROOT_FOLDER / {TAHUN_AJARAN} / {NO_PENDAFTARAN}_{NAMA_SISWA}
-  const driveFolderId = await getOrCreateApplicantFolder(
-    activeWave.tahunAjaran,
-    nomorPendaftaran,
-    biodata.namaLengkap
-  );
+  const { folderId: driveFolderId, created: folderCreatedNow } =
+    await getOrCreateApplicantFolderWithStatus(
+      activeWave.tahunAjaran,
+      nomorPendaftaran,
+      biodata.namaLengkap
+    );
 
   const uploadedFileIds: string[] = [];
 
@@ -384,11 +385,13 @@ export async function submitPendaftaran(
 
     return toReceiptData(created);
   } catch (error: unknown) {
-    // Rollback/cleanup: hapus file dan folder yang sempat terbuat di Google Drive
+    // Rollback/cleanup: hapus file (dan folder jika baru dibuat oleh request ini)
     await Promise.allSettled(
       uploadedFileIds.map((fileId) => deleteFileFromDrive(fileId))
     );
-    await Promise.allSettled([deleteFileFromDrive(driveFolderId)]);
+    if (folderCreatedNow) {
+      await Promise.allSettled([deleteFileFromDrive(driveFolderId)]);
+    }
 
     throw error;
   }

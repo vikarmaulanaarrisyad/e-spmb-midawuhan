@@ -26,6 +26,7 @@ export type JenisKelamin = (typeof JenisKelamin)[keyof typeof JenisKelamin]
 
 
 export const StatusPendaftaran = {
+  DRAFT: 'DRAFT',
   MENUNGGU_VERIFIKASI: 'MENUNGGU_VERIFIKASI',
   TERVERIFIKASI: 'TERVERIFIKASI',
   PERLU_PERBAIKAN: 'PERLU_PERBAIKAN',

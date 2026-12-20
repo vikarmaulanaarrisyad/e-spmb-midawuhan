@@ -2,30 +2,39 @@
 
 import { revalidatePath } from "next/cache";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { canViewAllPendaftar } from "@/lib/permissions";
 import {
   auditLogQuerySchema,
+  bulkAdvanceStageSchema,
   deletePendaftarSchema,
   pendaftarFilterQuerySchema,
+  submitPendaftarToVerifikatorSchema,
   updateDokumenStatusSchema,
   updateStatusPendaftarSchema,
   type AuditLogQueryInput,
+  type BulkAdvanceStageInput,
   type DeletePendaftarInput,
   type PendaftarFilterQueryInput,
+  type SubmitPendaftarToVerifikatorInput,
   type UpdateDokumenStatusInput,
   type UpdateStatusPendaftarInput,
 } from "@/features/verifikasi/schema";
 import {
+  bulkAdvancePendaftarStage,
   deletePendaftar,
   getAuditLogTableData,
   getDashboardStats,
   getPendaftarTableData,
+  submitPendaftarToVerifikator,
   updateDokumenStatus,
   updateStatusPendaftar,
   type AdminDokumenItem,
   type AdminPendaftarItem,
   type AuditLogTableResult,
+  type BulkAdvanceStageResult,
   type DashboardStatsData,
   type PendaftarTableResult,
+  type SubmitToVerifikatorResult,
 } from "@/features/verifikasi/service";
 
 export interface ActionResponse<T = undefined> {
@@ -77,7 +86,13 @@ export async function getDashboardStatsAction(): Promise<
   }
 
   try {
-    const stats = await getDashboardStats();
+    const scopeUserId = canViewAllPendaftar(
+      adminUser.role,
+      adminUser.permissions
+    )
+      ? undefined
+      : adminUser.id;
+    const stats = await getDashboardStats(scopeUserId);
     return { success: true, data: stats };
   } catch (error: unknown) {
     console.error("[getDashboardStatsAction] Error:", error);
@@ -89,7 +104,7 @@ export async function getDashboardStatsAction(): Promise<
 }
 
 /**
- * Mengambil data tabel pendaftar server-side (sesuai izin PENDAFTAR_READ).
+ * Mengambil data tabel pendaftar server-side (sesuai izin PENDAFTAR_READ & scope guru).
  */
 export async function getPendaftarTableAction(
   rawQuery: Partial<PendaftarFilterQueryInput>
@@ -111,13 +126,100 @@ export async function getPendaftarTableAction(
   }
 
   try {
-    const data = await getPendaftarTableData(parsed.data);
+    const scopeUserId = canViewAllPendaftar(
+      adminUser.role,
+      adminUser.permissions
+    )
+      ? undefined
+      : adminUser.id;
+    const data = await getPendaftarTableData(parsed.data, scopeUserId);
     return { success: true, data };
   } catch (error: unknown) {
     console.error("[getPendaftarTableAction] Error:", error);
     return {
       success: false,
       error: "Gagal memuat data pendaftar.",
+    };
+  }
+}
+
+/**
+ * Mengajukan satu atau banyak siswa (DRAFT / PERLU_PERBAIKAN) ke Tim Verifikator.
+ */
+export async function submitPendaftarToVerifikatorAction(
+  rawInput: SubmitPendaftarToVerifikatorInput
+): Promise<ActionResponse<SubmitToVerifikatorResult>> {
+  const adminUser = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
+  if (!adminUser) {
+    return {
+      success: false,
+      error:
+        "Akses ditolak. Anda tidak memiliki izin mengajukan data pendaftar.",
+    };
+  }
+
+  const parsed = submitPendaftarToVerifikatorSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Data pengajuan tidak valid.",
+    };
+  }
+
+  try {
+    const result = await submitPendaftarToVerifikator(parsed.data, {
+      id: adminUser.id,
+      canViewAll: canViewAllPendaftar(adminUser.role, adminUser.permissions),
+    });
+    revalidateVerifikasiPaths();
+    return { success: true, data: result };
+  } catch (error: unknown) {
+    console.error("[submitPendaftarToVerifikatorAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafeErrorMessage(
+        error,
+        "Gagal mengajukan data siswa ke Tim Verifikator."
+      ),
+    };
+  }
+}
+
+/**
+ * Meneruskan siswa secara massal ke tahap berikutnya (TERVERIFIKASI / DITERIMA) oleh Tim Verifikator.
+ */
+export async function bulkAdvanceStageAction(
+  rawInput: BulkAdvanceStageInput
+): Promise<ActionResponse<BulkAdvanceStageResult>> {
+  const adminUser = await getAuthorizedAdminUser("VERIFIKASI_MANAGE");
+  if (!adminUser) {
+    return {
+      success: false,
+      error:
+        "Akses ditolak. Anda tidak memiliki izin memproses verifikasi tahap berikutnya.",
+    };
+  }
+
+  const parsed = bulkAdvanceStageSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? "Parameter proses massal tidak valid.",
+    };
+  }
+
+  try {
+    const result = await bulkAdvancePendaftarStage(parsed.data, adminUser.id);
+    revalidateVerifikasiPaths();
+    return { success: true, data: result };
+  } catch (error: unknown) {
+    console.error("[bulkAdvanceStageAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafeErrorMessage(
+        error,
+        "Gagal memproses siswa terpilih ke tahap berikutnya."
+      ),
     };
   }
 }

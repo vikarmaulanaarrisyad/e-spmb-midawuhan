@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const statusPendaftarFilterSchema = z.enum([
   "ALL",
+  "DRAFT",
   "MENUNGGU_VERIFIKASI",
   "PERLU_PERBAIKAN",
   "TERVERIFIKASI",
@@ -10,6 +11,7 @@ export const statusPendaftarFilterSchema = z.enum([
 ]);
 
 export const statusPendaftarValueSchema = z.enum([
+  "DRAFT",
   "MENUNGGU_VERIFIKASI",
   "PERLU_PERBAIKAN",
   "TERVERIFIKASI",
@@ -37,6 +39,7 @@ export const pendaftarFilterQuerySchema = z.object({
   search: z.string().trim().max(100).default(""),
   status: statusPendaftarFilterSchema.default("ALL"),
   gelombangId: z.string().trim().default("ALL"),
+  penanggungJawabId: z.string().trim().default("ALL"),
   sortBy: pendaftarSortFieldSchema.default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
@@ -67,6 +70,19 @@ export const updateStatusPendaftarSchema = z
     }
   );
 
+export const submitPendaftarToVerifikatorSchema = z.object({
+  pendaftarIds: z
+    .array(z.string().min(1))
+    .min(1, "Pilih minimal 1 siswa untuk diajukan ke Tim Verifikator."),
+});
+
+export const bulkAdvanceStageSchema = z.object({
+  pendaftarIds: z
+    .array(z.string().min(1))
+    .min(1, "Pilih minimal 1 siswa untuk diproses."),
+  targetStatus: z.enum(["TERVERIFIKASI", "DITERIMA"]),
+});
+
 export const updateDokumenStatusSchema = z.object({
   dokumenId: z.string().min(1, "ID dokumen tidak valid."),
   status: statusDokumenValueSchema,
@@ -95,6 +111,10 @@ export type PendaftarFilterQueryInput = z.infer<
 export type UpdateStatusPendaftarInput = z.infer<
   typeof updateStatusPendaftarSchema
 >;
+export type SubmitPendaftarToVerifikatorInput = z.infer<
+  typeof submitPendaftarToVerifikatorSchema
+>;
+export type BulkAdvanceStageInput = z.infer<typeof bulkAdvanceStageSchema>;
 export type UpdateDokumenStatusInput = z.infer<
   typeof updateDokumenStatusSchema
 >;

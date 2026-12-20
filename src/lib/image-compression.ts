@@ -87,43 +87,58 @@ export async function compressImageForUpload(
   const maxWidthOrHeight =
     options.maxWidthOrHeight ?? DEFAULT_MAX_WIDTH_OR_HEIGHT;
 
-  // Jika gambar sudah cukup kecil (<= target), tetap cek batas 2 MB tanpa perlu kompresi berlebih
-  if (file.size <= maxSizeMB * 1024 * 1024) {
+  // Jika gambar sudah cukup kecil (<= target dan <= 2 MB), langsung kembalikan
+  if (
+    file.size <= maxSizeMB * 1024 * 1024 &&
+    file.size <= MAX_DOCUMENT_SIZE_BYTES
+  ) {
     return file;
   }
 
-  const baseOptions: Options = {
-    maxSizeMB,
-    maxWidthOrHeight,
-    initialQuality: DEFAULT_INITIAL_QUALITY,
-    maxIteration: 10,
-    preserveExif: false,
-    fileType: file.type,
-    onProgress: options.onProgress,
-    signal: options.signal,
+  const runCompression = async (targetMimeType: string): Promise<File> => {
+    const baseOptions: Options = {
+      maxSizeMB,
+      maxWidthOrHeight,
+      initialQuality: DEFAULT_INITIAL_QUALITY,
+      maxIteration: 10,
+      preserveExif: false,
+      fileType: targetMimeType,
+      onProgress: options.onProgress,
+      signal: options.signal,
+    };
+
+    try {
+      return await imageCompression(file, {
+        ...baseOptions,
+        useWebWorker: true,
+      });
+    } catch (error: unknown) {
+      if (options.signal?.aborted) {
+        throw error;
+      }
+      return await imageCompression(file, {
+        ...baseOptions,
+        useWebWorker: false,
+      });
+    }
   };
 
-  let compressedBlob: File;
+  let compressedBlob = await runCompression(file.type);
+  let outputMime = compressedBlob.type || file.type;
+  let outputName = file.name;
 
-  try {
-    compressedBlob = await imageCompression(file, {
-      ...baseOptions,
-      useWebWorker: true,
-    });
-  } catch (error: unknown) {
-    // Jika Web Worker gagal dimuat di jaringan/browser tertentu, fallback ke main thread
-    if (options.signal?.aborted) {
-      throw error;
-    }
-
-    compressedBlob = await imageCompression(file, {
-      ...baseOptions,
-      useWebWorker: false,
-    });
+  // Fallback: PNG berukuran besar yang tidak dapat diperkecil secara lossy dikonversi ke JPEG
+  if (
+    compressedBlob.size > MAX_DOCUMENT_SIZE_BYTES &&
+    file.type === "image/png"
+  ) {
+    compressedBlob = await runCompression("image/jpeg");
+    outputMime = "image/jpeg";
+    outputName = file.name.replace(/\.png$/i, ".jpg");
   }
 
-  const normalizedFile = new File([compressedBlob], file.name, {
-    type: compressedBlob.type || file.type,
+  const normalizedFile = new File([compressedBlob], outputName, {
+    type: outputMime,
     lastModified: Date.now(),
   });
 

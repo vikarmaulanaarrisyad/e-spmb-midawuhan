@@ -1,21 +1,22 @@
 import bcrypt from "bcryptjs";
 import type { Role } from "@/generated/prisma/client";
 import {
-  createPanitiaUserRecord,
-  createRoleRecord,
-  deletePanitiaUserRecord,
-  deleteRoleRecord,
+  createPanitiaUserWithAudit,
+  createRoleWithAudit,
+  deletePanitiaUserWithAudit,
+  deleteRoleWithAudit,
   findAllRoleOptions,
+  findGuruByEmailConflict,
+  findGuruLinkCandidateById,
   findRoleById,
   findRoleByNamaOrKode,
   findUnlinkedActiveGurus,
   findUserRecordByEmail,
   findUserRecordById,
-  insertPengaturanAuditLog,
   queryRoleTable,
   queryUserTable,
-  updatePanitiaUserRecord,
-  updateRoleRecord,
+  updatePanitiaUserWithAudit,
+  updateRoleWithAudit,
   type PanitiaUserRecord,
   type RolePanitiaRecord,
   type UnlinkedGuruOption,
@@ -70,7 +71,12 @@ export interface UserTableResult {
   totalCount: number;
   page: number;
   pageSize: number;
-  roleOptions: Array<{ id: string; kode: string; nama: string }>;
+  roleOptions: Array<{
+    id: string;
+    kode: string;
+    nama: string;
+    isActive: boolean;
+  }>;
   unlinkedGurus: UnlinkedGuruOption[];
 }
 
@@ -109,10 +115,20 @@ function serializeUser(record: PanitiaUserRecord): PanitiaUserListItem {
     roleLabel:
       record.role === "SUPERADMIN"
         ? "Superadmin"
-        : record.rolePanitia?.nama ?? "Panitia",
+        : record.rolePanitia
+          ? record.rolePanitia.isActive
+            ? record.rolePanitia.nama
+            : `${record.rolePanitia.nama} (Nonaktif)`
+          : "Panitia (Belum Ada Role)",
     isActive: record.isActive,
     createdAt: record.createdAt.toISOString(),
-    guruInfo: record.guru,
+    guruInfo: record.guru
+      ? {
+          id: record.guru.id,
+          namaLengkap: record.guru.namaLengkap,
+          jabatanSekolah: record.guru.jabatanSekolah,
+        }
+      : null,
   };
 }
 
@@ -146,24 +162,15 @@ export async function createRolePanitia(
     );
   }
 
-  const created = await createRoleRecord({
-    kode,
-    nama,
-    deskripsi: input.deskripsi?.trim() || null,
-    permissions: normalizePermissionKeys(input.permissions),
-    isActive: input.isActive,
-  });
-
-  await insertPengaturanAuditLog({
-    userId: actorUserId,
-    action: "CREATE_ROLE_PANITIA",
-    targetType: "ROLE_PANITIA",
-    targetId: created.id,
-    details: {
-      kode: created.kode,
-      nama: created.nama,
-      permissions: created.permissions,
+  const created = await createRoleWithAudit({
+    data: {
+      kode,
+      nama,
+      deskripsi: input.deskripsi?.trim() || null,
+      permissions: normalizePermissionKeys(input.permissions),
+      isActive: input.isActive,
     },
+    actorUserId,
   });
 
   return serializeRole(created);
@@ -190,24 +197,20 @@ export async function updateRolePanitia(
     );
   }
 
-  const updated = await updateRoleRecord(existing.id, {
-    kode,
-    nama,
-    deskripsi: input.deskripsi?.trim() || null,
-    permissions: normalizePermissionKeys(input.permissions),
-    isActive: input.isActive,
-  });
-
-  await insertPengaturanAuditLog({
-    userId: actorUserId,
-    action: "UPDATE_ROLE_PANITIA",
-    targetType: "ROLE_PANITIA",
-    targetId: updated.id,
-    details: {
-      kode: updated.kode,
-      nama: updated.nama,
-      permissions: updated.permissions,
-      isActive: updated.isActive,
+  const updated = await updateRoleWithAudit({
+    id: existing.id,
+    data: {
+      kode,
+      nama,
+      deskripsi: input.deskripsi?.trim() || null,
+      permissions: normalizePermissionKeys(input.permissions),
+      isActive: input.isActive,
+    },
+    actorUserId,
+    before: {
+      nama: existing.nama,
+      permissions: existing.permissions,
+      isActive: existing.isActive,
     },
   });
 
@@ -223,23 +226,23 @@ export async function deleteRolePanitia(
     throw new Error("Role tidak ditemukan.");
   }
 
+  if (existing.isSystem) {
+    throw new Error(
+      `Role bawaan sistem "${existing.nama}" tidak dapat dihapus. Anda dapat mengubah hak akses atau menonaktifkannya.`
+    );
+  }
+
   if (existing._count.users > 0) {
     throw new Error(
       `Role "${existing.nama}" masih digunakan oleh ${existing._count.users} akun panitia. Pindahkan role akun tersebut terlebih dahulu.`
     );
   }
 
-  await deleteRoleRecord(existing.id);
-
-  await insertPengaturanAuditLog({
-    userId: actorUserId,
-    action: "DELETE_ROLE_PANITIA",
-    targetType: "ROLE_PANITIA",
-    targetId: existing.id,
-    details: {
-      kode: existing.kode,
-      nama: existing.nama,
-    },
+  await deleteRoleWithAudit({
+    id: existing.id,
+    kode: existing.kode,
+    nama: existing.nama,
+    actorUserId,
   });
 }
 
@@ -272,32 +275,53 @@ export async function createPanitiaUser(
   }
 
   const normalizedEmail = input.email.toLowerCase().trim();
+  const normalizedName = input.name.trim();
   const existingUser = await findUserRecordByEmail(normalizedEmail);
   if (existingUser) {
     throw new Error(`Email "${normalizedEmail}" sudah memiliki akun login.`);
   }
 
+  let resolvedGuruId: string | null = null;
+  const requestedGuruId = input.guruId?.trim();
+  if (requestedGuruId) {
+    const guruCandidate = await findGuruLinkCandidateById(requestedGuruId);
+    if (!guruCandidate) {
+      throw new Error("Data Master Guru yang dipilih tidak ditemukan.");
+    }
+    if (!guruCandidate.isActive) {
+      throw new Error("Guru yang dipilih sedang berstatus nonaktif.");
+    }
+    if (guruCandidate.userId) {
+      throw new Error("Guru yang dipilih sudah terhubung ke akun lain.");
+    }
+    const guruEmailConflict = await findGuruByEmailConflict(
+      normalizedEmail,
+      guruCandidate.id
+    );
+    if (guruEmailConflict) {
+      throw new Error(
+        `Email "${normalizedEmail}" sudah dipakai oleh guru lain di Master Guru.`
+      );
+    }
+    resolvedGuruId = guruCandidate.id;
+  } else {
+    const guruByEmail = await findGuruByEmailConflict(normalizedEmail);
+    if (guruByEmail && !guruByEmail.userId && guruByEmail.isActive) {
+      resolvedGuruId = guruByEmail.id;
+    }
+  }
+
   const passwordHash = await bcrypt.hash(input.password, 12);
 
-  const created = await createPanitiaUserRecord({
-    name: input.name.trim(),
+  const created = await createPanitiaUserWithAudit({
+    name: normalizedName,
     email: normalizedEmail,
     passwordHash,
     rolePanitiaId: rolePanitia.id,
+    roleNama: rolePanitia.nama,
     isActive: input.isActive,
-    guruId: input.guruId?.trim() || null,
-  });
-
-  await insertPengaturanAuditLog({
-    userId: actorUserId,
-    action: "CREATE_USER_PANITIA",
-    targetType: "USER",
-    targetId: created.id,
-    details: {
-      email: created.email,
-      rolePanitia: rolePanitia.nama,
-      linkedGuruId: input.guruId || null,
-    },
+    guruId: resolvedGuruId,
+    actorUserId,
   });
 
   return serializeUser(created);
@@ -305,11 +329,18 @@ export async function createPanitiaUser(
 
 export async function updatePanitiaUser(
   input: UpdatePanitiaUserValues,
-  actorUserId: string
+  actorUserId: string,
+  actorRole: Role
 ): Promise<PanitiaUserListItem> {
   const existing = await findUserRecordById(input.id);
   if (!existing) {
     throw new Error("Akun pengguna tidak ditemukan.");
+  }
+
+  if (existing.role === "SUPERADMIN" && actorRole !== "SUPERADMIN") {
+    throw new Error(
+      "Akses ditolak. Hanya SUPERADMIN yang berhak mengubah akun SUPERADMIN."
+    );
   }
 
   if (existing.id === actorUserId && !input.isActive) {
@@ -317,10 +348,24 @@ export async function updatePanitiaUser(
   }
 
   const normalizedEmail = input.email.toLowerCase().trim();
+  const normalizedName = input.name.trim();
+
   if (normalizedEmail !== existing.email) {
     const conflict = await findUserRecordByEmail(normalizedEmail);
     if (conflict && conflict.id !== existing.id) {
       throw new Error(`Email "${normalizedEmail}" sudah dipakai akun lain.`);
+    }
+  }
+
+  if (existing.guru && normalizedEmail !== existing.guru.email) {
+    const guruConflict = await findGuruByEmailConflict(
+      normalizedEmail,
+      existing.guru.id
+    );
+    if (guruConflict) {
+      throw new Error(
+        `Email "${normalizedEmail}" sudah digunakan guru lain di Master Guru.`
+      );
     }
   }
 
@@ -330,8 +375,11 @@ export async function updatePanitiaUser(
       throw new Error("Role panitia wajib dipilih untuk akun panitia.");
     }
     const rolePanitia = await findRoleById(input.rolePanitiaId);
-    if (!rolePanitia || !rolePanitia.isActive) {
-      throw new Error("Role panitia yang dipilih tidak aktif.");
+    if (!rolePanitia) {
+      throw new Error("Role panitia yang dipilih tidak ditemukan.");
+    }
+    if (!rolePanitia.isActive && rolePanitia.id !== existing.rolePanitiaId) {
+      throw new Error("Role panitia yang dipilih sedang nonaktif.");
     }
     nextRolePanitiaId = rolePanitia.id;
   }
@@ -341,27 +389,25 @@ export async function updatePanitiaUser(
       ? await bcrypt.hash(input.newPassword.trim(), 12)
       : undefined;
 
-  const updated = await updatePanitiaUserRecord(existing.id, {
-    name: input.name.trim(),
-    email: normalizedEmail,
-    rolePanitiaId: nextRolePanitiaId,
-    passwordHash,
-    isActive: existing.role === "SUPERADMIN" ? true : input.isActive,
-  });
-
-  await insertPengaturanAuditLog({
-    userId: actorUserId,
-    action: "UPDATE_USER_PANITIA",
-    targetType: "USER",
-    targetId: updated.id,
-    details: {
-      email: updated.email,
+  const updated = await updatePanitiaUserWithAudit({
+    id: existing.id,
+    data: {
+      name: normalizedName,
+      email: normalizedEmail,
+      rolePanitiaId: nextRolePanitiaId,
+      passwordHash,
+      isActive: existing.role === "SUPERADMIN" ? true : input.isActive,
+    },
+    linkedGuruId: existing.guru?.id ?? null,
+    actorUserId,
+    before: {
+      name: existing.name,
+      email: existing.email,
       roleLabel:
-        updated.role === "SUPERADMIN"
+        existing.role === "SUPERADMIN"
           ? "Superadmin"
-          : updated.rolePanitia?.nama ?? "Panitia",
-      passwordChanged: Boolean(passwordHash),
-      isActive: updated.isActive,
+          : existing.rolePanitia?.nama ?? "Panitia",
+      isActive: existing.isActive,
     },
   });
 
@@ -386,21 +432,15 @@ export async function deletePanitiaUser(
   }
 
   try {
-    await deletePanitiaUserRecord(existing.id);
+    await deletePanitiaUserWithAudit({
+      id: existing.id,
+      name: existing.name,
+      email: existing.email,
+      actorUserId,
+    });
   } catch {
     throw new Error(
       "Akun tidak dapat dihapus karena sudah tercatat pada riwayat Audit Log. Nonaktifkan akun sebagai gantinya."
     );
   }
-
-  await insertPengaturanAuditLog({
-    userId: actorUserId,
-    action: "DELETE_USER_PANITIA",
-    targetType: "USER",
-    targetId: existing.id,
-    details: {
-      name: existing.name,
-      email: existing.email,
-    },
-  });
 }

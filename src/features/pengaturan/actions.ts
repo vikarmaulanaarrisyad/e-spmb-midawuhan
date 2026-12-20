@@ -273,7 +273,11 @@ export async function updatePanitiaUserAction(
   }
 
   try {
-    const updated = await updatePanitiaUser(parsed.data, adminUser.id);
+    const updated = await updatePanitiaUser(
+      parsed.data,
+      adminUser.id,
+      adminUser.role
+    );
     revalidatePengaturanPaths();
     return { success: true, data: updated };
   } catch (error: unknown) {

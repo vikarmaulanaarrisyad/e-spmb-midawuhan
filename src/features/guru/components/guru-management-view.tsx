@@ -45,7 +45,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -176,39 +175,6 @@ export function GuruManagementView({
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
   };
 
-  const toggleSelectRow = React.useCallback((id: string, checked: boolean) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (checked) {
-        next.add(id);
-      } else {
-        next.delete(id);
-      }
-      return next;
-    });
-  }, []);
-
-  const allVisibleSelected =
-    tableData.items.length > 0 &&
-    tableData.items.every((item) => selectedIds.has(item.id));
-
-  const toggleSelectAllVisible = React.useCallback(
-    (checked: boolean) => {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        for (const item of tableData.items) {
-          if (checked) {
-            next.add(item.id);
-          } else {
-            next.delete(item.id);
-          }
-        }
-        return next;
-      });
-    },
-    [tableData.items]
-  );
-
   const selectedGuruItems = React.useMemo(
     () => tableData.items.filter((item) => selectedIds.has(item.id)),
     [tableData.items, selectedIds]
@@ -231,7 +197,11 @@ export function GuruManagementView({
 
       setFeedbackSuccess(`Guru "${deletingItem.namaLengkap}" telah dihapus.`);
       setDeletingItem(null);
-      await fetchTableData();
+      if (tableData.items.length === 1 && pagination.pageIndex > 0) {
+        setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
+      } else {
+        await fetchTableData();
+      }
     } finally {
       setIsDeleting(false);
     }
@@ -240,31 +210,6 @@ export function GuruManagementView({
   const columns: DataTableColumns<GuruListItem> = React.useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.display({
-          id: "select",
-          enableHiding: false,
-          header: () => (
-            <Checkbox
-              aria-label="Pilih semua guru di halaman ini"
-              checked={allVisibleSelected}
-              onCheckedChange={(checked) =>
-                toggleSelectAllVisible(checked === true)
-              }
-            />
-          ),
-          cell: (info) => {
-            const item = info.row.original;
-            return (
-              <Checkbox
-                aria-label={`Pilih ${item.namaLengkap}`}
-                checked={selectedIds.has(item.id)}
-                onCheckedChange={(checked) =>
-                  toggleSelectRow(item.id, checked === true)
-                }
-              />
-            );
-          },
-        }),
         columnHelper.accessor("namaLengkap", {
           header: "Nama Guru & Email",
           enableSorting: true,
@@ -313,24 +258,30 @@ export function GuruManagementView({
           header: "Role & Akun Panitia",
           cell: (info) => {
             const item = info.row.original;
-            if (!item.account) {
-              return (
-                <Badge variant="outline" className="text-muted-foreground">
-                  Belum Jadi Panitia
-                </Badge>
-              );
-            }
             return (
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge
-                  variant={
-                    item.account.role === "SUPERADMIN" ? "default" : "secondary"
-                  }
-                >
-                  {item.account.roleLabel}
-                </Badge>
-                {!item.account.isActive && (
-                  <Badge variant="destructive">Akun Nonaktif</Badge>
+                {!item.isActive && (
+                  <Badge variant="destructive">Guru Nonaktif</Badge>
+                )}
+                {!item.account ? (
+                  <Badge variant="outline" className="text-muted-foreground">
+                    Belum Jadi Panitia
+                  </Badge>
+                ) : (
+                  <>
+                    <Badge
+                      variant={
+                        item.account.role === "SUPERADMIN"
+                          ? "default"
+                          : "secondary"
+                      }
+                    >
+                      {item.account.roleLabel}
+                    </Badge>
+                    {!item.account.isActive && (
+                      <Badge variant="destructive">Akun Nonaktif</Badge>
+                    )}
+                  </>
                 )}
               </div>
             );
@@ -344,7 +295,7 @@ export function GuruManagementView({
             const item = info.row.original;
             return (
               <div className="flex items-center gap-1">
-                {item.account?.role !== "SUPERADMIN" && (
+                {item.isActive && item.account?.role !== "SUPERADMIN" && (
                   <Button
                     type="button"
                     variant="outline"
@@ -378,7 +329,7 @@ export function GuruManagementView({
                       <Pencil className="size-4 text-primary" />
                       <span>Edit Data Guru</span>
                     </DropdownMenuItem>
-                    {item.account?.role !== "SUPERADMIN" && (
+                    {item.isActive && item.account?.role !== "SUPERADMIN" && (
                       <DropdownMenuItem onClick={() => setAssignGurus([item])}>
                         <UserCheck className="size-4 text-primary" />
                         <span>Atur Role Panitia</span>
@@ -399,7 +350,7 @@ export function GuruManagementView({
           },
         }),
       ]),
-    [allVisibleSelected, selectedIds, toggleSelectAllVisible, toggleSelectRow]
+    []
   );
 
   return (
@@ -508,6 +459,12 @@ export function GuruManagementView({
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Cari nama guru, email, NIP, jabatan..."
+        selectedRowIds={selectedIds}
+        onSelectedRowIdsChange={setSelectedIds}
+        isRowSelectable={(item) =>
+          item.isActive && item.account?.role !== "SUPERADMIN"
+        }
+        hideSelectionSummary
         isLoading={isLoading}
         emptyMessage="Belum ada data Master Guru. Tambah manual atau import melalui template Excel."
         filterToolbar={
@@ -547,9 +504,21 @@ export function GuruManagementView({
         open={importOpen}
         onOpenChange={setImportOpen}
         onImported={(summary) => {
-          setFeedbackSuccess(
-            `Import selesai: ${summary.insertedGuru} guru baru, ${summary.updatedGuru} diperbarui, ${summary.createdAccounts} akun panitia dibuat.`
-          );
+          if (summary.errors.length > 0 && summary.insertedGuru === 0 && summary.updatedGuru === 0) {
+            setFeedbackSuccess(null);
+            setFeedbackError(
+              `Import selesai tanpa data baru (${summary.skippedRows} baris gagal validasi).`
+            );
+          } else {
+            setFeedbackError(
+              summary.errors.length > 0
+                ? `${summary.errors.length} baris memiliki catatan/kendala saat import (lihat detail di dialog).`
+                : null
+            );
+            setFeedbackSuccess(
+              `Import selesai: ${summary.insertedGuru} guru baru, ${summary.updatedGuru} diperbarui, ${summary.createdAccounts} akun panitia dibuat.`
+            );
+          }
           void fetchTableData();
         }}
       />

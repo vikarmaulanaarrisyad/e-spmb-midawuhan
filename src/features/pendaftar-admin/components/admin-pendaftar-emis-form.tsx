@@ -10,11 +10,13 @@ import {
   ArrowLeft,
   CalendarRange,
   CheckCircle2,
+  FileSpreadsheet,
   FileUp,
   Loader2,
   MapPin,
   Plus,
   Save,
+  Send,
   User,
   Users,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import {
   createPendaftarByAdminAction,
   updatePendaftarEmisAction,
 } from "@/features/pendaftar-admin/actions";
+import { ImportPendaftarDialog } from "@/features/pendaftar-admin/components/import-pendaftar-dialog";
 import type { AdminWaveOption } from "@/features/pendaftar-admin/repository";
 import {
   EMIS_CITA_CITA_OPTIONS,
@@ -64,6 +67,7 @@ import { Textarea } from "@/components/ui/textarea";
 export interface AdminPendaftarEmisFormProps {
   waves: AdminWaveOption[];
   editData?: AdminPendaftarEditData | null;
+  canVerify?: boolean;
 }
 
 interface OptionalFileState {
@@ -89,6 +93,9 @@ function SelectWithEmptyOption({
   placeholder: string;
   options: readonly string[];
 }) {
+  const mergedOptions =
+    value && !options.includes(value) ? [value, ...options] : options;
+
   return (
     <Select
       value={value || EMPTY_OPTION_VALUE}
@@ -101,7 +108,7 @@ function SelectWithEmptyOption({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={EMPTY_OPTION_VALUE}>— Pilih —</SelectItem>
-        {options.map((opt) => (
+        {mergedOptions.map((opt) => (
           <SelectItem key={opt} value={opt}>
             {opt}
           </SelectItem>
@@ -113,7 +120,8 @@ function SelectWithEmptyOption({
 
 function getDefaultValues(
   waves: AdminWaveOption[],
-  editData?: AdminPendaftarEditData | null
+  editData?: AdminPendaftarEditData | null,
+  canVerify = true
 ): AdminPendaftarEmisInput {
   if (editData) {
     return editData.values;
@@ -124,7 +132,7 @@ function getDefaultValues(
 
   return {
     gelombangId: defaultWaveId,
-    status: "TERVERIFIKASI",
+    status: canVerify ? "TERVERIFIKASI" : "DRAFT",
     catatanVerifikasi: "",
     namaLengkap: "",
     nik: "",
@@ -189,6 +197,7 @@ function getDefaultValues(
 export function AdminPendaftarEmisForm({
   waves,
   editData,
+  canVerify = true,
 }: AdminPendaftarEmisFormProps) {
   const router = useRouter();
   const isEditMode = Boolean(editData);
@@ -202,6 +211,8 @@ export function AdminPendaftarEmisForm({
   });
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [importFeedback, setImportFeedback] = React.useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = React.useState<{
     nomorPendaftaran: string;
     namaLengkap: string;
@@ -211,11 +222,12 @@ export function AdminPendaftarEmisForm({
     register,
     control,
     handleSubmit,
+    setValue,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<AdminPendaftarEmisInput>({
     resolver: zodResolver(adminPendaftarEmisSchema),
-    defaultValues: getDefaultValues(waves, editData),
+    defaultValues: getDefaultValues(waves, editData, canVerify),
   });
 
   const existingDocsByJenis = React.useMemo(() => {
@@ -429,33 +441,56 @@ export function AdminPendaftarEmisForm({
               name="status"
               control={control}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={!canVerify}
+                >
                   <SelectTrigger id="emis-status" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="DRAFT">
+                      Draft (Belum Diajukan)
+                    </SelectItem>
                     <SelectItem value="MENUNGGU_VERIFIKASI">
-                      Menunggu Verifikasi
+                      Menunggu Verifikasi (Diajukan)
                     </SelectItem>
                     <SelectItem value="PERLU_PERBAIKAN">
-                      Perlu Perbaikan
+                      Perlu Perbaikan (Dikembalikan)
                     </SelectItem>
-                    <SelectItem value="TERVERIFIKASI">Terverifikasi</SelectItem>
-                    <SelectItem value="DITERIMA">Diterima</SelectItem>
+                    <SelectItem value="TERVERIFIKASI">
+                      Valid (Terverifikasi)
+                    </SelectItem>
+                    <SelectItem value="DITERIMA">
+                      Diterima (Tahap Berikutnya)
+                    </SelectItem>
                     <SelectItem value="DITOLAK">Ditolak</SelectItem>
                   </SelectContent>
                 </Select>
               )}
             />
+            {!canVerify && (
+              <p className="text-[11px] text-muted-foreground">
+                Diperlukan izin Verifikasi Berkas untuk mengubah status.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="emis-catatan">Catatan Panitia (Opsional)</Label>
             <Input
               id="emis-catatan"
+              disabled={!canVerify}
               placeholder="Contoh: Diinput langsung oleh panitia dari KK asli"
+              aria-invalid={Boolean(errors.catatanVerifikasi)}
               {...register("catatanVerifikasi")}
             />
+            {errors.catatanVerifikasi && (
+              <p className="text-xs text-destructive">
+                {errors.catatanVerifikasi.message}
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -1434,29 +1469,104 @@ export function AdminPendaftarEmisForm({
           </Link>
         </Button>
 
-        <Button
-          type="submit"
-          size="lg"
-          disabled={isSubmitting}
-          className="w-full gap-2 font-semibold sm:w-auto"
-        >
-          {isSubmitting ? (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {!isEditMode && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setImportOpen(true)}
+              disabled={isSubmitting}
+              className="w-full gap-2 bg-card sm:w-auto"
+            >
+              <FileSpreadsheet className="size-4 text-primary" />
+              <span>Import Excel Template</span>
+            </Button>
+          )}
+
+          {!canVerify ? (
             <>
-              <Loader2 className="size-4 animate-spin" />
-              <span>Menyimpan Data EMIS...</span>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => setValue("status", "DRAFT")}
+                className="w-full gap-2 bg-card sm:w-auto"
+              >
+                <Save className="size-4 text-primary" />
+                <span>Simpan sebagai Draft</span>
+              </Button>
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting}
+                onClick={() => setValue("status", "MENUNGGU_VERIFIKASI")}
+                className="w-full gap-2 font-semibold sm:w-auto"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    <span>Mengajukan Data...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="size-4" />
+                    <span>
+                      {editData?.values.status === "PERLU_PERBAIKAN"
+                        ? "Simpan & Ajukan Ulang ke Verifikator"
+                        : "Simpan & Ajukan ke Verifikator"}
+                    </span>
+                  </>
+                )}
+              </Button>
             </>
           ) : (
-            <>
-              <Save className="size-4" />
-              <span>
-                {isEditMode
-                  ? "Simpan Perubahan EMIS"
-                  : "Simpan Pendaftar Baru"}
-              </span>
-            </>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting}
+              className="w-full gap-2 font-semibold sm:w-auto"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>Menyimpan Data EMIS...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="size-4" />
+                  <span>
+                    {isEditMode
+                      ? "Simpan Perubahan EMIS"
+                      : "Simpan Pendaftar Baru"}
+                  </span>
+                </>
+              )}
+            </Button>
           )}
-        </Button>
+        </div>
       </div>
+
+      {importFeedback && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary"
+        >
+          <CheckCircle2 className="size-4 shrink-0" />
+          <span>{importFeedback}</span>
+        </div>
+      )}
+
+      <ImportPendaftarDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        waves={waves}
+        onImported={(summary) => {
+          setImportFeedback(
+            `Import Excel selesai: ${summary.insertedCount} calon murid masuk (${summary.skippedCount} gagal).`
+          );
+          router.refresh();
+        }}
+      />
     </form>
   );
 }

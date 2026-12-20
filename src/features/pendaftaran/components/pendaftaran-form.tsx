@@ -146,7 +146,7 @@ export function PendaftaranForm() {
       noKk: "",
       tempatLahir: "",
       tanggalLahir: "",
-      jenisKelamin: "LAKI_LAKI",
+      jenisKelamin: undefined,
       asalSekolah: "",
       alamat: "",
       namaAyah: "",
@@ -336,6 +336,18 @@ export function PendaftaranForm() {
         <CardContent className="pt-6">
           <form
             onSubmit={handleSubmit(onSubmitForm)}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                currentStep < 3 &&
+                event.target instanceof HTMLElement &&
+                event.target.tagName !== "TEXTAREA" &&
+                event.target.tagName !== "BUTTON"
+              ) {
+                event.preventDefault();
+                void handleNextStep();
+              }
+            }}
             className="space-y-6"
             noValidate
           >
@@ -436,7 +448,7 @@ export function PendaftaranForm() {
                     control={control}
                     render={({ field }) => (
                       <Select
-                        value={field.value}
+                        value={field.value ?? ""}
                         onValueChange={field.onChange}
                       >
                         <SelectTrigger id="jenisKelamin" className="w-full">
@@ -634,72 +646,76 @@ export function PendaftaranForm() {
               </div>
             )}
 
-            {/* Step 3: Upload Dokumen */}
-            {currentStep === 3 && (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                <FileDropzone
-                  id="doc-kk"
-                  label="Kartu Keluarga (KK)"
-                  required
-                  value={files.kartuKeluarga}
-                  error={fileErrors.kartuKeluarga}
-                  disabled={isSubmitting}
-                  onFileSelect={(file) => {
-                    setFiles((prev) => ({ ...prev, kartuKeluarga: file }));
-                    setFileErrors((prev) => ({
-                      ...prev,
-                      kartuKeluarga: undefined,
-                    }));
-                  }}
-                />
+            {/* Step 3: Upload Dokumen (tetap terpasang di DOM agar kompresi & status file tidak hilang saat kembali ke langkah sebelumnya) */}
+            <div
+              className={
+                currentStep === 3
+                  ? "grid grid-cols-1 gap-5 md:grid-cols-2"
+                  : "hidden"
+              }
+            >
+              <FileDropzone
+                id="doc-kk"
+                label="Kartu Keluarga (KK)"
+                required
+                value={files.kartuKeluarga}
+                error={fileErrors.kartuKeluarga}
+                disabled={isSubmitting}
+                onFileSelect={(file) => {
+                  setFiles((prev) => ({ ...prev, kartuKeluarga: file }));
+                  setFileErrors((prev) => ({
+                    ...prev,
+                    kartuKeluarga: undefined,
+                  }));
+                }}
+              />
 
-                <FileDropzone
-                  id="doc-akta"
-                  label="Akta Kelahiran"
-                  required
-                  value={files.aktaKelahiran}
-                  error={fileErrors.aktaKelahiran}
-                  disabled={isSubmitting}
-                  onFileSelect={(file) => {
-                    setFiles((prev) => ({ ...prev, aktaKelahiran: file }));
-                    setFileErrors((prev) => ({
-                      ...prev,
-                      aktaKelahiran: undefined,
-                    }));
-                  }}
-                />
+              <FileDropzone
+                id="doc-akta"
+                label="Akta Kelahiran"
+                required
+                value={files.aktaKelahiran}
+                error={fileErrors.aktaKelahiran}
+                disabled={isSubmitting}
+                onFileSelect={(file) => {
+                  setFiles((prev) => ({ ...prev, aktaKelahiran: file }));
+                  setFileErrors((prev) => ({
+                    ...prev,
+                    aktaKelahiran: undefined,
+                  }));
+                }}
+              />
 
-                <FileDropzone
-                  id="doc-foto"
-                  label="Pas Foto Calon Murid"
-                  description="Foto rapi latar merah/biru (JPG/PNG/PDF, maks. 2 MB)."
-                  required
-                  value={files.pasFoto}
-                  error={fileErrors.pasFoto}
-                  disabled={isSubmitting}
-                  onFileSelect={(file) => {
-                    setFiles((prev) => ({ ...prev, pasFoto: file }));
-                    setFileErrors((prev) => ({ ...prev, pasFoto: undefined }));
-                  }}
-                />
+              <FileDropzone
+                id="doc-foto"
+                label="Pas Foto Calon Murid"
+                description="Foto rapi latar merah/biru (JPG/PNG/PDF, maks. 2 MB)."
+                required
+                value={files.pasFoto}
+                error={fileErrors.pasFoto}
+                disabled={isSubmitting}
+                onFileSelect={(file) => {
+                  setFiles((prev) => ({ ...prev, pasFoto: file }));
+                  setFileErrors((prev) => ({ ...prev, pasFoto: undefined }));
+                }}
+              />
 
-                <FileDropzone
-                  id="doc-ijazah"
-                  label="Ijazah / Surat Keterangan TK/RA (Opsional)"
-                  description="Unggah jika sudah tersedia (JPG, PNG, atau PDF maks. 2 MB)."
-                  value={files.ijazahTkRa}
-                  error={fileErrors.ijazahTkRa}
-                  disabled={isSubmitting}
-                  onFileSelect={(file) => {
-                    setFiles((prev) => ({ ...prev, ijazahTkRa: file }));
-                    setFileErrors((prev) => ({
-                      ...prev,
-                      ijazahTkRa: undefined,
-                    }));
-                  }}
-                />
-              </div>
-            )}
+              <FileDropzone
+                id="doc-ijazah"
+                label="Ijazah / Surat Keterangan TK/RA (Opsional)"
+                description="Unggah jika sudah tersedia (JPG, PNG, atau PDF maks. 2 MB)."
+                value={files.ijazahTkRa}
+                error={fileErrors.ijazahTkRa}
+                disabled={isSubmitting}
+                onFileSelect={(file) => {
+                  setFiles((prev) => ({ ...prev, ijazahTkRa: file }));
+                  setFileErrors((prev) => ({
+                    ...prev,
+                    ijazahTkRa: undefined,
+                  }));
+                }}
+              />
+            </div>
 
             {/* Navigation Footer */}
             <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">

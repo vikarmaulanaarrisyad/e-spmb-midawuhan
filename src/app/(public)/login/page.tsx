@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { LoginForm } from "@/features/auth/components/login-form";
-import { auth, isAdminRole } from "@/lib/auth";
+import { getAuthorizedAdminUser } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,24 +46,29 @@ const HIGHLIGHTS = [
 async function LoginGate({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
-  const [session, resolvedSearchParams] = await Promise.all([
-    auth(),
+  const [adminUser, resolvedSearchParams] = await Promise.all([
+    getAuthorizedAdminUser(),
     searchParams,
   ]);
 
-  if (session?.user && isAdminRole(session.user.role)) {
+  if (adminUser) {
     redirect("/admin");
   }
 
-  return <LoginForm callbackUrl={resolvedSearchParams.callbackUrl} />;
+  return (
+    <LoginForm
+      callbackUrl={resolvedSearchParams.callbackUrl}
+      authError={resolvedSearchParams.error}
+    />
+  );
 }
 
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 }) {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-background lg:grid-cols-[1.08fr_1fr]">

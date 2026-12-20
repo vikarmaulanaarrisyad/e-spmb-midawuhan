@@ -1101,6 +1101,8 @@ export const PendaftarScalarFieldEnum = {
   noHpWa: 'noHpWa',
   emailOrtu: 'emailOrtu',
   driveFolderId: 'driveFolderId',
+  penanggungJawabId: 'penanggungJawabId',
+  submittedAt: 'submittedAt',
   status: 'status',
   catatanVerifikasi: 'catatanVerifikasi',
   verifiedById: 'verifiedById',

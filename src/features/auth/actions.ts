@@ -11,7 +11,14 @@ export interface ActionResponse<T = undefined> {
 }
 
 function sanitizeCallbackUrl(callbackUrl?: string | null): string {
-  if (!callbackUrl || !callbackUrl.startsWith("/") || callbackUrl.startsWith("//")) {
+  if (
+    !callbackUrl ||
+    !callbackUrl.startsWith("/") ||
+    callbackUrl.startsWith("//") ||
+    callbackUrl.includes("\\") ||
+    callbackUrl === "/login" ||
+    callbackUrl.startsWith("/login?")
+  ) {
     return "/admin";
   }
   return callbackUrl;

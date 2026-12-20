@@ -17,6 +17,8 @@ export interface AdminWaveOption {
 
 export interface PendaftarEmisPersistInput {
   gelombangId: string;
+  penanggungJawabId?: string | null;
+  submittedAt?: Date | null;
   status: StatusPendaftaran;
   catatanVerifikasi: string | null;
   verifiedById: string | null;
@@ -137,14 +139,31 @@ export async function findGelombangByIdSimple(id: string) {
 }
 
 export async function countQuotaUsageByGelombangId(
-  gelombangId: string
+  gelombangId: string,
+  tx?: Prisma.TransactionClient
 ): Promise<number> {
-  return prisma.pendaftar.count({
+  const client = tx ?? prisma;
+  return client.pendaftar.count({
     where: {
       gelombangId,
       status: { not: "DITOLAK" },
     },
   });
+}
+
+export async function lockGelombangAndCheckQuota(
+  tx: Prisma.TransactionClient,
+  gelombangId: string
+): Promise<{ kuota: number; terisi: number }> {
+  const rows = await tx.$queryRaw<Array<{ id: string; kuota: number }>>`
+    SELECT "id", "kuota" FROM "GelombangPendaftaran" WHERE "id" = ${gelombangId} FOR UPDATE
+  `;
+  const waveRow = rows[0];
+  if (!waveRow) {
+    throw new Error("Gelombang pendaftaran yang dipilih tidak ditemukan.");
+  }
+  const terisi = await countQuotaUsageByGelombangId(gelombangId, tx);
+  return { kuota: waveRow.kuota, terisi };
 }
 
 export async function findPendaftarByNikExcludeId(
@@ -164,17 +183,31 @@ export async function findPendaftarByNikExcludeId(
 }
 
 export async function findLastNomorPendaftaranByPrefix(
-  prefix: string
+  prefix: string,
+  tx?: Prisma.TransactionClient
 ): Promise<string | null> {
-  const latest = await prisma.pendaftar.findFirst({
+  const client = tx ?? prisma;
+  const rows = await client.pendaftar.findMany({
     where: {
       nomorPendaftaran: { startsWith: prefix },
     },
-    orderBy: { nomorPendaftaran: "desc" },
     select: { nomorPendaftaran: true },
   });
 
-  return latest?.nomorPendaftaran ?? null;
+  if (rows.length === 0) {
+    return null;
+  }
+
+  let maxNum = 0;
+  let maxNomor: string | null = null;
+  for (const row of rows) {
+    const seq = Number(row.nomorPendaftaran.split("-")[2]);
+    if (Number.isFinite(seq) && seq >= maxNum) {
+      maxNum = seq;
+      maxNomor = row.nomorPendaftaran;
+    }
+  }
+  return maxNomor;
 }
 
 export async function findPendaftarForAdminEdit(id: string) {
@@ -285,8 +318,9 @@ export async function createAdminPendaftarAuditLog(
   input: {
     userId: string;
     action: string;
+    targetType?: string;
     targetId: string;
-    pendaftarId: string;
+    pendaftarId?: string | null;
     details: Prisma.InputJsonValue;
   }
 ) {
@@ -294,9 +328,9 @@ export async function createAdminPendaftarAuditLog(
     data: {
       userId: input.userId,
       action: input.action,
-      targetType: "PENDAFTAR",
+      targetType: input.targetType ?? "PENDAFTAR",
       targetId: input.targetId,
-      pendaftarId: input.pendaftarId,
+      pendaftarId: input.pendaftarId ?? null,
       details: input.details,
     },
   });

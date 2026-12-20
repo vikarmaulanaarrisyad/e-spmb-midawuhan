@@ -18,6 +18,7 @@ enum JenisKelamin {
 }
 
 enum StatusPendaftaran {
+  DRAFT
   MENUNGGU_VERIFIKASI
   TERVERIFIKASI
   PERLU_PERBAIKAN
@@ -87,6 +88,7 @@ model User {
   updatedAt     DateTime     @updatedAt
 
   guru               Guru?
+  managedPendaftars  Pendaftar[] @relation("PenanggungJawab")
   verifiedPendaftars Pendaftar[] @relation("VerifiedBy")
   auditLogs          AuditLog[]
 
@@ -176,8 +178,11 @@ model Pendaftar {
   noHpWa             String
   emailOrtu          String?
 
-  // Penyimpanan Google Drive & Status Verifikasi
+  // Penyimpanan Google Drive, Penanggung Jawab & Status Verifikasi
   driveFolderId     String?
+  penanggungJawabId String?
+  penanggungJawab   User?             @relation("PenanggungJawab", fields: [penanggungJawabId], references: [id], onDelete: SetNull)
+  submittedAt       DateTime?
   status            StatusPendaftaran @default(MENUNGGU_VERIFIKASI)
   catatanVerifikasi String?
   verifiedById      String?
@@ -192,6 +197,7 @@ model Pendaftar {
 
   @@index([gelombangId])
   @@index([status])
+  @@index([penanggungJawabId])
   @@index([namaLengkap])
   @@index([createdAt])
 }

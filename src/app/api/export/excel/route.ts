@@ -35,11 +35,13 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const gelombangId =
-      request.nextUrl.searchParams.get("gelombangId") ?? undefined;
+    const rawGelombangId = request.nextUrl.searchParams.get("gelombangId")?.trim();
+    const gelombangId = rawGelombangId || undefined;
 
-    const { buffer, filename } =
-      await generateAcceptedPendaftarExcelBuffer(gelombangId);
+    const { buffer, filename } = await generateAcceptedPendaftarExcelBuffer(
+      gelombangId,
+      adminUser.id
+    );
 
     const body = new Uint8Array(buffer);
 

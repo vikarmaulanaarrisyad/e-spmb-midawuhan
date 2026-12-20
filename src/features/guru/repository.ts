@@ -25,6 +25,7 @@ export interface GuruRowRecord {
       id: string;
       kode: string;
       nama: string;
+      isActive: boolean;
     } | null;
   } | null;
 }
@@ -89,6 +90,7 @@ const guruSelect = {
           id: true,
           kode: true,
           nama: true,
+          isActive: true,
         },
       },
     },
@@ -175,6 +177,19 @@ export async function findGuruByNip(nip: string): Promise<{ id: string } | null>
   });
 }
 
+export async function findUserConflictByEmail(
+  email: string,
+  excludeUserId?: string | null
+) {
+  return prisma.user.findFirst({
+    where: {
+      email: email.toLowerCase().trim(),
+      ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+    },
+    select: { id: true },
+  });
+}
+
 export async function createGuruRecord(data: {
   nip: string | null;
   namaLengkap: string;
@@ -190,6 +205,42 @@ export async function createGuruRecord(data: {
   });
 }
 
+export async function createGuruWithAudit(params: {
+  data: {
+    nip: string | null;
+    namaLengkap: string;
+    email: string;
+    noHpWa: string | null;
+    jabatanSekolah: string | null;
+    statusKepegawaian: string | null;
+    isActive: boolean;
+  };
+  actorUserId: string;
+}): Promise<GuruRowRecord> {
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.guru.create({
+      data: params.data,
+      select: guruSelect,
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "CREATE_GURU",
+        targetType: "GURU",
+        targetId: created.id,
+        details: {
+          namaLengkap: created.namaLengkap,
+          email: created.email,
+          nip: created.nip,
+        },
+      },
+    });
+
+    return created;
+  });
+}
+
 export async function updateGuruRecord(
   id: string,
   data: {
@@ -200,18 +251,127 @@ export async function updateGuruRecord(
     jabatanSekolah: string | null;
     statusKepegawaian: string | null;
     isActive: boolean;
+  },
+  syncLinkedUser?: {
+    userId: string;
+    isSuperadmin: boolean;
   }
 ): Promise<GuruRowRecord> {
-  return prisma.guru.update({
-    where: { id },
-    data,
-    select: guruSelect,
+  return prisma.$transaction(async (tx) => {
+    if (syncLinkedUser) {
+      await tx.user.update({
+        where: { id: syncLinkedUser.userId },
+        data: {
+          name: data.namaLengkap,
+          email: data.email,
+          ...(syncLinkedUser.isSuperadmin ? {} : { isActive: data.isActive }),
+        },
+      });
+    }
+
+    return tx.guru.update({
+      where: { id },
+      data,
+      select: guruSelect,
+    });
   });
 }
 
-export async function deleteGuruRecord(id: string): Promise<void> {
-  await prisma.guru.delete({
-    where: { id },
+export async function updateGuruWithAudit(params: {
+  id: string;
+  data: {
+    nip: string | null;
+    namaLengkap: string;
+    email: string;
+    noHpWa: string | null;
+    jabatanSekolah: string | null;
+    statusKepegawaian: string | null;
+    isActive: boolean;
+  };
+  syncLinkedUser?: {
+    userId: string;
+    isSuperadmin: boolean;
+  };
+  before: {
+    namaLengkap: string;
+    email: string;
+    isActive: boolean;
+  };
+  actorUserId: string;
+}): Promise<GuruRowRecord> {
+  return prisma.$transaction(async (tx) => {
+    if (params.syncLinkedUser) {
+      await tx.user.update({
+        where: { id: params.syncLinkedUser.userId },
+        data: {
+          name: params.data.namaLengkap,
+          email: params.data.email,
+          ...(params.syncLinkedUser.isSuperadmin
+            ? {}
+            : { isActive: params.data.isActive }),
+        },
+      });
+    }
+
+    const updated = await tx.guru.update({
+      where: { id: params.id },
+      data: params.data,
+      select: guruSelect,
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "UPDATE_GURU",
+        targetType: "GURU",
+        targetId: updated.id,
+        details: {
+          before: params.before,
+          after: {
+            namaLengkap: updated.namaLengkap,
+            email: updated.email,
+            isActive: updated.isActive,
+          },
+        },
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function deleteGuruWithAudit(params: {
+  id: string;
+  namaLengkap: string;
+  email: string;
+  linkedNonSuperadminUserId?: string | null;
+  actorUserId: string;
+}): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    if (params.linkedNonSuperadminUserId) {
+      await tx.user.update({
+        where: { id: params.linkedNonSuperadminUserId },
+        data: { isActive: false },
+      });
+    }
+
+    await tx.guru.delete({
+      where: { id: params.id },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "DELETE_GURU",
+        targetType: "GURU",
+        targetId: params.id,
+        details: {
+          namaLengkap: params.namaLengkap,
+          email: params.email,
+          deactivatedLinkedUser: Boolean(params.linkedNonSuperadminUserId),
+        },
+      },
+    });
   });
 }
 
@@ -225,6 +385,9 @@ export async function findUserByEmailForLink(email: string) {
       role: true,
       rolePanitiaId: true,
       isActive: true,
+      guru: {
+        select: { id: true },
+      },
     },
   });
 }
@@ -236,6 +399,7 @@ export async function assignUserRoleForGuru(params: {
   email: string;
   passwordHash?: string;
   rolePanitiaId: string;
+  reactivateExisting?: boolean;
 }): Promise<"CREATED" | "UPDATED"> {
   if (params.userId) {
     await prisma.$transaction([
@@ -244,7 +408,7 @@ export async function assignUserRoleForGuru(params: {
         data: {
           name: params.name,
           rolePanitiaId: params.rolePanitiaId,
-          isActive: true,
+          ...(params.reactivateExisting ? { isActive: true } : {}),
         },
       }),
       prisma.guru.update({
@@ -259,21 +423,23 @@ export async function assignUserRoleForGuru(params: {
     throw new Error("Password awal wajib diisi untuk membuat akun panitia baru.");
   }
 
-  const created = await prisma.user.create({
-    data: {
-      name: params.name,
-      email: params.email,
-      passwordHash: params.passwordHash,
-      role: "PANITIA",
-      rolePanitiaId: params.rolePanitiaId,
-      isActive: true,
-    },
-    select: { id: true },
-  });
+  await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        name: params.name,
+        email: params.email,
+        passwordHash: params.passwordHash!,
+        role: "PANITIA",
+        rolePanitiaId: params.rolePanitiaId,
+        isActive: true,
+      },
+      select: { id: true },
+    });
 
-  await prisma.guru.update({
-    where: { id: params.guruId },
-    data: { userId: created.id },
+    await tx.guru.update({
+      where: { id: params.guruId },
+      data: { userId: created.id },
+    });
   });
 
   return "CREATED";

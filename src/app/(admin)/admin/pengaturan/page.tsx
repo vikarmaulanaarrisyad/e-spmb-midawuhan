@@ -50,6 +50,7 @@ async function PengaturanPageContent() {
       initialRoles={initialRoles}
       initialUsers={initialUsers}
       canManageGuru={canManageGuru}
+      currentActorRole={adminUser.role}
     />
   );
 }

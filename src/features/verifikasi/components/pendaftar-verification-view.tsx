@@ -11,6 +11,7 @@ import type {
 } from "@tanstack/react-table";
 import {
   AlertCircle,
+  ArrowRightCircle,
   CheckCircle2,
   FileSpreadsheet,
   FolderCheck,
@@ -20,13 +21,22 @@ import {
   Pencil,
   Plus,
   SearchCheck,
+  Send,
   Trash2,
 } from "lucide-react";
-import type { Role, StatusPendaftaran } from "@/generated/prisma/client";
+import type {
+  Role,
+  StatusDokumen,
+  StatusPendaftaran,
+} from "@/generated/prisma/client";
 import { hasPermission, type PermissionKey } from "@/lib/permissions";
+import { ImportPendaftarDialog } from "@/features/pendaftar-admin/components/import-pendaftar-dialog";
 import {
+  bulkAdvanceStageAction,
   deletePendaftarAction,
   getPendaftarTableAction,
+  submitPendaftarToVerifikatorAction,
+  updateDokumenStatusAction,
   updateStatusPendaftarAction,
 } from "@/features/verifikasi/actions";
 import {
@@ -82,6 +92,7 @@ export interface PendaftarVerificationViewProps {
   initialData: PendaftarTableResult;
   userRole: Role;
   userPermissions?: readonly PermissionKey[];
+  currentUserId?: string;
   defaultStatusFilter?: PendaftarFilterQueryInput["status"];
 }
 
@@ -96,9 +107,10 @@ const ALLOWED_SORT_FIELDS = new Set<string>([
 ]);
 
 const STATUS_LABELS: Record<StatusPendaftaran, string> = {
+  DRAFT: "Draft (Belum Diajukan)",
   MENUNGGU_VERIFIKASI: "Menunggu Verifikasi",
   PERLU_PERBAIKAN: "Perlu Perbaikan",
-  TERVERIFIKASI: "Terverifikasi",
+  TERVERIFIKASI: "Terverifikasi (Valid)",
   DITERIMA: "Diterima",
   DITOLAK: "Ditolak",
 };
@@ -130,7 +142,9 @@ function renderStatusBadge(status: StatusPendaftaran) {
       ? "destructive"
       : status === "DITERIMA" || status === "TERVERIFIKASI"
         ? "default"
-        : "secondary";
+        : status === "DRAFT"
+          ? "outline"
+          : "secondary";
 
   return (
     <Badge
@@ -163,6 +177,13 @@ function toPreviewApplicantData(item: AdminPendaftarItem): PreviewApplicantData 
     noHpWa: item.noHpWa,
     status: item.status,
     catatanVerifikasi: item.catatanVerifikasi,
+    penanggungJawabName: item.penanggungJawabName
+      ? `${item.penanggungJawabName}${
+          item.penanggungJawabRoleLabel
+            ? ` (${item.penanggungJawabRoleLabel})`
+            : ""
+        }`
+      : null,
     gelombangNama: item.gelombangNama,
     tahunAjaran: item.tahunAjaran,
     dokumen: item.dokumen,
@@ -171,9 +192,11 @@ function toPreviewApplicantData(item: AdminPendaftarItem): PreviewApplicantData 
 
 function VerificationDrawerActions({
   applicant,
+  canWrite,
   onUpdated,
 }: {
   applicant: AdminPendaftarItem;
+  canWrite: boolean;
   onUpdated: (updated: AdminPendaftarItem) => void;
 }) {
   const [submitError, setSubmitError] = React.useState<string | null>(null);
@@ -257,14 +280,19 @@ function VerificationDrawerActions({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="DRAFT">Draft (Belum Diajukan)</SelectItem>
                 <SelectItem value="MENUNGGU_VERIFIKASI">
                   Menunggu Verifikasi
                 </SelectItem>
                 <SelectItem value="PERLU_PERBAIKAN">
-                  Perlu Perbaikan
+                  Kembalikan ke Guru (Perlu Perbaikan)
                 </SelectItem>
-                <SelectItem value="TERVERIFIKASI">Terverifikasi</SelectItem>
-                <SelectItem value="DITERIMA">Diterima</SelectItem>
+                <SelectItem value="TERVERIFIKASI">
+                  Valid (Lolos Verifikasi)
+                </SelectItem>
+                <SelectItem value="DITERIMA">
+                  Lulus ke Tahap Berikutnya (Diterima)
+                </SelectItem>
                 <SelectItem value="DITOLAK">Ditolak</SelectItem>
               </SelectContent>
             </Select>
@@ -320,18 +348,20 @@ function VerificationDrawerActions({
         </Button>
       </div>
 
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        asChild
-        className="w-full gap-1.5"
-      >
-        <Link href={`/admin/pendaftar/${applicant.id}/edit`}>
-          <Pencil className="size-3.5 text-primary" />
-          <span>Edit / Lengkapi Data EMIS 4.0</span>
-        </Link>
-      </Button>
+      {canWrite && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          asChild
+          className="w-full gap-1.5"
+        >
+          <Link href={`/admin/pendaftar/${applicant.id}/edit`}>
+            <Pencil className="size-3.5 text-primary" />
+            <span>Edit / Lengkapi Data EMIS 4.0</span>
+          </Link>
+        </Button>
+      )}
     </form>
   );
 }
@@ -340,6 +370,7 @@ export function PendaftarVerificationView({
   initialData,
   userRole,
   userPermissions = [],
+  currentUserId,
   defaultStatusFilter = "ALL",
 }: PendaftarVerificationViewProps) {
   const canWrite = hasPermission(userRole, userPermissions, "PENDAFTAR_WRITE");
@@ -368,8 +399,15 @@ export function PendaftarVerificationView({
   const [statusFilter, setStatusFilter] =
     React.useState<PendaftarFilterQueryInput["status"]>(defaultStatusFilter);
   const [gelombangFilter, setGelombangFilter] = React.useState<string>("ALL");
+  const [penanggungJawabFilter, setPenanggungJawabFilter] =
+    React.useState<string>("ALL");
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(
+    () => new Set()
+  );
 
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isBulkProcessing, setIsBulkProcessing] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
   const [feedbackError, setFeedbackError] = React.useState<string | null>(null);
   const [feedbackSuccess, setFeedbackSuccess] = React.useState<string | null>(
     null
@@ -406,6 +444,7 @@ export function PendaftarVerificationView({
       search: debouncedSearch,
       status: statusFilter,
       gelombangId: gelombangFilter,
+      penanggungJawabId: penanggungJawabFilter,
       sortBy: resolveSortField(activeSort?.id),
       sortOrder: activeSort?.desc ? "desc" : "asc",
     });
@@ -418,7 +457,15 @@ export function PendaftarVerificationView({
     }
 
     setTableData(response.data);
-  }, [pagination, sorting, debouncedSearch, statusFilter, gelombangFilter]);
+    setSelectedIds(new Set());
+  }, [
+    pagination,
+    sorting,
+    debouncedSearch,
+    statusFilter,
+    gelombangFilter,
+    penanggungJawabFilter,
+  ]);
 
   React.useEffect(() => {
     if (isFirstRender.current) {
@@ -474,13 +521,176 @@ export function PendaftarVerificationView({
       setSelectedApplicant(null);
     }
     setDeletingItem(null);
-    await fetchTableData();
+    if (tableData.items.length === 1 && pagination.pageIndex > 0) {
+      setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
+    } else {
+      await fetchTableData();
+    }
   };
+
+  const [isExporting, setIsExporting] = React.useState(false);
 
   const exportUrl =
     gelombangFilter !== "ALL"
       ? `/api/export/excel?gelombangId=${encodeURIComponent(gelombangFilter)}`
       : "/api/export/excel";
+
+  const handleExportExcel = async () => {
+    setFeedbackError(null);
+    setIsExporting(true);
+    try {
+      const response = await fetch(exportUrl);
+      if (!response.ok) {
+        let message = "Gagal mengekspor data Excel.";
+        try {
+          const json = (await response.json()) as { error?: string };
+          if (json.error) {
+            message = json.error;
+          }
+        } catch {
+          // abaikan parsing non-JSON
+        }
+        setFeedbackError(message);
+        return;
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") ?? "";
+      const fileMatch = disposition.match(/filename="([^"]+)"/);
+      const filename =
+        fileMatch?.[1] ?? `SPMB_Diterima_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      setFeedbackError("Gagal mengunduh file Excel dari server.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const selectedItems = React.useMemo(
+    () => tableData.items.filter((item) => selectedIds.has(item.id)),
+    [tableData.items, selectedIds]
+  );
+
+  const submittableSelectedIds = React.useMemo(
+    () =>
+      selectedItems
+        .filter(
+          (item) => item.status === "DRAFT" || item.status === "PERLU_PERBAIKAN"
+        )
+        .map((item) => item.id),
+    [selectedItems]
+  );
+
+  const handleBulkSubmitToVerifikator = React.useCallback(
+    async (targetIds: string[]) => {
+      if (targetIds.length === 0) {
+        return;
+      }
+      setIsBulkProcessing(true);
+      setFeedbackError(null);
+      setFeedbackSuccess(null);
+      try {
+        const res = await submitPendaftarToVerifikatorAction({
+          pendaftarIds: targetIds,
+        });
+        if (!res.success || !res.data) {
+          setFeedbackError(
+            res.error ?? "Gagal mengajukan siswa ke Tim Verifikator."
+          );
+          return;
+        }
+        setFeedbackSuccess(
+          `${res.data.submittedCount} siswa berhasil diajukan ke Tim Verifikator.${
+            res.data.skippedCount > 0
+              ? ` (${res.data.skippedCount} dilewati karena bukan Draft/Perlu Perbaikan)`
+              : ""
+          }`
+        );
+        setSelectedIds(new Set());
+        await fetchTableData();
+      } finally {
+        setIsBulkProcessing(false);
+      }
+    },
+    [fetchTableData]
+  );
+
+  const handleBulkAdvanceStage = async (
+    targetStatus: "TERVERIFIKASI" | "DITERIMA"
+  ) => {
+    if (selectedItems.length === 0) {
+      return;
+    }
+    setIsBulkProcessing(true);
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+    try {
+      const res = await bulkAdvanceStageAction({
+        pendaftarIds: selectedItems.map((item) => item.id),
+        targetStatus,
+      });
+      if (!res.success || !res.data) {
+        setFeedbackError(
+          res.error ?? "Gagal memproses siswa terpilih ke tahap berikutnya."
+        );
+        return;
+      }
+      setFeedbackSuccess(
+        `${res.data.updatedCount} siswa berhasil diperbarui ke status ${STATUS_LABELS[res.data.targetStatus]}.`
+      );
+      setSelectedIds(new Set());
+      await fetchTableData();
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleVerifyDokumen = React.useCallback(
+    async (dokumenId: string, status: StatusDokumen, catatan?: string) => {
+      const res = await updateDokumenStatusAction({
+        dokumenId,
+        status,
+        catatan,
+      });
+
+      if (!res.success || !res.data) {
+        return {
+          success: false,
+          error: res.error ?? "Gagal memverifikasi dokumen.",
+        };
+      }
+
+      const updatedDoc = res.data;
+      setSelectedApplicant((prev) => {
+        if (!prev) {
+          return prev;
+        }
+        return {
+          ...prev,
+          dokumen: prev.dokumen.map((doc) =>
+            doc.id === updatedDoc.id
+              ? { ...doc, status: updatedDoc.status, catatan: updatedDoc.catatan }
+              : doc
+          ),
+        };
+      });
+      setFeedbackSuccess(
+        `Status berkas ${updatedDoc.namaFile} diperbarui menjadi ${updatedDoc.status}.`
+      );
+      void fetchTableData();
+      return { success: true };
+    },
+    [fetchTableData]
+  );
 
   const columns = React.useMemo<DataTableColumns<AdminPendaftarItem>>(
     () =>
@@ -544,6 +754,32 @@ export function PendaftarVerificationView({
             );
           },
         }),
+        columnHelper.display({
+          id: "penanggungJawab",
+          header: "Penanggung Jawab",
+          cell: (info) => {
+            const item = info.row.original;
+            if (!item.penanggungJawabName) {
+              return (
+                <span className="text-xs text-muted-foreground">
+                  Mandiri (Online)
+                </span>
+              );
+            }
+            return (
+              <div className="min-w-[130px] space-y-0.5 text-xs">
+                <p className="font-medium text-foreground">
+                  {item.penanggungJawabName}
+                </p>
+                {item.penanggungJawabRoleLabel && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {item.penanggungJawabRoleLabel}
+                  </p>
+                )}
+              </div>
+            );
+          },
+        }),
         columnHelper.accessor("status", {
           header: "Status",
           cell: (info) => renderStatusBadge(info.getValue()),
@@ -562,6 +798,14 @@ export function PendaftarVerificationView({
           enableHiding: false,
           cell: (info) => {
             const item = info.row.original;
+            const canEditThisRow =
+              canWrite &&
+              (canVerify ||
+                (item.status !== "TERVERIFIKASI" && item.status !== "DITERIMA"));
+            const canSubmitThisRow =
+              canWrite &&
+              (item.status === "DRAFT" || item.status === "PERLU_PERBAIKAN");
+
             return (
               <div
                 className="flex items-center gap-1"
@@ -575,7 +819,7 @@ export function PendaftarVerificationView({
                   className="gap-1.5 bg-card"
                 >
                   <SearchCheck className="size-3.5 text-primary" />
-                  <span>Periksa</span>
+                  <span>{canVerify ? "Periksa" : "Lihat"}</span>
                 </Button>
 
                 <DropdownMenu>
@@ -589,14 +833,25 @@ export function PendaftarVerificationView({
                       <MoreHorizontal className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem onClick={() => handleOpenDrawer(item)}>
                       <SearchCheck className="size-4" />
                       <span>
                         {canVerify ? "Verifikasi & Preview" : "Lihat Berkas"}
                       </span>
                     </DropdownMenuItem>
-                    {canWrite && (
+                    {canSubmitThisRow && (
+                      <DropdownMenuItem
+                        disabled={isBulkProcessing}
+                        onClick={() =>
+                          void handleBulkSubmitToVerifikator([item.id])
+                        }
+                      >
+                        <Send className="size-4 text-primary" />
+                        <span>Ajukan ke Verifikator</span>
+                      </DropdownMenuItem>
+                    )}
+                    {canEditThisRow && (
                       <DropdownMenuItem asChild>
                         <Link href={`/admin/pendaftar/${item.id}/edit`}>
                           <Pencil className="size-4 text-primary" />
@@ -634,7 +889,14 @@ export function PendaftarVerificationView({
           },
         }),
       ]),
-    [canDelete, canVerify, canWrite, handleOpenDrawer]
+    [
+      canDelete,
+      canVerify,
+      canWrite,
+      handleBulkSubmitToVerifikator,
+      handleOpenDrawer,
+      isBulkProcessing,
+    ]
   );
 
   return (
@@ -664,12 +926,24 @@ export function PendaftarVerificationView({
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {canWrite && (
-            <Button asChild size="sm" className="gap-1.5">
-              <Link href="/admin/pendaftar/tambah">
-                <Plus className="size-4" />
-                <span>Input Murid Baru (EMIS)</span>
-              </Link>
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setImportOpen(true)}
+                className="gap-1.5 bg-card"
+              >
+                <FileSpreadsheet className="size-4 text-primary" />
+                <span>Import Excel Murid</span>
+              </Button>
+              <Button asChild size="sm" className="gap-1.5">
+                <Link href="/admin/pendaftar/tambah">
+                  <Plus className="size-4" />
+                  <span>Input Murid Baru (EMIS)</span>
+                </Link>
+              </Button>
+            </>
           )}
 
           {canExport && (
@@ -677,17 +951,90 @@ export function PendaftarVerificationView({
               type="button"
               variant="outline"
               size="sm"
-              asChild
+              disabled={isExporting}
+              onClick={() => void handleExportExcel()}
               className="bg-card"
             >
-              <a href={exportUrl}>
+              {isExporting ? (
+                <Loader2 className="size-4 animate-spin text-primary" />
+              ) : (
                 <FileSpreadsheet className="size-4 text-primary" />
-                <span>Export Excel (.xlsx)</span>
-              </a>
+              )}
+              <span>Export Excel (.xlsx)</span>
             </Button>
           )}
         </div>
       </div>
+
+      {/* Bulk Workflow Action Bar (menggunakan Select All checkbox) */}
+      {selectedItems.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
+          <p className="text-xs font-medium text-foreground">
+            <span className="font-bold text-primary">
+              {selectedItems.length}
+            </span>{" "}
+            calon murid dipilih.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isBulkProcessing}
+              onClick={() => setSelectedIds(new Set())}
+            >
+              Batal Pilih
+            </Button>
+            {canWrite && submittableSelectedIds.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={isBulkProcessing}
+                onClick={() =>
+                  void handleBulkSubmitToVerifikator(submittableSelectedIds)
+                }
+                className="gap-1.5"
+              >
+                {isBulkProcessing ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Send className="size-3.5" />
+                )}
+                <span>
+                  Ajukan ke Tim Verifikator ({submittableSelectedIds.length})
+                </span>
+              </Button>
+            )}
+            {canVerify && (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isBulkProcessing}
+                  onClick={() => void handleBulkAdvanceStage("TERVERIFIKASI")}
+                  className="gap-1.5 bg-card"
+                >
+                  <CheckCircle2 className="size-3.5 text-primary" />
+                  <span>Nyatakan Valid ({selectedItems.length})</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isBulkProcessing}
+                  onClick={() => void handleBulkAdvanceStage("DITERIMA")}
+                  className="gap-1.5"
+                >
+                  <ArrowRightCircle className="size-3.5" />
+                  <span>
+                    Tahap Berikutnya / Diterima ({selectedItems.length})
+                  </span>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Server-Side DataTable */}
       <DataTable
@@ -701,6 +1048,9 @@ export function PendaftarVerificationView({
         searchValue={searchInput}
         onSearchChange={setSearchInput}
         searchPlaceholder="Cari nama, no. pendaftaran, atau NIK..."
+        selectedRowIds={selectedIds}
+        onSelectedRowIdsChange={setSelectedIds}
+        hideSelectionSummary
         isLoading={isLoading}
         onRowClick={handleOpenDrawer}
         emptyMessage="Tidak ada data pendaftar yang sesuai dengan filter."
@@ -715,16 +1065,21 @@ export function PendaftarVerificationView({
                 setPagination((prev) => ({ ...prev, pageIndex: 0 }));
               }}
             >
-              <SelectTrigger className="w-full bg-card sm:w-[180px]">
+              <SelectTrigger className="w-full bg-card sm:w-[190px]">
                 <SelectValue placeholder="Filter status" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">Semua Status</SelectItem>
+                <SelectItem value="DRAFT">Draft (Belum Diajukan)</SelectItem>
                 <SelectItem value="MENUNGGU_VERIFIKASI">
                   Menunggu Verifikasi
                 </SelectItem>
-                <SelectItem value="PERLU_PERBAIKAN">Perlu Perbaikan</SelectItem>
-                <SelectItem value="TERVERIFIKASI">Terverifikasi</SelectItem>
+                <SelectItem value="PERLU_PERBAIKAN">
+                  Dikembalikan (Perlu Perbaikan)
+                </SelectItem>
+                <SelectItem value="TERVERIFIKASI">
+                  Valid (Terverifikasi)
+                </SelectItem>
                 <SelectItem value="DITERIMA">Diterima</SelectItem>
                 <SelectItem value="DITOLAK">Ditolak</SelectItem>
               </SelectContent>
@@ -749,8 +1104,51 @@ export function PendaftarVerificationView({
                 ))}
               </SelectContent>
             </Select>
+
+            {tableData.penanggungJawabOptions.length > 0 && (
+              <Select
+                value={penanggungJawabFilter}
+                onValueChange={(value) => {
+                  setPenanggungJawabFilter(value);
+                  setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+                }}
+              >
+                <SelectTrigger className="w-full bg-card sm:w-[210px]">
+                  <SelectValue placeholder="Filter penanggung jawab" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Semua Penanggung Jawab</SelectItem>
+                  {currentUserId && (
+                    <SelectItem value={currentUserId}>
+                      Inputan Saya Saja
+                    </SelectItem>
+                  )}
+                  <SelectItem value="ONLINE">Mandiri (Online)</SelectItem>
+                  {tableData.penanggungJawabOptions
+                    .filter((opt) => opt.id !== currentUserId)
+                    .map((opt) => (
+                      <SelectItem key={opt.id} value={opt.id}>
+                        {opt.name} ({opt.roleLabel})
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         }
+      />
+
+      {/* Dialog Import Template Excel Murid Baru */}
+      <ImportPendaftarDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        waves={tableData.gelombangOptions}
+        onImported={(summary) => {
+          setFeedbackSuccess(
+            `Import Excel selesai: ${summary.insertedCount} calon murid ditambahkan (${summary.skippedCount} gagal).`
+          );
+          void fetchTableData();
+        }}
       />
 
       {/* Split-View DocumentPreviewDrawer */}
@@ -760,11 +1158,13 @@ export function PendaftarVerificationView({
         applicant={
           selectedApplicant ? toPreviewApplicantData(selectedApplicant) : null
         }
+        onVerifyDokumen={canVerify ? handleVerifyDokumen : undefined}
         verificationActions={
           selectedApplicant && canVerify ? (
             <VerificationDrawerActions
               key={selectedApplicant.id}
               applicant={selectedApplicant}
+              canWrite={canWrite}
               onUpdated={(updated) => {
                 setSelectedApplicant(updated);
                 setFeedbackSuccess(

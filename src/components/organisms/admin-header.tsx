@@ -14,6 +14,7 @@ import {
   AdminMobileMenuButton,
   type AdminSidebarUser,
 } from "@/components/organisms/admin-sidebar";
+import { IslamicRunningText } from "@/components/molecules/islamic-running-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { hasPermission } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export interface AdminHeaderProps {
@@ -35,6 +37,32 @@ export interface AdminHeaderProps {
  * Header atas terpadu panel admin (mobile & desktop) dengan akses cepat portal publik dan menu akun RBAC.
  */
 export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
+  const canReadPendaftar = hasPermission(
+    user.role,
+    user.permissions,
+    "PENDAFTAR_READ"
+  );
+  const canWritePendaftar = hasPermission(
+    user.role,
+    user.permissions,
+    "PENDAFTAR_WRITE"
+  );
+  const canVerify = hasPermission(
+    user.role,
+    user.permissions,
+    "VERIFIKASI_MANAGE"
+  );
+  const canManageGuru = hasPermission(
+    user.role,
+    user.permissions,
+    "GURU_MANAGE"
+  );
+  const canManageRoles = hasPermission(
+    user.role,
+    user.permissions,
+    "ROLE_USER_MANAGE"
+  );
+
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
       <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
@@ -56,7 +84,7 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
             </span>
           </Link>
 
-          <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+          <div className="hidden min-w-0 shrink-0 items-center gap-2.5 lg:flex">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <ShieldCheck className="size-4" />
             </div>
@@ -69,6 +97,11 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Tengah: Running Text Mutiara Hikmah Islami (Desktop) */}
+        <div className="hidden min-w-0 flex-1 px-2 lg:block">
+          <IslamicRunningText variant="pill" />
         </div>
 
         {/* Kanan: Shortcut Portal Publik & Menu Pengguna */}
@@ -127,12 +160,31 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
               <DropdownMenuItem asChild>
                 <Link href="/admin">Dashboard Panitia</Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/pendaftar">Data Pendaftar</Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/pendaftar/tambah">Input Murid (EMIS)</Link>
-              </DropdownMenuItem>
+              {canReadPendaftar && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/pendaftar">Data Pendaftar</Link>
+                </DropdownMenuItem>
+              )}
+              {canWritePendaftar && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/pendaftar/tambah">Input Murid (EMIS)</Link>
+                </DropdownMenuItem>
+              )}
+              {canVerify && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/verifikasi">Verifikasi Berkas</Link>
+                </DropdownMenuItem>
+              )}
+              {canManageGuru && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/guru">Master Data Guru</Link>
+                </DropdownMenuItem>
+              )}
+              {canManageRoles && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin/pengaturan">Role &amp; Akun Panitia</Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild className="sm:hidden">
                 <Link href="/" target="_blank" rel="noopener noreferrer">
                   Lihat Portal Publik
@@ -153,6 +205,11 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
+
+      {/* Bar Running Text Islami untuk Mobile & Tablet */}
+      <div className="lg:hidden">
+        <IslamicRunningText variant="bar" />
       </div>
     </header>
   );

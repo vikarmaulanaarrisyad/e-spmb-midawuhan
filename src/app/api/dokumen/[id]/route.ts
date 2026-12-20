@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthorizedAdminUser } from "@/lib/auth";
-import { getFileStreamFromDrive } from "@/lib/google-drive";
+import {
+  ALLOWED_MIME_TYPES,
+  getFileStreamFromDrive,
+  type AllowedMimeType,
+} from "@/lib/google-drive";
 import { hasAnyPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
@@ -72,16 +76,33 @@ export async function GET(
       );
     }
 
+    if (dokumen.driveFileId.startsWith("SIMULASI_")) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Berkas ini adalah data simulasi seed sehingga tidak memiliki file fisik di Google Drive.",
+        },
+        { status: 404 }
+      );
+    }
+
     const driveFile = await getFileStreamFromDrive(dokumen.driveFileId);
     const isDownload = request.nextUrl.searchParams.get("download") === "1";
     const resolvedFileName = dokumen.namaFile || driveFile.fileName;
-    const resolvedMimeType = dokumen.mimeType || driveFile.mimeType;
+    const candidateMime = dokumen.mimeType || driveFile.mimeType;
+    const isAllowedMime = (ALLOWED_MIME_TYPES as readonly string[]).includes(
+      candidateMime
+    );
+    const resolvedMimeType: string = isAllowedMime
+      ? (candidateMime as AllowedMimeType)
+      : "application/octet-stream";
 
     const headers = new Headers({
       "Content-Type": resolvedMimeType,
       "Content-Disposition": buildContentDisposition(
         resolvedFileName,
-        isDownload ? "attachment" : "inline"
+        isDownload || !isAllowedMime ? "attachment" : "inline"
       ),
       "Cache-Control": "private, no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",

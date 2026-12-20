@@ -124,9 +124,19 @@ function AssignRoleBody({
 
       <div className="space-y-1.5">
         <Label htmlFor="assign-role-select">Pilih Role / Jabatan *</Label>
-        <Select value={rolePanitiaId} onValueChange={setRolePanitiaId}>
+        <Select
+          value={rolePanitiaId}
+          onValueChange={setRolePanitiaId}
+          disabled={roleOptions.length === 0}
+        >
           <SelectTrigger id="assign-role-select" className="w-full bg-card">
-            <SelectValue placeholder="Pilih role panitia..." />
+            <SelectValue
+              placeholder={
+                roleOptions.length === 0
+                  ? "Belum ada role panitia aktif"
+                  : "Pilih role panitia..."
+              }
+            />
           </SelectTrigger>
           <SelectContent>
             {roleOptions.map((roleItem) => (
@@ -136,6 +146,12 @@ function AssignRoleBody({
             ))}
           </SelectContent>
         </Select>
+        {roleOptions.length === 0 && (
+          <p className="text-xs text-destructive">
+            Belum ada role panitia aktif. Buat atau aktifkan role di menu Role
+            &amp; Akun Panitia terlebih dahulu.
+          </p>
+        )}
         {selectedRoleMeta?.deskripsi && (
           <p className="text-xs text-muted-foreground">
             {selectedRoleMeta.deskripsi}
@@ -170,7 +186,10 @@ function AssignRoleBody({
         >
           Batal
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          disabled={isSubmitting || roleOptions.length === 0}
+        >
           {isSubmitting ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (

@@ -1,7 +1,6 @@
 import type { DefaultSession, NextAuthConfig } from "next-auth";
 import type { Role } from "@/generated/prisma/client";
 import {
-  DEFAULT_PANITIA_PERMISSIONS,
   PERMISSION_KEYS,
   hasPermission,
   normalizePermissionKeys,
@@ -64,10 +63,10 @@ export function resolveFallbackPermissions(
   if (role === "SUPERADMIN") {
     return [...PERMISSION_KEYS];
   }
-  if (permissions && permissions.length > 0) {
+  if (Array.isArray(permissions)) {
     return normalizePermissionKeys(permissions);
   }
-  return [...DEFAULT_PANITIA_PERMISSIONS];
+  return [];
 }
 
 export function canAccessAdminPath(
@@ -98,7 +97,7 @@ export function canAccessAdminPath(
   ) {
     return hasPermission(user.role, perms, "PENDAFTAR_WRITE");
   }
-  if (pathname.startsWith("/admin/pendaftar")) {
+  if (pathname === "/admin/pendaftar") {
     return hasPermission(user.role, perms, "PENDAFTAR_READ");
   }
   if (pathname.startsWith("/admin/verifikasi")) {
@@ -117,7 +116,7 @@ export function canAccessAdminPath(
     return hasPermission(user.role, perms, "AUDIT_LOG_VIEW");
   }
 
-  return true;
+  return false;
 }
 
 /**

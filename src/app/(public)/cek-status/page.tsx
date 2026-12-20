@@ -11,7 +11,7 @@ async function CekStatusContent({
 }) {
   const resolved = await searchParams;
   const initialNomor = resolved.no ? resolved.no.toUpperCase() : "";
-  return <CekStatusView initialNomor={initialNomor} />;
+  return <CekStatusView key={initialNomor} initialNomor={initialNomor} />;
 }
 
 export default function CekStatusPage({

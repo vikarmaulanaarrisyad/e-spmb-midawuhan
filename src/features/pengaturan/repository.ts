@@ -32,10 +32,12 @@ export interface PanitiaUserRecord {
     id: string;
     kode: string;
     nama: string;
+    isActive: boolean;
   } | null;
   guru: {
     id: string;
     namaLengkap: string;
+    email: string;
     jabatanSekolah: string | null;
   } | null;
 }
@@ -77,12 +79,14 @@ const userSelect = {
       id: true,
       kode: true,
       nama: true,
+      isActive: true,
     },
   },
   guru: {
     select: {
       id: true,
       namaLengkap: true,
+      email: true,
       jabatanSekolah: true,
     },
   },
@@ -120,12 +124,12 @@ export async function queryRoleTable(query: RoleTableQueryInput): Promise<{
 
 export async function findAllRoleOptions() {
   return prisma.rolePanitia.findMany({
-    where: { isActive: true },
-    orderBy: [{ isSystem: "desc" }, { nama: "asc" }],
+    orderBy: [{ isActive: "desc" }, { isSystem: "desc" }, { nama: "asc" }],
     select: {
       id: true,
       kode: true,
       nama: true,
+      isActive: true,
     },
   });
 }
@@ -149,42 +153,112 @@ export async function findRoleByNamaOrKode(nama: string, kode: string) {
   });
 }
 
-export async function createRoleRecord(data: {
-  kode: string;
-  nama: string;
-  deskripsi: string | null;
-  permissions: string[];
-  isActive: boolean;
-}): Promise<RolePanitiaRecord> {
-  return prisma.rolePanitia.create({
-    data: {
-      ...data,
-      isSystem: false,
-    },
-    select: roleSelect,
-  });
-}
-
-export async function updateRoleRecord(
-  id: string,
+export async function createRoleWithAudit(params: {
   data: {
     kode: string;
     nama: string;
     deskripsi: string | null;
     permissions: string[];
     isActive: boolean;
-  }
-): Promise<RolePanitiaRecord> {
-  return prisma.rolePanitia.update({
-    where: { id },
-    data,
-    select: roleSelect,
+  };
+  actorUserId: string;
+}): Promise<RolePanitiaRecord> {
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.rolePanitia.create({
+      data: {
+        ...params.data,
+        isSystem: false,
+      },
+      select: roleSelect,
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "CREATE_ROLE_PANITIA",
+        targetType: "ROLE_PANITIA",
+        targetId: created.id,
+        details: {
+          kode: created.kode,
+          nama: created.nama,
+          permissions: created.permissions,
+        },
+      },
+    });
+
+    return created;
   });
 }
 
-export async function deleteRoleRecord(id: string): Promise<void> {
-  await prisma.rolePanitia.delete({
-    where: { id },
+export async function updateRoleWithAudit(params: {
+  id: string;
+  data: {
+    kode: string;
+    nama: string;
+    deskripsi: string | null;
+    permissions: string[];
+    isActive: boolean;
+  };
+  actorUserId: string;
+  before: {
+    nama: string;
+    permissions: string[];
+    isActive: boolean;
+  };
+}): Promise<RolePanitiaRecord> {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.rolePanitia.update({
+      where: { id: params.id },
+      data: params.data,
+      select: roleSelect,
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "UPDATE_ROLE_PANITIA",
+        targetType: "ROLE_PANITIA",
+        targetId: updated.id,
+        details: {
+          kode: updated.kode,
+          nama: updated.nama,
+          before: params.before,
+          after: {
+            nama: updated.nama,
+            permissions: updated.permissions,
+            isActive: updated.isActive,
+          },
+        },
+      },
+    });
+
+    return updated;
+  });
+}
+
+export async function deleteRoleWithAudit(params: {
+  id: string;
+  kode: string;
+  nama: string;
+  actorUserId: string;
+}): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.rolePanitia.delete({
+      where: { id: params.id },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "DELETE_ROLE_PANITIA",
+        targetType: "ROLE_PANITIA",
+        targetId: params.id,
+        details: {
+          kode: params.kode,
+          nama: params.nama,
+        },
+      },
+    });
   });
 }
 
@@ -250,6 +324,32 @@ export async function findUnlinkedActiveGurus(): Promise<UnlinkedGuruOption[]> {
   });
 }
 
+export async function findGuruLinkCandidateById(id: string) {
+  return prisma.guru.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      namaLengkap: true,
+      email: true,
+      isActive: true,
+      userId: true,
+    },
+  });
+}
+
+export async function findGuruByEmailConflict(
+  email: string,
+  excludeGuruId?: string
+) {
+  return prisma.guru.findFirst({
+    where: {
+      email: email.toLowerCase().trim(),
+      ...(excludeGuruId ? { id: { not: excludeGuruId } } : {}),
+    },
+    select: { id: true, userId: true, isActive: true },
+  });
+}
+
 export async function findUserRecordById(
   id: string
 ): Promise<PanitiaUserRecord | null> {
@@ -266,13 +366,15 @@ export async function findUserRecordByEmail(email: string) {
   });
 }
 
-export async function createPanitiaUserRecord(params: {
+export async function createPanitiaUserWithAudit(params: {
   name: string;
   email: string;
   passwordHash: string;
   rolePanitiaId: string;
+  roleNama: string;
   isActive: boolean;
   guruId?: string | null;
+  actorUserId: string;
 }): Promise<PanitiaUserRecord> {
   return prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
@@ -290,59 +392,125 @@ export async function createPanitiaUserRecord(params: {
     if (params.guruId) {
       await tx.guru.update({
         where: { id: params.guruId },
-        data: { userId: created.id },
+        data: {
+          userId: created.id,
+          namaLengkap: params.name,
+          email: params.email,
+        },
       });
     }
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "CREATE_USER_PANITIA",
+        targetType: "USER",
+        targetId: created.id,
+        details: {
+          email: created.email,
+          rolePanitia: params.roleNama,
+          linkedGuruId: params.guruId ?? null,
+        },
+      },
+    });
 
     return created;
   });
 }
 
-export async function updatePanitiaUserRecord(
-  id: string,
+export async function updatePanitiaUserWithAudit(params: {
+  id: string;
   data: {
     name: string;
     email: string;
     rolePanitiaId?: string | null;
     passwordHash?: string;
     isActive: boolean;
-  }
-): Promise<PanitiaUserRecord> {
-  return prisma.user.update({
-    where: { id },
-    data: {
-      name: data.name,
-      email: data.email,
-      ...(data.rolePanitiaId !== undefined
-        ? { rolePanitiaId: data.rolePanitiaId }
-        : {}),
-      ...(data.passwordHash ? { passwordHash: data.passwordHash } : {}),
-      isActive: data.isActive,
-    },
-    select: userSelect,
+  };
+  linkedGuruId?: string | null;
+  actorUserId: string;
+  before: {
+    name: string;
+    email: string;
+    roleLabel: string;
+    isActive: boolean;
+  };
+}): Promise<PanitiaUserRecord> {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id: params.id },
+      data: {
+        name: params.data.name,
+        email: params.data.email,
+        ...(params.data.rolePanitiaId !== undefined
+          ? { rolePanitiaId: params.data.rolePanitiaId }
+          : {}),
+        ...(params.data.passwordHash
+          ? { passwordHash: params.data.passwordHash }
+          : {}),
+        isActive: params.data.isActive,
+      },
+      select: userSelect,
+    });
+
+    if (params.linkedGuruId) {
+      await tx.guru.update({
+        where: { id: params.linkedGuruId },
+        data: {
+          namaLengkap: params.data.name,
+          email: params.data.email,
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "UPDATE_USER_PANITIA",
+        targetType: "USER",
+        targetId: updated.id,
+        details: {
+          before: params.before,
+          after: {
+            name: updated.name,
+            email: updated.email,
+            roleLabel:
+              updated.role === "SUPERADMIN"
+                ? "Superadmin"
+                : updated.rolePanitia?.nama ?? "Panitia",
+            isActive: updated.isActive,
+            passwordChanged: Boolean(params.data.passwordHash),
+          },
+        },
+      },
+    });
+
+    return updated;
   });
 }
 
-export async function deletePanitiaUserRecord(id: string): Promise<void> {
-  await prisma.user.delete({
-    where: { id },
-  });
-}
-
-export async function insertPengaturanAuditLog(params: {
-  userId: string;
-  action: string;
-  targetType: "ROLE_PANITIA" | "USER";
-  targetId: string;
-  details: Prisma.InputJsonValue;
+export async function deletePanitiaUserWithAudit(params: {
+  id: string;
+  name: string;
+  email: string;
+  actorUserId: string;
 }): Promise<void> {
-  await prisma.auditLog.create({
-    data: {
-      userId: params.userId,
-      action: params.action,
-      targetType: params.targetType,
-      targetId: params.targetId,
-      details: params.details,
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.user.delete({
+      where: { id: params.id },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "DELETE_USER_PANITIA",
+        targetType: "USER",
+        targetId: params.id,
+        details: {
+          name: params.name,
+          email: params.email,
+        },
+      },
+    });
   });
 }

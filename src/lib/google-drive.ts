@@ -78,46 +78,94 @@ function sanitizeSegment(value: string, replaceSpacesWithUnderscore = false): st
   return cleaned.length > 0 ? cleaned : "TANPA_NAMA";
 }
 
+const subfolderInFlight = new Map<string, Promise<{ id: string; created: boolean }>>();
+
 /**
  * Mencari subfolder di dalam parentId; jika belum ada, membuat subfolder baru (bersifat private).
+ * Mengantrekan pembuatan folder dengan kunci parentId+nama agar paralelisme tidak membuat folder ganda.
  */
-async function findOrCreateSubfolder(
+async function findOrCreateSubfolderWithStatus(
   drive: drive_v3.Drive,
   parentId: string,
   folderName: string
-): Promise<string> {
-  const escapedName = escapeDriveQueryValue(folderName);
-  const escapedParent = escapeDriveQueryValue(parentId);
-
-  const listResponse = await drive.files.list({
-    q: `name = '${escapedName}' and '${escapedParent}' in parents and mimeType = '${DRIVE_FOLDER_MIME}' and trashed = false`,
-    fields: "files(id, name)",
-    pageSize: 1,
-    supportsAllDrives: true,
-    includeItemsFromAllDrives: true,
-  });
-
-  const existingFolderId = listResponse.data.files?.[0]?.id;
-  if (existingFolderId) {
-    return existingFolderId;
+): Promise<{ id: string; created: boolean }> {
+  const lockKey = `${parentId}::${folderName}`;
+  const inFlight = subfolderInFlight.get(lockKey);
+  if (inFlight) {
+    return inFlight;
   }
 
-  const createResponse = await drive.files.create({
-    requestBody: {
-      name: folderName,
-      mimeType: DRIVE_FOLDER_MIME,
-      parents: [parentId],
-    },
-    fields: "id",
-    supportsAllDrives: true,
-  });
+  const task = (async (): Promise<{ id: string; created: boolean }> => {
+    const escapedName = escapeDriveQueryValue(folderName);
+    const escapedParent = escapeDriveQueryValue(parentId);
 
-  const createdId = createResponse.data.id;
-  if (!createdId) {
-    throw new Error(`Gagal membuat folder '${folderName}' di Google Drive.`);
+    const listResponse = await drive.files.list({
+      q: `name = '${escapedName}' and '${escapedParent}' in parents and mimeType = '${DRIVE_FOLDER_MIME}' and trashed = false`,
+      fields: "files(id, name)",
+      pageSize: 1,
+      supportsAllDrives: true,
+      includeItemsFromAllDrives: true,
+    });
+
+    const existingFolderId = listResponse.data.files?.[0]?.id;
+    if (existingFolderId) {
+      return { id: existingFolderId, created: false };
+    }
+
+    const createResponse = await drive.files.create({
+      requestBody: {
+        name: folderName,
+        mimeType: DRIVE_FOLDER_MIME,
+        parents: [parentId],
+      },
+      fields: "id",
+      supportsAllDrives: true,
+    });
+
+    const createdId = createResponse.data.id;
+    if (!createdId) {
+      throw new Error(`Gagal membuat folder '${folderName}' di Google Drive.`);
+    }
+
+    return { id: createdId, created: true };
+  })();
+
+  subfolderInFlight.set(lockKey, task);
+  try {
+    return await task;
+  } finally {
+    subfolderInFlight.delete(lockKey);
   }
+}
 
-  return createdId;
+/**
+ * Mendapatkan atau membuat struktur folder pendaftar beserta status apakah folder baru dibuat.
+ */
+export async function getOrCreateApplicantFolderWithStatus(
+  tahunAjaran: string,
+  noPendaftaran: string,
+  namaSiswa: string
+): Promise<{ folderId: string; created: boolean }> {
+  const drive = getDriveClient();
+
+  const safeTahunAjaran = sanitizeSegment(tahunAjaran);
+  const safeNoPendaftaran = sanitizeSegment(noPendaftaran, true);
+  const safeNamaSiswa = sanitizeSegment(namaSiswa, true).toUpperCase();
+
+  const tahunFolder = await findOrCreateSubfolderWithStatus(
+    drive,
+    env.GOOGLE_DRIVE_ROOT_FOLDER_ID,
+    safeTahunAjaran
+  );
+
+  const applicantFolderName = `${safeNoPendaftaran}_${safeNamaSiswa}`;
+  const applicantFolder = await findOrCreateSubfolderWithStatus(
+    drive,
+    tahunFolder.id,
+    applicantFolderName
+  );
+
+  return { folderId: applicantFolder.id, created: applicantFolder.created };
 }
 
 /**
@@ -129,20 +177,12 @@ export async function getOrCreateApplicantFolder(
   noPendaftaran: string,
   namaSiswa: string
 ): Promise<string> {
-  const drive = getDriveClient();
-
-  const safeTahunAjaran = sanitizeSegment(tahunAjaran);
-  const safeNoPendaftaran = sanitizeSegment(noPendaftaran, true);
-  const safeNamaSiswa = sanitizeSegment(namaSiswa, true).toUpperCase();
-
-  const tahunFolderId = await findOrCreateSubfolder(
-    drive,
-    env.GOOGLE_DRIVE_ROOT_FOLDER_ID,
-    safeTahunAjaran
+  const result = await getOrCreateApplicantFolderWithStatus(
+    tahunAjaran,
+    noPendaftaran,
+    namaSiswa
   );
-
-  const applicantFolderName = `${safeNoPendaftaran}_${safeNamaSiswa}`;
-  return findOrCreateSubfolder(drive, tahunFolderId, applicantFolderName);
+  return result.folderId;
 }
 
 /**

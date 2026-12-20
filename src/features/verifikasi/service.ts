@@ -9,6 +9,7 @@ import type {
 } from "@/generated/prisma/client";
 import { deleteFileFromDrive } from "@/lib/google-drive";
 import {
+  advanceStageBatchTx,
   createVerifikasiAuditLog,
   deletePendaftarRecord,
   findAcceptedPendaftarForExport,
@@ -18,15 +19,22 @@ import {
   findGelombangOptions,
   findPendaftarByIdForAdmin,
   findPendaftarPaginated,
+  findPendaftarsByIdsForWorkflow,
+  findPenanggungJawabOptions,
+  lockWaveAndCountQuotaTx,
   runInTransaction,
+  submitPendaftarBatchTx,
   updateDokumenStatusRecord,
   updatePendaftarStatusRecord,
   type AdminPendaftarRecord,
   type GelombangOptionRecord,
+  type PenanggungJawabOptionRecord,
 } from "@/features/verifikasi/repository";
 import type {
   AuditLogQueryInput,
+  BulkAdvanceStageInput,
   PendaftarFilterQueryInput,
+  SubmitPendaftarToVerifikatorInput,
   UpdateDokumenStatusInput,
   UpdateStatusPendaftarInput,
 } from "@/features/verifikasi/schema";
@@ -44,6 +52,7 @@ export interface DashboardQuotaWaveItem {
 
 export interface DashboardStatsData {
   totalPendaftar: number;
+  draft: number;
   menungguVerifikasi: number;
   perluPerbaikan: number;
   terverifikasi: number;
@@ -96,6 +105,10 @@ export interface AdminPendaftarItem {
   emailOrtu: string | null;
   status: StatusPendaftaran;
   catatanVerifikasi: string | null;
+  penanggungJawabId: string | null;
+  penanggungJawabName: string | null;
+  penanggungJawabRoleLabel: string | null;
+  submittedAt: string | null;
   verifiedByName: string | null;
   verifiedAt: string | null;
   createdAt: string;
@@ -107,6 +120,17 @@ export interface PendaftarTableResult {
   items: AdminPendaftarItem[];
   totalCount: number;
   gelombangOptions: GelombangOptionRecord[];
+  penanggungJawabOptions: PenanggungJawabOptionRecord[];
+}
+
+export interface SubmitToVerifikatorResult {
+  submittedCount: number;
+  skippedCount: number;
+}
+
+export interface BulkAdvanceStageResult {
+  updatedCount: number;
+  targetStatus: "TERVERIFIKASI" | "DITERIMA";
 }
 
 export interface AuditLogListItem {
@@ -160,6 +184,14 @@ function toAdminPendaftarItem(record: AdminPendaftarRecord): AdminPendaftarItem 
     emailOrtu: record.emailOrtu,
     status: record.status,
     catatanVerifikasi: record.catatanVerifikasi,
+    penanggungJawabId: record.penanggungJawabId,
+    penanggungJawabName: record.penanggungJawab?.name ?? null,
+    penanggungJawabRoleLabel: record.penanggungJawab
+      ? record.penanggungJawab.role === "SUPERADMIN"
+        ? "Superadmin"
+        : record.penanggungJawab.rolePanitia?.nama ?? "Panitia"
+      : null,
+    submittedAt: record.submittedAt ? record.submittedAt.toISOString() : null,
     verifiedByName: record.verifiedBy?.name ?? null,
     verifiedAt: record.verifiedAt ? record.verifiedAt.toISOString() : null,
     createdAt: record.createdAt.toISOString(),
@@ -185,8 +217,10 @@ function toAdminPendaftarItem(record: AdminPendaftarRecord): AdminPendaftarItem 
 /**
  * Mengambil ringkasan statistik untuk Dashboard Admin.
  */
-export async function getDashboardStats(): Promise<DashboardStatsData> {
-  const summary = await findDashboardSummary();
+export async function getDashboardStats(
+  scopeUserId?: string
+): Promise<DashboardStatsData> {
+  const summary = await findDashboardSummary(scopeUserId);
 
   const waves: DashboardQuotaWaveItem[] = summary.waves.map((wave) => ({
     ...wave,
@@ -202,6 +236,7 @@ export async function getDashboardStats(): Promise<DashboardStatsData> {
 
   return {
     totalPendaftar: summary.totalPendaftar,
+    draft: summary.draft,
     menungguVerifikasi: summary.menungguVerifikasi,
     perluPerbaikan: summary.perluPerbaikan,
     terverifikasi: summary.terverifikasi,
@@ -222,20 +257,150 @@ export async function getDashboardStats(): Promise<DashboardStatsData> {
 }
 
 /**
- * Mengambil data tabel pendaftar server-side beserta daftar opsi gelombang.
+ * Mengambil data tabel pendaftar server-side beserta daftar opsi gelombang & penanggung jawab.
  */
 export async function getPendaftarTableData(
-  query: PendaftarFilterQueryInput
+  query: PendaftarFilterQueryInput,
+  scopeUserId?: string
 ): Promise<PendaftarTableResult> {
-  const [{ rows, totalCount }, gelombangOptions] = await Promise.all([
-    findPendaftarPaginated(query),
-    findGelombangOptions(),
-  ]);
+  const [{ rows, totalCount }, gelombangOptions, penanggungJawabOptions] =
+    await Promise.all([
+      findPendaftarPaginated(query, scopeUserId),
+      findGelombangOptions(),
+      scopeUserId ? Promise.resolve([]) : findPenanggungJawabOptions(),
+    ]);
 
   return {
     items: rows.map(toAdminPendaftarItem),
     totalCount,
     gelombangOptions,
+    penanggungJawabOptions,
+  };
+}
+
+/**
+ * Mengajukan siswa berstatus DRAFT / PERLU_PERBAIKAN oleh Guru Penanggung Jawab ke Tim Verifikator.
+ */
+export async function submitPendaftarToVerifikator(
+  input: SubmitPendaftarToVerifikatorInput,
+  actor: { id: string; canViewAll: boolean }
+): Promise<SubmitToVerifikatorResult> {
+  const targets = await findPendaftarsByIdsForWorkflow(input.pendaftarIds);
+  if (targets.length === 0) {
+    throw new Error("Data calon murid yang dipilih tidak ditemukan.");
+  }
+
+  if (!actor.canViewAll) {
+    const unauthorized = targets.find(
+      (item) => item.penanggungJawabId !== actor.id
+    );
+    if (unauthorized) {
+      throw new Error(
+        `Anda hanya dapat mengajukan siswa tanggung jawab Anda sendiri (${unauthorized.namaLengkap} bukan inputan Anda).`
+      );
+    }
+  }
+
+  const eligible = targets.filter(
+    (item) => item.status === "DRAFT" || item.status === "PERLU_PERBAIKAN"
+  );
+  if (eligible.length === 0) {
+    throw new Error(
+      "Hanya siswa berstatus Draft atau Perlu Perbaikan yang dapat diajukan ke Tim Verifikator."
+    );
+  }
+
+  const eligibleIds = eligible.map((item) => item.id);
+  const now = new Date();
+
+  await runInTransaction(async (tx) => {
+    await submitPendaftarBatchTx(tx, {
+      ids: eligibleIds,
+      actorUserId: actor.id,
+      submittedAt: now,
+    });
+
+    await createVerifikasiAuditLog(tx, {
+      userId: actor.id,
+      action: "SUBMIT_TO_VERIFIKATOR",
+      targetType: "PENDAFTAR",
+      targetId: eligibleIds.length === 1 ? eligibleIds[0] : "BATCH_SUBMIT",
+      pendaftarId: eligibleIds.length === 1 ? eligibleIds[0] : null,
+      details: {
+        submittedCount: eligibleIds.length,
+        skippedCount: targets.length - eligibleIds.length,
+        nomorPendaftaran: eligible.map((item) => item.nomorPendaftaran).slice(0, 50),
+      },
+    });
+  });
+
+  return {
+    submittedCount: eligibleIds.length,
+    skippedCount: targets.length - eligibleIds.length,
+  };
+}
+
+/**
+ * Melanjutkan siswa valid ke tahap berikutnya (TERVERIFIKASI atau DITERIMA) secara massal oleh Tim Verifikator.
+ */
+export async function bulkAdvancePendaftarStage(
+  input: BulkAdvanceStageInput,
+  actorUserId: string
+): Promise<BulkAdvanceStageResult> {
+  const targets = await findPendaftarsByIdsForWorkflow(input.pendaftarIds);
+  if (targets.length === 0) {
+    throw new Error("Data calon murid yang dipilih tidak ditemukan.");
+  }
+
+  const targetIds = targets.map((item) => item.id);
+  const rejectedCountByWave = new Map<string, { nama: string; count: number }>();
+  for (const item of targets) {
+    if (item.status === "DITOLAK") {
+      const curr = rejectedCountByWave.get(item.gelombangId) ?? {
+        nama: item.gelombang.nama,
+        count: 0,
+      };
+      curr.count += 1;
+      rejectedCountByWave.set(item.gelombangId, curr);
+    }
+  }
+
+  const now = new Date();
+
+  await runInTransaction(async (tx) => {
+    for (const [gelombangId, info] of rejectedCountByWave.entries()) {
+      const { kuota, terisi } = await lockWaveAndCountQuotaTx(tx, gelombangId);
+      if (terisi + info.count > kuota) {
+        throw new Error(
+          `Kuota ${info.nama} (${kuota} murid) tidak mencukupi untuk mengaktifkan kembali ${info.count} pendaftar.`
+        );
+      }
+    }
+
+    await advanceStageBatchTx(tx, {
+      ids: targetIds,
+      targetStatus: input.targetStatus,
+      verifiedById: actorUserId,
+      verifiedAt: now,
+    });
+
+    await createVerifikasiAuditLog(tx, {
+      userId: actorUserId,
+      action: "BULK_ADVANCE_STAGE",
+      targetType: "PENDAFTAR",
+      targetId: targetIds.length === 1 ? targetIds[0] : "BATCH_ADVANCE",
+      pendaftarId: targetIds.length === 1 ? targetIds[0] : null,
+      details: {
+        targetStatus: input.targetStatus,
+        updatedCount: targetIds.length,
+        nomorPendaftaran: targets.map((item) => item.nomorPendaftaran).slice(0, 50),
+      },
+    });
+  });
+
+  return {
+    updatedCount: targetIds.length,
+    targetStatus: input.targetStatus,
   };
 }
 
@@ -255,7 +420,22 @@ export async function updateStatusPendaftar(
     ? input.catatanVerifikasi.trim()
     : null;
 
+  const isReactivatingFromRejected =
+    existing.status === "DITOLAK" && input.status !== "DITOLAK";
+
   const updated = await runInTransaction(async (tx) => {
+    if (isReactivatingFromRejected) {
+      const { kuota, terisi } = await lockWaveAndCountQuotaTx(
+        tx,
+        existing.gelombang.id
+      );
+      if (terisi >= kuota) {
+        throw new Error(
+          `Kuota ${existing.gelombang.nama} (${kuota} murid) sudah penuh sehingga pendaftar ditolak tidak dapat diaktifkan kembali.`
+        );
+      }
+    }
+
     const record = await updatePendaftarStatusRecord(tx, {
       pendaftarId: existing.id,
       status: input.status,
@@ -330,8 +510,8 @@ export async function updateDokumenStatus(
     id: updated.id,
     jenis: updated.jenis,
     namaFile: updated.namaFile,
-    mimeType: "application/octet-stream",
-    ukuranByte: 0,
+    mimeType: updated.mimeType,
+    ukuranByte: updated.ukuranByte,
     status: updated.status,
     catatan: updated.catatan,
   };
@@ -339,6 +519,7 @@ export async function updateDokumenStatus(
 
 /**
  * Menghapus data pendaftar beserta cleanup folder/file Google Drive dan mencatat ke AuditLog.
+ * Menghapus record DB secara transaksional terlebih dahulu agar tidak terjadi inkonsistensi DB-Drive.
  */
 export async function deletePendaftar(
   pendaftarId: string,
@@ -349,42 +530,17 @@ export async function deletePendaftar(
     throw new Error("Data pendaftar tidak ditemukan.");
   }
 
-  const isSimulatedRecord = Boolean(
-    existing.driveFolderId?.startsWith("SIMULASI_")
-  );
-  let driveCleanupStatus: "SUCCESS" | "SKIPPED_SIMULATION" | "PARTIAL_ERROR" =
-    "SUCCESS";
+  const realDriveFileIds = existing.dokumen
+    .map((doc) => doc.driveFileId)
+    .filter((id) => Boolean(id) && !id.startsWith("SIMULASI_"));
 
-  if (isSimulatedRecord) {
-    driveCleanupStatus = "SKIPPED_SIMULATION";
-  } else {
-    const fileDeletions = await Promise.allSettled(
-      existing.dokumen.map((doc) => deleteFileFromDrive(doc.driveFileId))
-    );
+  const realDriveFolderId =
+    existing.driveFolderId && !existing.driveFolderId.startsWith("SIMULASI_")
+      ? existing.driveFolderId
+      : null;
 
-    let folderDeleted = true;
-    if (existing.driveFolderId) {
-      try {
-        await deleteFileFromDrive(existing.driveFolderId);
-      } catch (err: unknown) {
-        folderDeleted = false;
-        console.error(
-          "[deletePendaftar] Gagal menghapus folder Google Drive:",
-          err
-        );
-      }
-    }
-
-    const hasFileError = fileDeletions.some(
-      (result) => result.status === "rejected"
-    );
-    if (hasFileError || !folderDeleted) {
-      driveCleanupStatus = "PARTIAL_ERROR";
-      throw new Error(
-        "Gagal membersihkan file di Google Drive. Penghapusan dibatalkan agar tidak ada berkas yatim."
-      );
-    }
-  }
+  const isOnlySimulation =
+    realDriveFileIds.length === 0 && !realDriveFolderId;
 
   await runInTransaction(async (tx) => {
     await createVerifikasiAuditLog(tx, {
@@ -400,12 +556,36 @@ export async function deletePendaftar(
         previousStatus: existing.status,
         driveFolderId: existing.driveFolderId,
         deletedDocumentsCount: existing.dokumen.length,
-        driveCleanupStatus,
+        driveCleanupMode: isOnlySimulation
+          ? "SKIPPED_SIMULATION"
+          : "CLEANUP_GOOGLE_DRIVE",
       },
     });
 
     await deletePendaftarRecord(tx, existing.id);
   });
+
+  if (!isOnlySimulation) {
+    const fileDeletions = await Promise.allSettled(
+      realDriveFileIds.map((fileId) => deleteFileFromDrive(fileId))
+    );
+    for (const res of fileDeletions) {
+      if (res.status === "rejected") {
+        console.error("[deletePendaftar] Gagal menghapus file Drive:", res.reason);
+      }
+    }
+
+    if (realDriveFolderId) {
+      try {
+        await deleteFileFromDrive(realDriveFolderId);
+      } catch (err: unknown) {
+        console.error(
+          "[deletePendaftar] Gagal menghapus folder Google Drive:",
+          err
+        );
+      }
+    }
+  }
 }
 
 function formatDateIdShort(date: Date): string {
@@ -419,12 +599,14 @@ function formatDateIdShort(date: Date): string {
 
 /**
  * Menghasilkan file Excel (.xlsx) berisi siswa berstatus `DITERIMA`
- * yang rapi untuk kebutuhan import EMIS Kemenag / RDM.
+ * yang rapi untuk kebutuhan import EMIS Kemenag / RDM, sekaligus mencatat AuditLog.
  */
 export async function generateAcceptedPendaftarExcelBuffer(
-  gelombangId?: string
+  gelombangId?: string,
+  actorUserId?: string
 ): Promise<{ buffer: Buffer; filename: string; totalRows: number }> {
-  const rows = await findAcceptedPendaftarForExport(gelombangId);
+  const normalizedGelombangId = gelombangId?.trim() || undefined;
+  const rows = await findAcceptedPendaftarForExport(normalizedGelombangId);
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "SPMB MI Bustanul Huda Dawuhan";
@@ -435,13 +617,13 @@ export async function generateAcceptedPendaftarExcelBuffer(
   });
 
   // Judul Laporan
-  sheet.mergeCells("A1:BC1");
+  sheet.mergeCells("A1:BF1");
   const titleCell = sheet.getCell("A1");
   titleCell.value =
     "DATA CALON MURID BARU DITERIMA (FORMAT EMIS 4.0 & KARTU KELUARGA) - MI BUSTANUL HUDA DAWUHAN";
   titleCell.font = { bold: true, size: 13, color: { argb: "FF0F172A" } };
 
-  sheet.mergeCells("A2:BC2");
+  sheet.mergeCells("A2:BF2");
   const subtitleCell = sheet.getCell("A2");
   subtitleCell.value = `Format Siap Olah EMIS 4.0 Kemenag / RDM • Total Siswa Diterima: ${rows.length} • Diekspor: ${new Intl.DateTimeFormat(
     "id-ID",
@@ -505,6 +687,9 @@ export async function generateAcceptedPendaftarExcelBuffer(
     "Nama Wali",
     "NIK Wali",
     "Hubungan Wali",
+    "Pendidikan Wali",
+    "Pekerjaan Wali",
+    "Penghasilan Wali",
     "No. HP / WhatsApp",
     "Email Orang Tua",
     "Tanggal Daftar",
@@ -530,7 +715,7 @@ export async function generateAcceptedPendaftarExcelBuffer(
   });
 
   const textFormatColumns = new Set([
-    2, 6, 7, 8, 9, 23, 24, 26, 27, 32, 36, 44, 51, 53,
+    2, 6, 7, 8, 9, 23, 24, 26, 27, 32, 36, 44, 51, 56,
   ]);
 
   rows.forEach((item, index) => {
@@ -587,6 +772,9 @@ export async function generateAcceptedPendaftarExcelBuffer(
       item.namaWali ?? "-",
       item.nikWali ?? "-",
       item.hubunganWali ?? "-",
+      item.pendidikanWali ?? "-",
+      item.pekerjaanWali ?? "-",
+      item.penghasilanWali ?? "-",
       item.noHpWa,
       item.emailOrtu ?? "-",
       formatDateIdShort(item.createdAt),
@@ -618,10 +806,28 @@ export async function generateAcceptedPendaftarExcelBuffer(
   const rawBuffer = await workbook.xlsx.writeBuffer();
   const buffer = Buffer.from(rawBuffer);
   const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `SPMB_Diterima_MI_Bustanul_Huda_${dateStamp}.xlsx`;
+
+  if (actorUserId) {
+    await runInTransaction(async (tx) => {
+      await createVerifikasiAuditLog(tx, {
+        userId: actorUserId,
+        action: "EXPORT_EXCEL_DITERIMA",
+        targetType: "EXPORT_EXCEL",
+        targetId: normalizedGelombangId ?? "ALL",
+        pendaftarId: null,
+        details: {
+          filename,
+          gelombangFilter: normalizedGelombangId ?? "ALL",
+          totalRows: rows.length,
+        },
+      });
+    });
+  }
 
   return {
     buffer,
-    filename: `SPMB_Diterima_MI_Bustanul_Huda_${dateStamp}.xlsx`,
+    filename,
     totalRows: rows.length,
   };
 }

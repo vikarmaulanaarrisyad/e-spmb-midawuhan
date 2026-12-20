@@ -248,7 +248,11 @@ export function GelombangManagementView({
 
     setFeedbackSuccess(`Gelombang "${deletingItem.nama}" berhasil dihapus.`);
     setDeletingItem(null);
-    await fetchTableData();
+    if (tableData.items.length === 1 && pagination.pageIndex > 0) {
+      setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
+    } else {
+      await fetchTableData();
+    }
   };
 
   const columns = React.useMemo<DataTableColumns<GelombangListItem>>(
@@ -402,7 +406,7 @@ export function GelombangManagementView({
   );
 
   const { summary } = tableData;
-  const sisaKuotaTotal = Math.max(0, summary.totalKuota - summary.totalPendaftar);
+  const sisaKuotaAktif = Math.max(0, summary.activeKuota - summary.activePendaftar);
 
   return (
     <div className="space-y-6">
@@ -489,9 +493,9 @@ export function GelombangManagementView({
               <CheckCircle2 className="size-5 text-primary" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total Sisa Kuota</p>
+              <p className="text-xs text-muted-foreground">Sisa Kuota Aktif</p>
               <p className="text-xl font-bold text-foreground">
-                {sisaKuotaTotal}
+                {sisaKuotaAktif}
               </p>
             </div>
           </CardContent>

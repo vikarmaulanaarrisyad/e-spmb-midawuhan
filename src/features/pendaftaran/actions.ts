@@ -31,21 +31,30 @@ function getFormFile(formData: FormData, key: string): File | null {
   return null;
 }
 
+const SAFE_PUBLIC_ERROR_PREFIXES = [
+  "Saat ini belum ada",
+  "Pendaftaran ",
+  "Masa pendaftaran",
+  "Mohon maaf,",
+  "NIK ",
+  "Gelombang pendaftaran",
+  "Kartu Keluarga",
+  "Akta Kelahiran",
+  "Pas Foto",
+  "Ijazah",
+  "Data pendaftaran tidak ditemukan",
+];
+
 function extractSafePublicError(
   error: unknown,
   fallbackMessage: string
 ): string {
   if (error instanceof Error && error.message.trim().length > 0) {
-    if (
-      error.message.includes("prisma") ||
-      error.message.includes("Prisma") ||
-      error.message.includes("Unique constraint") ||
-      error.message.includes("SELECT ") ||
-      error.message.includes("INSERT ")
-    ) {
-      return fallbackMessage;
+    const msg = error.message.trim();
+    if (SAFE_PUBLIC_ERROR_PREFIXES.some((prefix) => msg.startsWith(prefix))) {
+      return msg;
     }
-    return error.message;
+    return fallbackMessage;
   }
   return fallbackMessage;
 }

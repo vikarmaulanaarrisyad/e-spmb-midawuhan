@@ -107,26 +107,55 @@ function optionalDigitsRegex(regex: RegExp, message: string) {
     .refine((value) => value === "" || regex.test(value), message);
 }
 
+function isStrictCalendarDate(value: string, mustNotBeFuture = false): boolean {
+  if (!DATE_YYYY_MM_DD_REGEX.test(value)) {
+    return false;
+  }
+  const [yearStr, monthStr, dayStr] = value.split("-");
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() + 1 !== month ||
+    parsed.getUTCDate() !== day
+  ) {
+    return false;
+  }
+
+  if (mustNotBeFuture) {
+    const now = new Date();
+    const todayUtc = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate()
+    );
+    if (parsed.getTime() > todayUtc) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function optionalDateSchema(message: string) {
   return z
     .string()
     .trim()
-    .refine((value) => {
-      if (value === "") {
-        return true;
-      }
-      if (!DATE_YYYY_MM_DD_REGEX.test(value)) {
-        return false;
-      }
-      const parsed = new Date(`${value}T00:00:00.000Z`);
-      return !Number.isNaN(parsed.getTime());
-    }, message);
+    .refine(
+      (value) => value === "" || isStrictCalendarDate(value, true),
+      message
+    );
 }
 
-export const adminPendaftarEmisSchema = z.object({
+const adminPendaftarEmisBaseSchema = z.object({
   // Jalur Gelombang & Status
   gelombangId: z.string().min(1, "Gelombang pendaftaran wajib dipilih."),
   status: z.enum([
+    "DRAFT",
     "MENUNGGU_VERIFIKASI",
     "PERLU_PERBAIKAN",
     "TERVERIFIKASI",
@@ -167,7 +196,10 @@ export const adminPendaftarEmisSchema = z.object({
     .max(80, "Tempat lahir maksimal 80 karakter."),
   tanggalLahir: z
     .string()
-    .regex(DATE_YYYY_MM_DD_REGEX, "Tanggal lahir wajib diisi (YYYY-MM-DD)."),
+    .refine(
+      (value) => isStrictCalendarDate(value, true),
+      "Tanggal lahir wajib valid (YYYY-MM-DD) dan tidak melebihi hari ini."
+    ),
   jenisKelamin: z.enum(["LAKI_LAKI", "PEREMPUAN"], {
     message: "Pilih jenis kelamin calon murid.",
   }),
@@ -276,6 +308,22 @@ export const adminPendaftarEmisSchema = z.object({
     ),
 });
 
+export const adminPendaftarEmisSchema = adminPendaftarEmisBaseSchema.superRefine(
+  (data, ctx) => {
+    if (
+      (data.status === "PERLU_PERBAIKAN" || data.status === "DITOLAK") &&
+      data.catatanVerifikasi.trim().length < 3
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["catatanVerifikasi"],
+        message:
+          "Catatan verifikasi wajib diisi (minimal 3 karakter) untuk status Perlu Perbaikan atau Ditolak.",
+      });
+    }
+  }
+);
+
 function createOptionalAdminDocumentSchema(label: string) {
   return z
     .custom<File | null | undefined>(
@@ -314,3 +362,12 @@ export const adminOptionalFilesSchema = z.object({
 
 export type AdminPendaftarEmisInput = z.infer<typeof adminPendaftarEmisSchema>;
 export type AdminOptionalFilesInput = z.infer<typeof adminOptionalFilesSchema>;
+
+export const importPendaftarOptionsSchema = z.object({
+  gelombangId: z.string().min(1, "Gelombang pendaftaran wajib dipilih."),
+  submitMode: z.enum(["DRAFT", "MENUNGGU_VERIFIKASI"]).default("DRAFT"),
+});
+
+export type ImportPendaftarOptionsInput = z.infer<
+  typeof importPendaftarOptionsSchema
+>;

@@ -238,8 +238,11 @@ export async function updateGelombang(
         before: {
           nama: existing.nama,
           tahunAjaran: existing.tahunAjaran,
+          tanggalMulai: existing.tanggalMulai.toISOString().slice(0, 10),
+          tanggalSelesai: existing.tanggalSelesai.toISOString().slice(0, 10),
           kuota: existing.kuota,
           isActive: existing.isActive,
+          deskripsi: existing.deskripsi,
         },
         after: {
           nama: record.nama,
@@ -248,6 +251,7 @@ export async function updateGelombang(
           tanggalSelesai: input.tanggalSelesai,
           kuota: record.kuota,
           isActive: record.isActive,
+          deskripsi: deskripsi,
         },
         deactivatedOtherCount: deactivatedCount,
       },

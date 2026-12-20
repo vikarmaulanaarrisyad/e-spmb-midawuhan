@@ -1,6 +1,7 @@
 export const PERMISSION_KEYS = [
   "DASHBOARD_VIEW",
   "PENDAFTAR_READ",
+  "PENDAFTAR_READ_ALL",
   "PENDAFTAR_WRITE",
   "VERIFIKASI_MANAGE",
   "GELOMBANG_MANAGE",
@@ -30,14 +31,22 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
   {
     key: "PENDAFTAR_READ",
     label: "Lihat Data Pendaftar",
-    description: "Melihat tabel daftar calon murid dan detail biodata.",
+    description:
+      "Melihat daftar calon murid (milik tanggung jawab sendiri jika Lihat Semua tidak dicentang).",
+    category: "Pendaftaran & Verifikasi",
+  },
+  {
+    key: "PENDAFTAR_READ_ALL",
+    label: "Lihat Semua Pendaftar (Lintas Guru)",
+    description:
+      "Melihat seluruh pendaftar dari semua guru penginput (otomatis aktif untuk Tim Verifikator & Superadmin).",
     category: "Pendaftaran & Verifikasi",
   },
   {
     key: "PENDAFTAR_WRITE",
-    label: "Input & Edit Murid (EMIS)",
+    label: "Input, Import & Edit Murid (EMIS)",
     description:
-      "Menambah pendaftar baru atau mengubah biodata format EMIS 4.0 & KK.",
+      "Menambah/mengimpor pendaftar, memperbaiki data dikembalikan, dan mengajukan ke Tim Verifikator.",
     category: "Pendaftaran & Verifikasi",
   },
   {
@@ -92,11 +101,25 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
 export const DEFAULT_PANITIA_PERMISSIONS: readonly PermissionKey[] = [
   "DASHBOARD_VIEW",
   "PENDAFTAR_READ",
+  "PENDAFTAR_READ_ALL",
   "PENDAFTAR_WRITE",
   "VERIFIKASI_MANAGE",
   "GELOMBANG_MANAGE",
   "EXPORT_EXCEL",
 ] as const;
+
+export function canViewAllPendaftar(
+  role: string | undefined | null,
+  permissions: readonly string[] | undefined | null
+): boolean {
+  if (role === "SUPERADMIN") {
+    return true;
+  }
+  return hasAnyPermission(role, permissions, [
+    "PENDAFTAR_READ_ALL",
+    "VERIFIKASI_MANAGE",
+  ]);
+}
 
 const PERMISSION_SET = new Set<string>(PERMISSION_KEYS);
 

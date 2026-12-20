@@ -5,11 +5,7 @@ import {
   type NextMiddleware,
   type NextRequest,
 } from "next/server";
-import {
-  authConfig,
-  canAccessAdminPath,
-  isAdminRole,
-} from "@/lib/auth.config";
+import { authConfig, isAdminRole } from "@/lib/auth.config";
 import { env } from "@/lib/env";
 
 const handleAuthProxy: (
@@ -29,17 +25,14 @@ const handleAuthProxy: (
       return NextResponse.redirect(loginUrl);
     }
 
-    if (!canAccessAdminPath(sessionUser, pathname)) {
-      return NextResponse.redirect(new URL("/admin", request.url));
-    }
-
+    // Otorisasi menu/role berbasis DB terbaru ditegakkan oleh AdminProtectedShell,
+    // Server Components, dan Server Actions melalui getAuthorizedAdminUser()
+    // agar perubahan role/status aktif langsung berlaku tanpa menunggu JWT kedaluwarsa.
     return NextResponse.next();
   }
 
-  if (pathname === "/login" && isAuthenticatedAdmin) {
-    return NextResponse.redirect(new URL("/admin", request.url));
-  }
-
+  // Jangan memaksa redirect /login -> /admin hanya dari JWT agar akun yang baru
+  // dinonaktifkan/dihapus tetap bisa membuka halaman login tanpa redirect loop.
   return NextResponse.next();
 };
 
@@ -57,8 +50,7 @@ function getAuthProxy(): NextMiddleware {
 }
 
 /**
- * Next.js 16 Proxy (pengganti middleware.ts yang telah deprecated di Next.js 16)
- * untuk memproteksi seluruh route panel admin berdasarkan peran & hak akses.
+ * Next.js 16 Proxy untuk memproteksi route panel admin agar sesi belum login diarahkan ke /login.
  */
 export function proxy(request: NextRequest, event: NextFetchEvent) {
   return getAuthProxy()(request, event);

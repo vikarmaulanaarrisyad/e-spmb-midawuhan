@@ -4,7 +4,8 @@ import type { Role } from "@/generated/prisma/client";
 import {
   assignUserRoleForGuru,
   createGuruRecord,
-  deleteGuruRecord,
+  createGuruWithAudit,
+  deleteGuruWithAudit,
   findActiveRoleOptions,
   findGuruByEmail,
   findGuruById,
@@ -12,9 +13,11 @@ import {
   findGuruByNip,
   findRoleOptionById,
   findUserByEmailForLink,
+  findUserConflictByEmail,
   insertGuruAuditLog,
   queryGuruTable,
   updateGuruRecord,
+  updateGuruWithAudit,
   type GuruRowRecord,
   type RoleOptionRecord,
 } from "@/features/guru/repository";
@@ -74,6 +77,7 @@ export interface ImportGuruSummary {
   createdAccounts: number;
   updatedAccounts: number;
   skippedRows: number;
+  warningRows: number;
   errors: ImportGuruRowError[];
 }
 
@@ -105,7 +109,11 @@ function serializeGuruItem(record: GuruRowRecord): GuruListItem {
           roleLabel:
             record.user.role === "SUPERADMIN"
               ? "Superadmin"
-              : record.user.rolePanitia?.nama ?? "Panitia",
+              : record.user.rolePanitia
+                ? record.user.rolePanitia.isActive
+                  ? record.user.rolePanitia.nama
+                  : `${record.user.rolePanitia.nama} (Nonaktif)`
+                : "Panitia (Belum Ada Role)",
         }
       : null,
   };
@@ -132,9 +140,10 @@ export async function createGuru(
   input: GuruFormValues,
   actorUserId: string
 ): Promise<GuruListItem> {
-  const existingEmail = await findGuruByEmail(input.email);
+  const normalizedEmail = input.email.toLowerCase().trim();
+  const existingEmail = await findGuruByEmail(normalizedEmail);
   if (existingEmail) {
-    throw new Error(`Email "${input.email}" sudah terdaftar di Master Guru.`);
+    throw new Error(`Email "${normalizedEmail}" sudah terdaftar di Master Guru.`);
   }
 
   const normalizedNip = normalizeOptionalString(input.nip);
@@ -145,25 +154,17 @@ export async function createGuru(
     }
   }
 
-  const created = await createGuruRecord({
-    nip: normalizedNip,
-    namaLengkap: input.namaLengkap.trim(),
-    email: input.email.toLowerCase().trim(),
-    noHpWa: normalizeOptionalString(input.noHpWa),
-    jabatanSekolah: normalizeOptionalString(input.jabatanSekolah),
-    statusKepegawaian: normalizeOptionalString(input.statusKepegawaian),
-    isActive: input.isActive,
-  });
-
-  await insertGuruAuditLog({
-    userId: actorUserId,
-    action: "CREATE_GURU",
-    targetId: created.id,
-    details: {
-      namaLengkap: created.namaLengkap,
-      email: created.email,
-      nip: created.nip,
+  const created = await createGuruWithAudit({
+    data: {
+      nip: normalizedNip,
+      namaLengkap: input.namaLengkap.trim(),
+      email: normalizedEmail,
+      noHpWa: normalizeOptionalString(input.noHpWa),
+      jabatanSekolah: normalizeOptionalString(input.jabatanSekolah),
+      statusKepegawaian: normalizeOptionalString(input.statusKepegawaian),
+      isActive: input.isActive,
     },
+    actorUserId,
   });
 
   return serializeGuruItem(created);
@@ -184,6 +185,18 @@ export async function updateGuru(
     if (conflictEmail && conflictEmail.id !== existing.id) {
       throw new Error(`Email "${normalizedEmail}" sudah digunakan guru lain.`);
     }
+
+    if (existing.user) {
+      const userConflict = await findUserConflictByEmail(
+        normalizedEmail,
+        existing.user.id
+      );
+      if (userConflict) {
+        throw new Error(
+          `Email "${normalizedEmail}" sudah digunakan oleh akun login lain.`
+        );
+      }
+    }
   }
 
   const normalizedNip = normalizeOptionalString(input.nip);
@@ -194,25 +207,29 @@ export async function updateGuru(
     }
   }
 
-  const updated = await updateGuruRecord(existing.id, {
-    nip: normalizedNip,
-    namaLengkap: input.namaLengkap.trim(),
-    email: normalizedEmail,
-    noHpWa: normalizeOptionalString(input.noHpWa),
-    jabatanSekolah: normalizeOptionalString(input.jabatanSekolah),
-    statusKepegawaian: normalizeOptionalString(input.statusKepegawaian),
-    isActive: input.isActive,
-  });
-
-  await insertGuruAuditLog({
-    userId: actorUserId,
-    action: "UPDATE_GURU",
-    targetId: updated.id,
-    details: {
-      namaLengkap: updated.namaLengkap,
-      email: updated.email,
-      isActive: updated.isActive,
+  const updated = await updateGuruWithAudit({
+    id: existing.id,
+    data: {
+      nip: normalizedNip,
+      namaLengkap: input.namaLengkap.trim(),
+      email: normalizedEmail,
+      noHpWa: normalizeOptionalString(input.noHpWa),
+      jabatanSekolah: normalizeOptionalString(input.jabatanSekolah),
+      statusKepegawaian: normalizeOptionalString(input.statusKepegawaian),
+      isActive: input.isActive,
     },
+    syncLinkedUser: existing.user
+      ? {
+          userId: existing.user.id,
+          isSuperadmin: existing.user.role === "SUPERADMIN",
+        }
+      : undefined,
+    before: {
+      namaLengkap: existing.namaLengkap,
+      email: existing.email,
+      isActive: existing.isActive,
+    },
+    actorUserId,
   });
 
   return serializeGuruItem(updated);
@@ -227,16 +244,15 @@ export async function deleteGuru(
     throw new Error("Data guru tidak ditemukan.");
   }
 
-  await deleteGuruRecord(existing.id);
-
-  await insertGuruAuditLog({
-    userId: actorUserId,
-    action: "DELETE_GURU",
-    targetId: existing.id,
-    details: {
-      namaLengkap: existing.namaLengkap,
-      email: existing.email,
-    },
+  await deleteGuruWithAudit({
+    id: existing.id,
+    namaLengkap: existing.namaLengkap,
+    email: existing.email,
+    linkedNonSuperadminUserId:
+      existing.user && existing.user.role !== "SUPERADMIN"
+        ? existing.user.id
+        : null,
+    actorUserId,
   });
 }
 
@@ -254,13 +270,31 @@ export async function assignGuruRoleAccounts(
     throw new Error("Guru yang dipilih tidak ditemukan.");
   }
 
+  const inactiveGuru = gurus.find((g) => !g.isActive);
+  if (inactiveGuru) {
+    throw new Error(
+      `Guru "${inactiveGuru.namaLengkap}" berstatus nonaktif. Aktifkan guru terlebih dahulu sebelum dijadikan panitia.`
+    );
+  }
+
+  const eligibleGurus = gurus.filter(
+    (g) => g.user?.role !== "SUPERADMIN"
+  );
+  if (eligibleGurus.length === 0) {
+    throw new Error("Akun SUPERADMIN tidak dapat diubah menjadi role panitia biasa.");
+  }
+
   let needsPasswordForNewAccount = false;
-  for (const guru of gurus) {
+  for (const guru of eligibleGurus) {
     if (!guru.user) {
       const existingEmailUser = await findUserByEmailForLink(guru.email);
+      if (existingEmailUser?.guru && existingEmailUser.guru.id !== guru.id) {
+        throw new Error(
+          `Email "${guru.email}" sudah terhubung ke data guru lain.`
+        );
+      }
       if (!existingEmailUser) {
         needsPasswordForNewAccount = true;
-        break;
       }
     }
   }
@@ -281,12 +315,9 @@ export async function assignGuruRoleAccounts(
 
   let createdAccounts = 0;
   let updatedAccounts = 0;
+  const affectedEmails: string[] = [];
 
-  for (const guru of gurus) {
-    if (guru.user?.role === "SUPERADMIN") {
-      continue;
-    }
-
+  for (const guru of eligibleGurus) {
     const existingUserByEmail =
       guru.user ?? (await findUserByEmailForLink(guru.email));
 
@@ -301,8 +332,10 @@ export async function assignGuruRoleAccounts(
       email: guru.email,
       passwordHash,
       rolePanitiaId: targetRole.id,
+      reactivateExisting: true,
     });
 
+    affectedEmails.push(guru.email);
     if (result === "CREATED") {
       createdAccounts += 1;
     } else {
@@ -313,12 +346,13 @@ export async function assignGuruRoleAccounts(
   await insertGuruAuditLog({
     userId: actorUserId,
     action: "ASSIGN_GURU_ROLE",
-    targetId: targetRole.id,
+    targetId: eligibleGurus.length === 1 ? eligibleGurus[0].id : targetRole.id,
     details: {
       roleNama: targetRole.nama,
-      guruCount: gurus.length,
+      guruCount: affectedEmails.length,
       createdAccounts,
       updatedAccounts,
+      affectedEmails: affectedEmails.slice(0, 50),
     },
   });
 
@@ -334,17 +368,43 @@ function getCellText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) {
     return "";
   }
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
     return String(value).trim();
   }
   if (typeof value === "object") {
-    if ("text" in value && typeof value.text === "string") {
-      return value.text.trim();
+    if ("error" in value) {
+      return "";
     }
     if ("richText" in value && Array.isArray(value.richText)) {
       return value.richText.map((part) => part.text).join("").trim();
     }
+    if ("text" in value) {
+      if (typeof value.text === "string") {
+        return value.text.trim();
+      }
+      if (
+        value.text &&
+        typeof value.text === "object" &&
+        "richText" in value.text &&
+        Array.isArray((value.text as { richText?: Array<{ text: string }> }).richText)
+      ) {
+        return (value.text as { richText: Array<{ text: string }> }).richText
+          .map((part) => part.text)
+          .join("")
+          .trim();
+      }
+    }
     if ("result" in value && value.result !== undefined && value.result !== null) {
+      if (typeof value.result === "object" && "error" in value.result) {
+        return "";
+      }
       return String(value.result).trim();
     }
   }
@@ -387,33 +447,13 @@ export async function generateGuruTemplateWorkbookBuffer(): Promise<{
   headerRow.alignment = { vertical: "middle", horizontal: "left" };
   headerRow.height = 28;
 
-  // Contoh baris pengisian (boleh dihapus atau diganti sebelum import)
-  sheet.addRow({
-    namaLengkap: "Ahmad Mudzakir, S.Pd.I",
-    email: "mudzakir@mibustanulhuda.sch.id",
-    nip: "198504122010011012",
-    noHpWa: "081234567890",
-    jabatanSekolah: "Guru Kelas",
-    statusKepegawaian: "GTY",
-    rolePanitia: roles[0]?.nama ?? "Panitia 1",
-  });
-  sheet.addRow({
-    namaLengkap: "Siti Khadijah, S.Pd",
-    email: "khadijah@mibustanulhuda.sch.id",
-    nip: "",
-    noHpWa: "085712349999",
-    jabatanSekolah: "Staf Tata Usaha",
-    statusKepegawaian: "GTT",
-    rolePanitia: "",
-  });
-
-  // Format kolom NIP & HP sebagai teks agar angka nol di depan tidak hilang
+  // Format kolom NIP & HP sebagai teks agar angka nol di depan tidak hilang dan NIP 18 digit tidak terpotong
   sheet.getColumn(3).numFmt = "@";
   sheet.getColumn(4).numFmt = "@";
 
   const guideSheet = workbook.addWorksheet("Panduan & Daftar Role");
   guideSheet.columns = [
-    { header: "Aturan Pengisian", key: "aturan", width: 55 },
+    { header: "Aturan Pengisian", key: "aturan", width: 58 },
     { header: "Daftar Role Panitia Aktif", key: "roleNama", width: 28 },
     { header: "Kode Role", key: "roleKode", width: 20 },
   ];
@@ -428,11 +468,12 @@ export async function generateGuruTemplateWorkbookBuffer(): Promise<{
   guideHeader.height = 24;
 
   const instructions = [
-    "1. Kolom bertanda (*) wajib diisi (Nama Lengkap dan Email).",
-    "2. Email harus unik untuk setiap guru dan digunakan untuk login panitia.",
-    "3. Hapus atau ganti 2 baris contoh pada sheet 'Data Guru' sebelum upload.",
-    "4. Kolom 'Role Panitia (Opsional)' diisi nama role dari daftar di samping jika guru sekaligus dibuatkan akun panitia.",
-    "5. Anda dapat menambahkan role baru (misal Panitia 4, Koordinator, dll.) melalui menu Role & Akun Panitia terlebih dahulu.",
+    "1. Isi data guru mulai dari baris ke-2 pada sheet 'Data Guru'.",
+    "2. Kolom bertanda (*) wajib diisi (Nama Lengkap dan Email unik).",
+    "3. Format NIP & No. HP disarankan teks (awali tanda petik ' jika perlu agar nol/digit panjang tidak berubah).",
+    "4. Kolom 'Role Panitia (Opsional)' diisi sesuai daftar role aktif di sebelah kanan.",
+    "5. Contoh baris 1: Ahmad Mudzakir, S.Pd.I | mudzakir@mibustanulhuda.sch.id | 198504122010011012 | 081234567890 | Guru Kelas | GTY | Panitia 1",
+    "6. Contoh baris 2: Siti Khadijah, S.Pd | khadijah@mibustanulhuda.sch.id | (kosong) | 085712349999 | Staf TU | GTT | (kosong)",
   ];
 
   const maxRows = Math.max(instructions.length, roles.length);
@@ -460,10 +501,11 @@ export async function importGuruFromExcelBuffer(
   actorUserId: string
 ): Promise<ImportGuruSummary> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer as unknown as Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0]);
+  await workbook.xlsx.load(
+    buffer as unknown as Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0]
+  );
 
-  const sheet =
-    workbook.getWorksheet("Data Guru") ?? workbook.worksheets[0];
+  const sheet = workbook.getWorksheet("Data Guru") ?? workbook.worksheets[0];
 
   if (!sheet) {
     throw new Error("File Excel tidak memiliki sheet yang dapat dibaca.");
@@ -490,9 +532,11 @@ export async function importGuruFromExcelBuffer(
     createdAccounts: 0,
     updatedAccounts: 0,
     skippedRows: 0,
+    warningRows: 0,
     errors: [],
   };
 
+  const importedEmails: string[] = [];
   const rowCount = sheet.rowCount;
   for (let rowIndex = 2; rowIndex <= rowCount; rowIndex++) {
     const row = sheet.getRow(rowIndex);
@@ -504,7 +548,6 @@ export async function importGuruFromExcelBuffer(
     const statusKepegawaian = getCellText(row.getCell(6).value);
     const rolePanitiaInput = getCellText(row.getCell(7).value);
 
-    // Lewati baris yang benar-benar kosong
     if (
       !namaLengkap &&
       !emailRaw &&
@@ -562,20 +605,30 @@ export async function importGuruFromExcelBuffer(
 
       let savedGuru: GuruRowRecord;
       if (existingByEmail) {
-        savedGuru = await updateGuruRecord(existingByEmail.id, {
-          nip: normalizedNip ?? existingByEmail.nip,
-          namaLengkap: validData.namaLengkap,
-          email: validData.email,
-          noHpWa:
-            normalizeOptionalString(validData.noHpWa) ?? existingByEmail.noHpWa,
-          jabatanSekolah:
-            normalizeOptionalString(validData.jabatanSekolah) ??
-            existingByEmail.jabatanSekolah,
-          statusKepegawaian:
-            normalizeOptionalString(validData.statusKepegawaian) ??
-            existingByEmail.statusKepegawaian,
-          isActive: true,
-        });
+        savedGuru = await updateGuruRecord(
+          existingByEmail.id,
+          {
+            nip: normalizedNip ?? existingByEmail.nip,
+            namaLengkap: validData.namaLengkap,
+            email: validData.email,
+            noHpWa:
+              normalizeOptionalString(validData.noHpWa) ??
+              existingByEmail.noHpWa,
+            jabatanSekolah:
+              normalizeOptionalString(validData.jabatanSekolah) ??
+              existingByEmail.jabatanSekolah,
+            statusKepegawaian:
+              normalizeOptionalString(validData.statusKepegawaian) ??
+              existingByEmail.statusKepegawaian,
+            isActive: existingByEmail.isActive,
+          },
+          existingByEmail.user
+            ? {
+                userId: existingByEmail.user.id,
+                isSuperadmin: existingByEmail.user.role === "SUPERADMIN",
+              }
+            : undefined
+        );
         summary.updatedGuru += 1;
       } else {
         savedGuru = await createGuruRecord({
@@ -592,13 +645,27 @@ export async function importGuruFromExcelBuffer(
         summary.insertedGuru += 1;
       }
 
+      importedEmails.push(savedGuru.email);
+
       if (options.autoCreateAccount && rolePanitiaInput) {
         const matchedRole = roleLookup.get(rolePanitiaInput.toLowerCase());
         if (!matchedRole) {
+          summary.warningRows += 1;
           summary.errors.push({
             row: rowIndex,
             identifier: validData.email,
             message: `Data guru tersimpan, tetapi role "${rolePanitiaInput}" tidak ditemukan.`,
+          });
+          continue;
+        }
+
+        if (!savedGuru.isActive) {
+          summary.warningRows += 1;
+          summary.errors.push({
+            row: rowIndex,
+            identifier: validData.email,
+            message:
+              "Data guru tersimpan (status nonaktif), sehingga akun panitia tidak diaktifkan.",
           });
           continue;
         }
@@ -610,7 +677,24 @@ export async function importGuruFromExcelBuffer(
           continue;
         }
 
+        if (
+          existingUser &&
+          "guru" in existingUser &&
+          existingUser.guru &&
+          existingUser.guru.id !== savedGuru.id
+        ) {
+          summary.warningRows += 1;
+          summary.errors.push({
+            row: rowIndex,
+            identifier: validData.email,
+            message:
+              "Data guru tersimpan, tetapi akun email ini sudah tertaut ke guru lain.",
+          });
+          continue;
+        }
+
         if (!existingUser && !passwordHash) {
+          summary.warningRows += 1;
           summary.errors.push({
             row: rowIndex,
             identifier: validData.email,
@@ -627,6 +711,7 @@ export async function importGuruFromExcelBuffer(
           email: savedGuru.email,
           passwordHash,
           rolePanitiaId: matchedRole.id,
+          reactivateExisting: false,
         });
 
         if (accountOutcome === "CREATED") {
@@ -659,6 +744,8 @@ export async function importGuruFromExcelBuffer(
       createdAccounts: summary.createdAccounts,
       updatedAccounts: summary.updatedAccounts,
       skippedRows: summary.skippedRows,
+      warningRows: summary.warningRows,
+      importedEmails: importedEmails.slice(0, 50),
     },
   });
 

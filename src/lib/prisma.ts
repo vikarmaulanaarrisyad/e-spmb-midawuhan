@@ -1,10 +1,18 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/generated/prisma/client";
+import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { env } from "@/lib/env";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaSchemaVersion: string | undefined;
 };
+
+const CURRENT_SCHEMA_VERSION = [
+  Object.keys(Prisma.UserScalarFieldEnum).join(","),
+  Object.keys(Prisma.PendaftarScalarFieldEnum).join(","),
+  Object.keys(Prisma.RolePanitiaScalarFieldEnum).join(","),
+  Object.keys(Prisma.GuruScalarFieldEnum).join(","),
+].join("|");
 
 /**
  * Membuat instance PrismaClient dengan driver adapter PostgreSQL (Prisma v7).
@@ -25,13 +33,23 @@ function createPrismaClient(): PrismaClient {
 
 function getPrismaClient(): PrismaClient {
   const cached = globalForPrisma.prisma;
-  if (cached && "rolePanitia" in cached && "guru" in cached) {
+  if (
+    cached &&
+    globalForPrisma.prismaSchemaVersion === CURRENT_SCHEMA_VERSION &&
+    "rolePanitia" in cached &&
+    "guru" in cached
+  ) {
     return cached;
+  }
+
+  if (cached) {
+    void cached.$disconnect().catch(() => {});
   }
 
   const client = createPrismaClient();
   if (env.NODE_ENV !== "production") {
     globalForPrisma.prisma = client;
+    globalForPrisma.prismaSchemaVersion = CURRENT_SCHEMA_VERSION;
   }
   return client;
 }

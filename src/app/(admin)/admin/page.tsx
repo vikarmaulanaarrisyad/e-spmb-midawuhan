@@ -15,7 +15,7 @@ import {
 import type { StatusPendaftaran } from "@/generated/prisma/client";
 import { getDashboardStats } from "@/features/verifikasi/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
-import { hasPermission } from "@/lib/permissions";
+import { canViewAllPendaftar, hasPermission } from "@/lib/permissions";
 import { StatCard } from "@/components/molecules/stat-card";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS: Record<StatusPendaftaran, string> = {
+  DRAFT: "Draft",
   MENUNGGU_VERIFIKASI: "Menunggu Verifikasi",
   PERLU_PERBAIKAN: "Perlu Perbaikan",
   TERVERIFIKASI: "Terverifikasi",
@@ -55,7 +56,11 @@ async function DashboardContent() {
     redirect("/login");
   }
 
-  const stats = await getDashboardStats();
+  const canViewDashboard = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "DASHBOARD_VIEW"
+  );
   const canGelombang = hasPermission(
     adminUser.role,
     adminUser.permissions,
@@ -91,6 +96,15 @@ async function DashboardContent() {
     adminUser.permissions,
     "ROLE_USER_MANAGE"
   );
+
+  const canViewAll = canViewAllPendaftar(
+    adminUser.role,
+    adminUser.permissions
+  );
+
+  const stats = canViewDashboard
+    ? await getDashboardStats(canViewAll ? undefined : adminUser.id)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -145,12 +159,34 @@ async function DashboardContent() {
           )}
         </div>
       </div>
+
+      {!stats ? (
+        <Card className="border-border bg-card shadow-xs">
+          <CardHeader>
+            <CardTitle className="text-base">
+              Selamat Datang, {adminUser.name}
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Role Anda ({adminUser.roleLabel}) tidak memiliki izin untuk
+              melihat statistik ringkas Dashboard. Silakan gunakan menu navigasi
+              yang tersedia sesuai tugas kepanitiaan Anda.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <>
       {/* KPI StatCards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           title="Total Pendaftar"
           value={stats.totalPendaftar}
-          subtitle="Seluruh gelombang"
+          subtitle={
+            canViewAll
+              ? stats.draft > 0
+                ? `${stats.draft} masih draft`
+                : "Seluruh gelombang"
+              : `${stats.draft} draft tanggung jawab Anda`
+          }
           icon={Users}
           tone="primary"
         />
@@ -212,13 +248,18 @@ async function DashboardContent() {
           <CardContent>
             {stats.waves.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                Belum ada gelombang pendaftaran.{" "}
-                <Link
-                  href="/admin/gelombang"
-                  className="font-semibold text-primary underline-offset-2 hover:underline"
-                >
-                  Buat gelombang baru
-                </Link>
+                Belum ada gelombang pendaftaran.
+                {canGelombang && (
+                  <>
+                    {" "}
+                    <Link
+                      href="/admin/gelombang"
+                      className="font-semibold text-primary underline-offset-2 hover:underline"
+                    >
+                      Buat gelombang baru
+                    </Link>
+                  </>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -360,6 +401,8 @@ async function DashboardContent() {
           </CardContent>
         </Card>
       </div>
+        </>
+      )}
     </div>
   );
 }

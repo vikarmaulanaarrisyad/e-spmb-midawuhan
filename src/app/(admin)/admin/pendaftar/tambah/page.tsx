@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminPendaftarEmisForm } from "@/features/pendaftar-admin/components/admin-pendaftar-emis-form";
 import { getAdminWaveOptions } from "@/features/pendaftar-admin/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function TambahPendaftarContent() {
@@ -10,13 +11,19 @@ async function TambahPendaftarContent() {
   if (!adminUser) {
     redirect("/login");
   }
-  const allowed = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
-  if (!allowed) {
+  if (
+    !hasPermission(adminUser.role, adminUser.permissions, "PENDAFTAR_WRITE")
+  ) {
     redirect("/admin");
   }
 
+  const canVerify = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "VERIFIKASI_MANAGE"
+  );
   const waves = await getAdminWaveOptions();
-  return <AdminPendaftarEmisForm waves={waves} />;
+  return <AdminPendaftarEmisForm waves={waves} canVerify={canVerify} />;
 }
 
 export default function AdminTambahPendaftarPage() {

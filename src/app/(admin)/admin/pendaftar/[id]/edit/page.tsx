@@ -6,6 +6,7 @@ import {
   getAdminWaveOptions,
 } from "@/features/pendaftar-admin/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { canViewAllPendaftar, hasPermission } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function EditPendaftarContent({
@@ -17,10 +18,21 @@ async function EditPendaftarContent({
   if (!adminUser) {
     redirect("/login");
   }
-  const allowed = await getAuthorizedAdminUser("PENDAFTAR_WRITE");
-  if (!allowed) {
+  if (
+    !hasPermission(adminUser.role, adminUser.permissions, "PENDAFTAR_WRITE")
+  ) {
     redirect("/admin");
   }
+
+  const canVerify = hasPermission(
+    adminUser.role,
+    adminUser.permissions,
+    "VERIFIKASI_MANAGE"
+  );
+  const canViewAll = canViewAllPendaftar(
+    adminUser.role,
+    adminUser.permissions
+  );
 
   const { id } = await params;
   const [waves, editData] = await Promise.all([
@@ -32,7 +44,17 @@ async function EditPendaftarContent({
     notFound();
   }
 
-  return <AdminPendaftarEmisForm waves={waves} editData={editData} />;
+  if (!canViewAll && editData.penanggungJawabId !== adminUser.id) {
+    redirect("/admin/pendaftar");
+  }
+
+  return (
+    <AdminPendaftarEmisForm
+      waves={waves}
+      editData={editData}
+      canVerify={canVerify}
+    />
+  );
 }
 
 export default function AdminEditPendaftarPage({

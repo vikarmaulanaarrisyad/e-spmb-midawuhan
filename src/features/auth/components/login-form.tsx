@@ -22,15 +22,32 @@ import { Label } from "@/components/ui/label";
 
 export interface LoginFormProps {
   callbackUrl?: string;
+  authError?: string;
+}
+
+function mapAuthErrorMessage(authError?: string): string | null {
+  if (!authError) {
+    return null;
+  }
+  if (authError === "inactive") {
+    return "Sesi berakhir atau akun Anda tidak aktif. Silakan masuk kembali.";
+  }
+  if (authError === "CredentialsSignin") {
+    return "Email atau kata sandi salah, atau akun tidak aktif.";
+  }
+  return "Sesi autentikasi tidak valid. Silakan masuk kembali.";
 }
 
 /**
  * Form login Panitia & Superadmin menggunakan react-hook-form + Zod terpusat.
  */
-export function LoginForm({ callbackUrl }: LoginFormProps) {
+export function LoginForm({ callbackUrl, authError }: LoginFormProps) {
   const router = useRouter();
   const [showPassword, setShowPassword] = React.useState(false);
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
+  const [serverError, setServerError] = React.useState<string | null>(() =>
+    mapAuthErrorMessage(authError)
+  );
 
   const {
     register,
@@ -44,6 +61,8 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
     },
   });
 
+  const isBusy = isSubmitting || isRedirecting;
+
   const onSubmit = async (values: LoginInput) => {
     setServerError(null);
     const result = await loginAction(values, callbackUrl);
@@ -53,6 +72,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
       return;
     }
 
+    setIsRedirecting(true);
     router.push(result.data?.redirectTo ?? "/admin");
     router.refresh();
   };
@@ -141,10 +161,10 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
       <Button
         type="submit"
         size="lg"
-        disabled={isSubmitting}
+        disabled={isBusy}
         className="h-11 w-full gap-2 rounded-xl text-sm font-semibold shadow-sm"
       >
-        {isSubmitting ? (
+        {isBusy ? (
           <>
             <Loader2 className="size-4 animate-spin" />
             <span>Memverifikasi Kredensial...</span>
