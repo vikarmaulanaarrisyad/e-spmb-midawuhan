@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
-    turbopackPluginRuntimeStrategy: "forceWorkerThreads",
+    ...(process.platform === "win32"
+      ? { turbopackPluginRuntimeStrategy: "forceWorkerThreads" as const }
+      : {}),
     serverActions: {
       bodySizeLimit: "10mb",
     },

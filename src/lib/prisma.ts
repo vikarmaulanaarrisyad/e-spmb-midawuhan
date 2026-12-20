@@ -23,12 +23,26 @@ function createPrismaClient(): PrismaClient {
   });
 }
 
-/**
- * Singleton PrismaClient agar koneksi pool tidak membengkak saat HMR di development.
- */
-export const prisma: PrismaClient =
-  globalForPrisma.prisma ?? createPrismaClient();
+function getPrismaClient(): PrismaClient {
+  if (globalForPrisma.prisma) {
+    return globalForPrisma.prisma;
+  }
 
-if (env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  const client = createPrismaClient();
+  if (env.NODE_ENV !== "production") {
+    globalForPrisma.prisma = client;
+  }
+  return client;
 }
+
+/**
+ * Singleton PrismaClient bertipe lazy Proxy agar fase build Next.js (Collecting page data)
+ * tidak memicu pembacaan `env.DATABASE_URL` sebelum query dijalankan di runtime.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});

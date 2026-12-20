@@ -7,6 +7,10 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z
     .string()
     .min(1, "DATABASE_URL wajib diisi untuk koneksi PostgreSQL."),
+  DIRECT_URL: z
+    .string()
+    .min(1, "DIRECT_URL tidak boleh kosong jika disetel.")
+    .optional(),
   AUTH_SECRET: z
     .string()
     .min(32, "AUTH_SECRET minimal 32 karakter untuk keamanan sesi Auth.js."),
@@ -46,6 +50,7 @@ export function validateEnv(): ServerEnv {
   const rawEnv = {
     NODE_ENV: process.env.NODE_ENV,
     DATABASE_URL: process.env.DATABASE_URL,
+    DIRECT_URL: process.env.DIRECT_URL || undefined,
     AUTH_SECRET: process.env.AUTH_SECRET,
     AUTH_URL: process.env.AUTH_URL || undefined,
     GOOGLE_CLIENT_EMAIL: process.env.GOOGLE_CLIENT_EMAIL,

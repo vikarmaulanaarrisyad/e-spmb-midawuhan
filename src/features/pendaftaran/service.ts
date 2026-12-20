@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import type {
   JenisDokumen,
   JenisKelamin,
@@ -201,6 +202,7 @@ async function prepareDocument(
  * Mengambil informasi gelombang pendaftaran aktif dan status kuota untuk halaman publik.
  */
 export async function getPublicRegistrationWaveInfo(): Promise<PublicWaveInfo> {
+  await connection();
   const wave = await findActiveGelombangForRegistration();
   if (!wave) {
     return {
