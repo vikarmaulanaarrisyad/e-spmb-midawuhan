@@ -23,15 +23,19 @@ import {
   type RolePanitiaRecord,
   type UnlinkedGuruOption,
 } from "@/features/pengaturan/repository";
-import type {
-  CreatePanitiaUserValues,
-  MadrasahSettingsValues,
-  RolePanitiaFormValues,
-  RoleTableQueryInput,
-  UpdatePanitiaUserValues,
-  UpdateRolePanitiaValues,
-  UserTableQueryInput,
+import {
+  DEFAULT_MADRASAH_SETTINGS,
+  type CreatePanitiaUserValues,
+  type MadrasahSettingsData,
+  type MadrasahSettingsValues,
+  type RolePanitiaFormValues,
+  type RoleTableQueryInput,
+  type UpdatePanitiaUserValues,
+  type UpdateRolePanitiaValues,
+  type UserTableQueryInput,
 } from "@/features/pengaturan/schema";
+
+export { DEFAULT_MADRASAH_SETTINGS, type MadrasahSettingsData };
 import { normalizePermissionKeys, type PermissionKey } from "@/lib/permissions";
 
 export interface RolePanitiaListItem {
@@ -447,30 +451,6 @@ export async function deletePanitiaUser(
     );
   }
 }
-
-export interface MadrasahSettingsData {
-  namaMadrasah: string;
-  npsn: string;
-  alamatMadrasah: string;
-  noWaPanitia: string;
-  jamLayanan: string;
-  tahunAjaranAktif: string;
-  namaKepalaMadrasah: string;
-  nipKepalaMadrasah: string;
-  namaKetuaPanitia: string;
-}
-
-export const DEFAULT_MADRASAH_SETTINGS: MadrasahSettingsData = {
-  namaMadrasah: "MI Bustanul Huda Dawuhan",
-  npsn: "60711234",
-  alamatMadrasah: "Desa Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah 53457",
-  noWaPanitia: "6281234567890",
-  jamLayanan: "Senin – Sabtu pukul 07.30 – 13.00 WIB",
-  tahunAjaranAktif: "2026/2027",
-  namaKepalaMadrasah: "Drs. H. Abdul Aziz, M.Pd.I",
-  nipKepalaMadrasah: "198003152005011004",
-  namaKetuaPanitia: "Panitia Penerimaan Murid Baru",
-};
 
 function normalizeWhatsappInternational(raw: string): string {
   const digits = raw.replace(/\D/g, "");

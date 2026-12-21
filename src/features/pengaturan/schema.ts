@@ -173,3 +173,28 @@ export const madrasahSettingsSchema = z.object({
 
 export type MadrasahSettingsInput = z.input<typeof madrasahSettingsSchema>;
 export type MadrasahSettingsValues = z.output<typeof madrasahSettingsSchema>;
+
+export interface MadrasahSettingsData {
+  namaMadrasah: string;
+  npsn: string;
+  alamatMadrasah: string;
+  noWaPanitia: string;
+  jamLayanan: string;
+  tahunAjaranAktif: string;
+  namaKepalaMadrasah: string;
+  nipKepalaMadrasah: string;
+  namaKetuaPanitia: string;
+}
+
+export const DEFAULT_MADRASAH_SETTINGS: MadrasahSettingsData = {
+  namaMadrasah: "MI Bustanul Huda Dawuhan",
+  npsn: "60711234",
+  alamatMadrasah:
+    "Desa Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah 53457",
+  noWaPanitia: "6281234567890",
+  jamLayanan: "Senin – Sabtu pukul 07.30 – 13.00 WIB",
+  tahunAjaranAktif: "2026/2027",
+  namaKepalaMadrasah: "Drs. H. Abdul Aziz, M.Pd.I",
+  nipKepalaMadrasah: "198003152005011004",
+  namaKetuaPanitia: "Panitia Penerimaan Murid Baru",
+};

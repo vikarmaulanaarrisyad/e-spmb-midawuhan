@@ -22,7 +22,7 @@ import type { PendaftaranReceiptData } from "@/features/pendaftaran/service";
 import {
   DEFAULT_MADRASAH_SETTINGS,
   type MadrasahSettingsData,
-} from "@/features/pengaturan/service";
+} from "@/features/pengaturan/schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";

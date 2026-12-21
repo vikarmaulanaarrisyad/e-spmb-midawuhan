@@ -6,7 +6,7 @@ import type { DiterimaItem } from "@/features/diterima/service";
 import {
   DEFAULT_MADRASAH_SETTINGS,
   type MadrasahSettingsData,
-} from "@/features/pengaturan/service";
+} from "@/features/pengaturan/schema";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

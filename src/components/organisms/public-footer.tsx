@@ -4,7 +4,7 @@ import { GraduationCap, MapPin, MessageCircle, ShieldCheck } from "lucide-react"
 import {
   DEFAULT_MADRASAH_SETTINGS,
   type MadrasahSettingsData,
-} from "@/features/pengaturan/service";
+} from "@/features/pengaturan/schema";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
