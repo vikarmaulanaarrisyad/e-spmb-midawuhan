@@ -244,3 +244,17 @@ model AuditLog {
   @@index([pendaftarId])
   @@index([createdAt])
 }
+
+model PengaturanMadrasah {
+  id                  String   @id @default("DEFAULT")
+  namaMadrasah        String   @default("MI Bustanul Huda Dawuhan")
+  npsn                String   @default("60711234")
+  alamatMadrasah      String   @default("Desa Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah 53457")
+  noWaPanitia         String   @default("6281234567890")
+  jamLayanan          String   @default("Senin – Sabtu pukul 07.30 – 13.00 WIB")
+  tahunAjaranAktif    String   @default("2026/2027")
+  namaKepalaMadrasah  String   @default("Drs. H. Abdul Aziz, M.Pd.I")
+  nipKepalaMadrasah   String   @default("198003152005011004")
+  namaKetuaPanitia    String   @default("Panitia Penerimaan Murid Baru")
+  updatedAt           DateTime @updatedAt
+}

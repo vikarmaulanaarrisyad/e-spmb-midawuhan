@@ -42,6 +42,7 @@ import {
   type AdminPendaftarEmisInput,
 } from "@/features/pendaftar-admin/schema";
 import type { AdminPendaftarEditData } from "@/features/pendaftar-admin/service";
+import { swalClose, swalError, swalLoading, swalSuccess } from "@/lib/swal";
 import { FileDropzone } from "@/components/molecules/file-dropzone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -275,33 +276,53 @@ export function AdminPendaftarEmisForm({
       formData.append("kipPkhKks", parsedFiles.data.kipPkhKks);
     }
 
-    const response = editData
-      ? await updatePendaftarEmisAction(editData.id, formData)
-      : await createPendaftarByAdminAction(formData);
+    swalLoading(
+      isEditMode ? "Menyimpan Perubahan EMIS..." : "Menyimpan Data Murid...",
+      "Memproses biodata EMIS 4.0 dan berkas calon murid."
+    );
 
-    if (!response.success || !response.data) {
-      setSubmitError(response.error ?? "Gagal menyimpan data pendaftar.");
+    try {
+      const response = editData
+        ? await updatePendaftarEmisAction(editData.id, formData)
+        : await createPendaftarByAdminAction(formData);
+
+      swalClose();
+
+      if (!response.success || !response.data) {
+        const errMsg = response.error ?? "Gagal menyimpan data pendaftar.";
+        setSubmitError(errMsg);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        await swalError("Gagal Menyimpan Data", errMsg);
+        return;
+      }
+
+      setSavedSuccess({
+        nomorPendaftaran: response.data.nomorPendaftaran,
+        namaLengkap: response.data.namaLengkap,
+      });
+      setFiles({
+        kartuKeluarga: null,
+        aktaKelahiran: null,
+        pasFoto: null,
+        ijazahTkRa: null,
+        kipPkhKks: null,
+      });
+
+      if (!isEditMode) {
+        reset(getDefaultValues(waves, null, canVerify));
+      }
+      router.refresh();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
+      await swalSuccess(
+        isEditMode ? "Data EMIS Diperbarui!" : "Murid Baru Tersimpan!",
+        `${response.data.namaLengkap} (${response.data.nomorPendaftaran})`
+      );
+    } catch {
+      swalClose();
+      const fallback = "Terjadi kendala saat menyimpan data EMIS.";
+      setSubmitError(fallback);
+      await swalError("Kendala Sistem", fallback);
     }
-
-    setSavedSuccess({
-      nomorPendaftaran: response.data.nomorPendaftaran,
-      namaLengkap: response.data.namaLengkap,
-    });
-    setFiles({
-      kartuKeluarga: null,
-      aktaKelahiran: null,
-      pasFoto: null,
-      ijazahTkRa: null,
-      kipPkhKks: null,
-    });
-
-    if (!isEditMode) {
-      reset(getDefaultValues(waves, null, canVerify));
-    }
-    router.refresh();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleTeacherStatusSubmit = (

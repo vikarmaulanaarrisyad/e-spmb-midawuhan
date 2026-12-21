@@ -9,6 +9,7 @@ import type {
 } from "@tanstack/react-table";
 import {
   AlertCircle,
+  Building2,
   CheckCircle2,
   IdCard,
   MoreHorizontal,
@@ -26,6 +27,7 @@ import {
   getRoleTableAction,
   getUserTableAction,
 } from "@/features/pengaturan/actions";
+import { MadrasahSettingsForm } from "@/features/pengaturan/components/madrasah-settings-form";
 import { RoleFormDialog } from "@/features/pengaturan/components/role-form-dialog";
 import { UserFormDialog } from "@/features/pengaturan/components/user-form-dialog";
 import type {
@@ -33,12 +35,14 @@ import type {
   UserTableQueryInput,
 } from "@/features/pengaturan/schema";
 import type {
+  MadrasahSettingsData,
   PanitiaUserListItem,
   RolePanitiaListItem,
   RoleTableResult,
   UserTableResult,
 } from "@/features/pengaturan/service";
 import { PERMISSION_DEFINITIONS } from "@/lib/permissions";
+import { swalClose, swalError, swalLoading, swalSuccess } from "@/lib/swal";
 import {
   DataTable,
   createDataTableColumnHelper,
@@ -75,6 +79,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export interface PengaturanViewProps {
   initialRoles: RoleTableResult;
   initialUsers: UserTableResult;
+  initialSettings: MadrasahSettingsData;
   canManageGuru?: boolean;
   currentActorRole?: Role;
 }
@@ -92,6 +97,7 @@ const ALLOWED_USER_SORTS = new Set(["name", "email", "createdAt"]);
 export function PengaturanView({
   initialRoles,
   initialUsers,
+  initialSettings,
   canManageGuru = false,
   currentActorRole = "PANITIA",
 }: PengaturanViewProps) {
@@ -239,19 +245,29 @@ export function PengaturanView({
     if (!deletingRole) {
       return;
     }
+    const target = deletingRole;
     setIsDeleting(true);
+    setDeletingRole(null);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    swalLoading(
+      "Menghapus Role Panitia...",
+      `Menghapus role "${target.nama}".`
+    );
 
     try {
-      const response = await deleteRolePanitiaAction({ id: deletingRole.id });
+      const response = await deleteRolePanitiaAction({ id: target.id });
+      swalClose();
       if (!response.success) {
-        setFeedbackError(response.error ?? "Gagal menghapus role.");
+        const msg = response.error ?? "Gagal menghapus role.";
+        setFeedbackError(msg);
+        await swalError("Gagal Menghapus Role", msg);
         return;
       }
-      setFeedbackSuccess(`Role "${deletingRole.nama}" berhasil dihapus.`);
-      setDeletingRole(null);
+      const msg = `Role "${target.nama}" berhasil dihapus.`;
+      setFeedbackSuccess(msg);
       refreshBoth();
+      await swalSuccess("Role Dihapus", msg);
     } finally {
       setIsDeleting(false);
     }
@@ -261,19 +277,29 @@ export function PengaturanView({
     if (!deletingUser) {
       return;
     }
+    const target = deletingUser;
     setIsDeleting(true);
+    setDeletingUser(null);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    swalLoading(
+      "Menghapus Akun Panitia...",
+      `Menghapus akun "${target.name}".`
+    );
 
     try {
-      const response = await deletePanitiaUserAction({ id: deletingUser.id });
+      const response = await deletePanitiaUserAction({ id: target.id });
+      swalClose();
       if (!response.success) {
-        setFeedbackError(response.error ?? "Gagal menghapus akun panitia.");
+        const msg = response.error ?? "Gagal menghapus akun panitia.";
+        setFeedbackError(msg);
+        await swalError("Gagal Menghapus Akun", msg);
         return;
       }
-      setFeedbackSuccess(`Akun "${deletingUser.name}" berhasil dihapus.`);
-      setDeletingUser(null);
+      const msg = `Akun "${target.name}" berhasil dihapus.`;
+      setFeedbackSuccess(msg);
       refreshBoth();
+      await swalSuccess("Akun Dihapus", msg);
     } finally {
       setIsDeleting(false);
     }
@@ -534,6 +560,10 @@ export function PengaturanView({
               <Users className="size-4" />
               <span>Akun Panitia ({userData.totalCount})</span>
             </TabsTrigger>
+            <TabsTrigger value="madrasah">
+              <Building2 className="size-4" />
+              <span>Profil Madrasah &amp; WA</span>
+            </TabsTrigger>
           </TabsList>
 
           {canManageGuru && (
@@ -667,6 +697,18 @@ export function PengaturanView({
             }
           />
         </TabsContent>
+
+        {/* Tab 3: Profil Madrasah & Kontak WA */}
+        <TabsContent value="madrasah" className="space-y-4">
+          <MadrasahSettingsForm
+            initialSettings={initialSettings}
+            onSaved={() => {
+              setFeedbackSuccess(
+                "Profil Madrasah & nomor WhatsApp panitia berhasil diperbarui."
+              );
+            }}
+          />
+        </TabsContent>
       </Tabs>
 
       {/* Dialog Role */}
@@ -677,6 +719,7 @@ export function PengaturanView({
         onSaved={(msg) => {
           setFeedbackSuccess(msg);
           refreshBoth();
+          void swalSuccess("Role Panitia Tersimpan!", msg);
         }}
       />
 
@@ -690,6 +733,7 @@ export function PengaturanView({
         onSaved={(msg) => {
           setFeedbackSuccess(msg);
           refreshBoth();
+          void swalSuccess("Akun Panitia Tersimpan!", msg);
         }}
       />
 

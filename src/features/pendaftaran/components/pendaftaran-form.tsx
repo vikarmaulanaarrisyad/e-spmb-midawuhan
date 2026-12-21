@@ -22,6 +22,7 @@ import {
 } from "@/features/pendaftaran/schema";
 import type { PendaftaranReceiptData } from "@/features/pendaftaran/service";
 import { PendaftaranReceiptCard } from "@/features/pendaftaran/components/pendaftaran-receipt-card";
+import { swalClose, swalError, swalLoading, swalSuccess } from "@/lib/swal";
 import { FileDropzone } from "@/components/molecules/file-dropzone";
 import { Button } from "@/components/ui/button";
 import {
@@ -226,6 +227,10 @@ export function PendaftaranForm() {
 
     setFileErrors({});
     setIsSubmitting(true);
+    swalLoading(
+      "Mengirim Pendaftaran...",
+      "Sedang menyimpan biodata dan mengunggah berkas ke arsip Google Drive."
+    );
 
     try {
       const formData = new FormData();
@@ -245,19 +250,28 @@ export function PendaftaranForm() {
       }
 
       const result = await submitPendaftaranAction(formData);
+      swalClose();
+
       if (!result.success || !result.data) {
-        setSubmitError(
-          result.error ?? "Gagal mengirim pendaftaran. Silakan coba lagi."
-        );
+        const message =
+          result.error ?? "Gagal mengirim pendaftaran. Silakan coba lagi.";
+        setSubmitError(message);
+        await swalError("Pendaftaran Belum Berhasil", message);
         return;
       }
 
       setReceipt(result.data);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      setSubmitError(
-        "Terjadi kendala jaringan saat mengunggah berkas. Silakan coba lagi."
+      await swalSuccess(
+        "Pendaftaran Berhasil!",
+        `Nomor Pendaftaran Ananda: ${result.data.nomorPendaftaran}. Silakan simpan atau cetak bukti pendaftaran.`
       );
+    } catch {
+      swalClose();
+      const message =
+        "Terjadi kendala jaringan saat mengunggah berkas. Silakan coba lagi.";
+      setSubmitError(message);
+      await swalError("Kendala Jaringan", message);
     } finally {
       setIsSubmitting(false);
     }

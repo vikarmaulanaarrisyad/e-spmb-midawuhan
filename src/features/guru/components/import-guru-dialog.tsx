@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { importGuruExcelAction } from "@/features/guru/actions";
 import type { ImportGuruSummary } from "@/features/guru/service";
+import { swalToast } from "@/lib/swal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -68,6 +69,7 @@ function ImportGuruBody({
     }
 
     setIsSubmitting(true);
+    swalToast("info", "Memproses import Excel Master Guru...", 2200);
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
@@ -76,11 +78,17 @@ function ImportGuruBody({
 
       const response = await importGuruExcelAction(formData);
       if (!response.success || !response.data) {
-        setErrorMessage(response.error ?? "Gagal memproses file Excel.");
+        const msg = response.error ?? "Gagal memproses file Excel.";
+        setErrorMessage(msg);
+        swalToast("error", msg);
         return;
       }
 
       setSummary(response.data);
+      swalToast(
+        "success",
+        `${response.data.insertedGuru} guru baru, ${response.data.updatedGuru} diperbarui`
+      );
       onImported(response.data);
     } finally {
       setIsSubmitting(false);

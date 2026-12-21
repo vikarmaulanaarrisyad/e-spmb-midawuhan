@@ -11,6 +11,8 @@ import {
 } from "@/features/pendaftaran/schema";
 import type { PendaftaranReceiptData } from "@/features/pendaftaran/service";
 import { PendaftaranReceiptCard } from "@/features/pendaftaran/components/pendaftaran-receipt-card";
+import type { MadrasahSettingsData } from "@/features/pengaturan/service";
+import { swalClose, swalError, swalLoading, swalToast } from "@/lib/swal";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,11 +27,19 @@ import { cn } from "@/lib/utils";
 
 export interface CekStatusViewProps {
   initialNomor?: string;
+  madrasahSettings?: MadrasahSettingsData;
 }
 
-export function CekStatusView({ initialNomor = "" }: CekStatusViewProps) {
+export function CekStatusView({
+  initialNomor = "",
+  madrasahSettings,
+}: CekStatusViewProps) {
   const [identityMode, setIdentityMode] = React.useState<"nik" | "dob">("nik");
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [verifiedIdentity, setVerifiedIdentity] = React.useState<{
+    nomorPendaftaran: string;
+    verifikasiIdentitas: string;
+  } | null>(null);
   const [resultData, setResultData] =
     React.useState<PendaftaranReceiptData | null>(null);
 
@@ -56,17 +66,34 @@ export function CekStatusView({ initialNomor = "" }: CekStatusViewProps) {
 
   const onSubmit = async (values: CekStatusInput) => {
     setServerError(null);
-    const response = await cekStatusPendaftaranAction(values);
+    swalLoading(
+      "Memeriksa Status Pendaftaran...",
+      "Mencocokkan nomor pendaftaran dan identitas calon murid."
+    );
+    try {
+      const response = await cekStatusPendaftaranAction(values);
+      swalClose();
 
-    if (!response.success || !response.data) {
-      setResultData(null);
-      setServerError(
-        response.error ?? "Data pendaftaran tidak ditemukan."
-      );
-      return;
+      if (!response.success || !response.data) {
+        setResultData(null);
+        const msg = response.error ?? "Data pendaftaran tidak ditemukan.";
+        setServerError(msg);
+        await swalError("Data Tidak Ditemukan", msg);
+        return;
+      }
+
+      setVerifiedIdentity({
+        nomorPendaftaran: values.nomorPendaftaran.toUpperCase().trim(),
+        verifikasiIdentitas: values.verifikasiIdentitas.trim(),
+      });
+      setResultData(response.data);
+      swalToast("success", `Data ${response.data.namaLengkap} ditemukan`);
+    } catch {
+      swalClose();
+      const msg = "Gagal menghubungi server. Silakan coba kembali.";
+      setServerError(msg);
+      await swalError("Kendala Jaringan", msg);
     }
-
-    setResultData(response.data);
   };
 
   return (
@@ -204,7 +231,14 @@ export function CekStatusView({ initialNomor = "" }: CekStatusViewProps) {
         </CardContent>
       </Card>
 
-      {resultData && <PendaftaranReceiptCard data={resultData} />}
+      {resultData && (
+        <PendaftaranReceiptCard
+          data={resultData}
+          madrasahSettings={madrasahSettings}
+          verifiedIdentity={verifiedIdentity}
+          onResubmitted={(updated) => setResultData(updated)}
+        />
+      )}
     </div>
   );
 }

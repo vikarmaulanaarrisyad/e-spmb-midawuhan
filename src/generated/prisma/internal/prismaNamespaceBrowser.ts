@@ -57,7 +57,8 @@ export const ModelName = {
   GelombangPendaftaran: 'GelombangPendaftaran',
   Pendaftar: 'Pendaftar',
   DokumenPendaftar: 'DokumenPendaftar',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  PengaturanMadrasah: 'PengaturanMadrasah'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -244,6 +245,23 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const PengaturanMadrasahScalarFieldEnum = {
+  id: 'id',
+  namaMadrasah: 'namaMadrasah',
+  npsn: 'npsn',
+  alamatMadrasah: 'alamatMadrasah',
+  noWaPanitia: 'noWaPanitia',
+  jamLayanan: 'jamLayanan',
+  tahunAjaranAktif: 'tahunAjaranAktif',
+  namaKepalaMadrasah: 'namaKepalaMadrasah',
+  nipKepalaMadrasah: 'nipKepalaMadrasah',
+  namaKetuaPanitia: 'namaKetuaPanitia',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PengaturanMadrasahScalarFieldEnum = (typeof PengaturanMadrasahScalarFieldEnum)[keyof typeof PengaturanMadrasahScalarFieldEnum]
 
 
 export const SortOrder = {

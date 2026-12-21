@@ -222,4 +222,29 @@ export type PendaftaranFilesInput = z.infer<typeof pendaftaranFilesSchema>;
 export type PendaftaranFullInput = z.infer<typeof pendaftaranFullSchema>;
 export type CekStatusInput = z.infer<typeof cekStatusSchema>;
 
+export const resubmitDokumenWaliSchema = cekStatusSchema
+  .extend({
+    kartuKeluarga: createOptionalDocumentSchema("Kartu Keluarga (KK)"),
+    aktaKelahiran: createOptionalDocumentSchema("Akta Kelahiran"),
+    pasFoto: createOptionalDocumentSchema("Pas Foto Calon Murid"),
+    ijazahTkRa: createOptionalDocumentSchema("Ijazah / SKL TK/RA"),
+  })
+  .refine(
+    (data) =>
+      Boolean(
+        data.kartuKeluarga ||
+          data.aktaKelahiran ||
+          data.pasFoto ||
+          data.ijazahTkRa
+      ),
+    {
+      message: "Unggah minimal 1 berkas perbaikan terlebih dahulu.",
+      path: ["kartuKeluarga"],
+    }
+  );
+
+export type ResubmitDokumenWaliInput = z.infer<
+  typeof resubmitDokumenWaliSchema
+>;
+
 export { validateUploadedFile };

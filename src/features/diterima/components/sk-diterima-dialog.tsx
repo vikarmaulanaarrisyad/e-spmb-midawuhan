@@ -3,6 +3,10 @@
 import * as React from "react";
 import { GraduationCap, MessageCircle, Printer } from "lucide-react";
 import type { DiterimaItem } from "@/features/diterima/service";
+import {
+  DEFAULT_MADRASAH_SETTINGS,
+  type MadrasahSettingsData,
+} from "@/features/pengaturan/service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +23,7 @@ export interface SkDiterimaDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   student: DiterimaItem | null;
+  madrasahSettings?: MadrasahSettingsData;
 }
 
 function formatTanggalId(iso: string): string {
@@ -42,6 +47,7 @@ export function SkDiterimaDialog({
   open,
   onOpenChange,
   student,
+  madrasahSettings = DEFAULT_MADRASAH_SETTINGS,
 }: SkDiterimaDialogProps) {
   if (!student) {
     return null;
@@ -71,11 +77,11 @@ export function SkDiterimaDialog({
                   Panitia Penerimaan Murid Baru (SPMB)
                 </p>
                 <h2 className="text-lg font-bold tracking-tight text-foreground">
-                  MI BUSTANUL HUDA DAWUHAN
+                  {madrasahSettings.namaMadrasah.toUpperCase()}
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah •
-                  Tahun Ajaran {student.tahunAjaran}
+                  {madrasahSettings.alamatMadrasah} • Tahun Ajaran{" "}
+                  {student.tahunAjaran}
                 </p>
               </div>
             </div>
@@ -177,15 +183,21 @@ export function SkDiterimaDialog({
 
           <div className="flex flex-col items-end gap-1 pt-2 text-xs">
             <p className="text-muted-foreground">
-              Dawuhan, {formatTanggalId(student.verifiedAt || student.createdAt)}
+              Ditetapkan di Dawuhan,{" "}
+              {formatTanggalId(student.verifiedAt || student.createdAt)}
             </p>
             <p className="font-semibold text-foreground">
-              Ketua Panitia SPMB MI Bustanul Huda Dawuhan
+              {madrasahSettings.namaKetuaPanitia}
             </p>
             <div className="h-12" />
             <p className="font-semibold text-foreground underline underline-offset-4">
-              Panitia Penerimaan Murid Baru
+              {madrasahSettings.namaKepalaMadrasah}
             </p>
+            {madrasahSettings.nipKepalaMadrasah !== "-" && (
+              <p className="text-[11px] text-muted-foreground">
+                NIP. {madrasahSettings.nipKepalaMadrasah}
+              </p>
+            )}
           </div>
         </div>
 

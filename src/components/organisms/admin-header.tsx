@@ -3,13 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ChevronDown,
   ExternalLink,
   GraduationCap,
+  KeyRound,
+  Loader2,
   LogOut,
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
+import { changeOwnPasswordAction } from "@/features/auth/actions";
 import {
   AdminMobileMenuButton,
   type AdminSidebarUser,
@@ -18,6 +22,14 @@ import { IslamicRunningText } from "@/components/molecules/islamic-running-text"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -25,7 +37,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { canReadPendaftarTable, hasPermission } from "@/lib/permissions";
+import { swalSuccess } from "@/lib/swal";
 import { cn } from "@/lib/utils";
 
 export interface AdminHeaderProps {
@@ -37,6 +52,43 @@ export interface AdminHeaderProps {
  * Header atas terpadu panel admin (mobile & desktop) dengan akses cepat portal publik dan menu akun RBAC.
  */
 export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
+  const [passwordDialogOpen, setPasswordDialogOpen] = React.useState(false);
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [passwordError, setPasswordError] = React.useState<string | null>(null);
+  const [isUpdatingPassword, setIsUpdatingPassword] = React.useState(false);
+
+  const handlePasswordSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    setPasswordError(null);
+    setIsUpdatingPassword(true);
+    try {
+      const res = await changeOwnPasswordAction({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+      if (!res.success) {
+        setPasswordError(res.error ?? "Gagal mengubah kata sandi.");
+        return;
+      }
+
+      setPasswordDialogOpen(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      await swalSuccess(
+        "Kata Sandi Diperbarui!",
+        "Kata sandi akun Anda berhasil diubah."
+      );
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
   const canReadPendaftar = canReadPendaftarTable(user.role, user.permissions);
   const canWritePendaftar = hasPermission(
     user.role,
@@ -60,7 +112,7 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
   );
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-xs print:hidden">
       <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
         {/* Kiri: Trigger Menu Mobile + Identitas Portal */}
         <div className="flex min-w-0 items-center gap-3">
@@ -191,6 +243,16 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
                   Lihat Portal Publik
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => {
+                  setPasswordError(null);
+                  setPasswordDialogOpen(true);
+                }}
+              >
+                <KeyRound className="size-4 text-primary" />
+                <span>Ubah Kata Sandi</span>
+              </DropdownMenuItem>
               {onSignOut && (
                 <>
                   <DropdownMenuSeparator />
@@ -212,6 +274,83 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
       <div className="lg:hidden">
         <IslamicRunningText variant="bar" />
       </div>
+
+      {/* Dialog Ubah Kata Sandi Mandiri */}
+      <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Ubah Kata Sandi Akun</DialogTitle>
+            <DialogDescription>
+              Perbarui kata sandi login Anda sendiri ({user.email || user.name}).
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePasswordSubmit} className="space-y-4">
+            {passwordError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+              >
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="own-current-pass">Kata Sandi Saat Ini *</Label>
+              <Input
+                id="own-current-pass"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="own-new-pass">
+                Kata Sandi Baru (Min. 8 Karakter) *
+              </Label>
+              <Input
+                id="own-new-pass"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="own-confirm-pass">
+                Konfirmasi Kata Sandi Baru *
+              </Label>
+              <Input
+                id="own-confirm-pass"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPasswordDialogOpen(false)}
+                disabled={isUpdatingPassword}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isUpdatingPassword}>
+                {isUpdatingPassword && (
+                  <Loader2 className="size-4 animate-spin" />
+                )}
+                <span>Simpan Kata Sandi</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

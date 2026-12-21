@@ -1,13 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { checkRateLimit, getRequestClientIp } from "@/lib/rate-limit";
 import {
   cekStatusSchema,
   pendaftaranFullSchema,
+  resubmitDokumenWaliSchema,
   type CekStatusInput,
 } from "@/features/pendaftaran/schema";
 import {
   cekStatusPendaftaran,
+  resubmitDokumenByWali,
   submitPendaftaran,
   type PendaftaranReceiptData,
 } from "@/features/pendaftaran/service";
@@ -43,6 +46,8 @@ const SAFE_PUBLIC_ERROR_PREFIXES = [
   "Pas Foto",
   "Ijazah",
   "Data pendaftaran tidak ditemukan",
+  "Unggah ulang berkas",
+  "Unggah minimal",
 ];
 
 function extractSafePublicError(
@@ -65,6 +70,19 @@ function extractSafePublicError(
 export async function submitPendaftaranAction(
   formData: FormData
 ): Promise<ActionResponse<PendaftaranReceiptData>> {
+  const clientIp = await getRequestClientIp();
+  const limitRes = checkRateLimit({
+    key: `submit-pendaftaran:${clientIp}`,
+    limit: 6,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!limitRes.allowed) {
+    return {
+      success: false,
+      error: `Terlalu banyak percobaan pengiriman formulir. Silakan tunggu ${limitRes.retryAfterSeconds} detik.`,
+    };
+  }
+
   const rawPayload = {
     namaLengkap: getFormString(formData, "namaLengkap"),
     nik: getFormString(formData, "nik"),
@@ -142,6 +160,19 @@ export async function submitPendaftaranAction(
 export async function cekStatusPendaftaranAction(
   rawInput: CekStatusInput
 ): Promise<ActionResponse<PendaftaranReceiptData>> {
+  const clientIp = await getRequestClientIp();
+  const limitRes = checkRateLimit({
+    key: `cek-status:${clientIp}`,
+    limit: 30,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (!limitRes.allowed) {
+    return {
+      success: false,
+      error: `Terlalu sering memeriksa status. Silakan coba lagi dalam ${limitRes.retryAfterSeconds} detik.`,
+    };
+  }
+
   const parsed = cekStatusSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
@@ -165,6 +196,79 @@ export async function cekStatusPendaftaranAction(
       error: extractSafePublicError(
         error,
         "Gagal memeriksa status pendaftaran. Silakan coba lagi."
+      ),
+    };
+  }
+}
+
+/**
+ * Server Action publik bagi wali murid untuk mengunggah ulang berkas perbaikan (PERLU_PERBAIKAN -> MENUNGGU_VERIFIKASI).
+ */
+export async function resubmitDokumenWaliAction(
+  formData: FormData
+): Promise<ActionResponse<PendaftaranReceiptData>> {
+  const clientIp = await getRequestClientIp();
+  const limitRes = checkRateLimit({
+    key: `resubmit-wali:${clientIp}`,
+    limit: 8,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!limitRes.allowed) {
+    return {
+      success: false,
+      error: `Terlalu banyak percobaan unggah perbaikan. Silakan tunggu ${limitRes.retryAfterSeconds} detik.`,
+    };
+  }
+
+  const rawPayload = {
+    nomorPendaftaran: getFormString(formData, "nomorPendaftaran"),
+    verifikasiIdentitas: getFormString(formData, "verifikasiIdentitas"),
+    kartuKeluarga: getFormFile(formData, "kartuKeluarga"),
+    aktaKelahiran: getFormFile(formData, "aktaKelahiran"),
+    pasFoto: getFormFile(formData, "pasFoto"),
+    ijazahTkRa: getFormFile(formData, "ijazahTkRa"),
+  };
+
+  const parsed = resubmitDokumenWaliSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ??
+        "Data atau berkas perbaikan tidak valid.",
+    };
+  }
+
+  try {
+    const updated = await resubmitDokumenByWali(
+      {
+        nomorPendaftaran: parsed.data.nomorPendaftaran,
+        verifikasiIdentitas: parsed.data.verifikasiIdentitas,
+      },
+      {
+        kartuKeluarga: parsed.data.kartuKeluarga,
+        aktaKelahiran: parsed.data.aktaKelahiran,
+        pasFoto: parsed.data.pasFoto,
+        ijazahTkRa: parsed.data.ijazahTkRa,
+      }
+    );
+
+    revalidatePath("/cek-status");
+    revalidatePath("/admin");
+    revalidatePath("/admin/pendaftar");
+    revalidatePath("/admin/verifikasi");
+
+    return {
+      success: true,
+      data: updated,
+    };
+  } catch (error: unknown) {
+    console.error("[resubmitDokumenWaliAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafePublicError(
+        error,
+        "Gagal mengunggah ulang berkas perbaikan. Silakan coba lagi."
       ),
     };
   }

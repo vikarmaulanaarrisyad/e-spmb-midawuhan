@@ -6,14 +6,13 @@ import {
   BookOpenCheck,
   CalendarCheck2,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   FileCheck2,
   FilePenLine,
-  GraduationCap,
   HeartHandshake,
   HelpCircle,
-  MapPin,
   MessageCircle,
   ShieldCheck,
   Smartphone,
@@ -21,6 +20,8 @@ import {
   Users,
 } from "lucide-react";
 import { getPublicRegistrationWaveInfo } from "@/features/pendaftaran/service";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
+import { PublicFooter } from "@/components/organisms/public-footer";
 import { PublicNavbar } from "@/components/organisms/public-navbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,27 +38,31 @@ import { cn } from "@/lib/utils";
 const KEUNGGULAN_MADRASAH = [
   {
     icon: BookOpenCheck,
-    title: "Pembiasaan Ibadah & Tahfidz",
+    tag: "Karakter & Tahfidz",
+    title: "Pembiasaan Ibadah & Al-Qur'an",
     description:
       "Pembiasaan sholat dhuha, sholat berjamaah, baca tulis Al-Qur'an, dan hafalan surat-surat pendek sejak kelas awal.",
   },
   {
     icon: Award,
-    title: "Kurikulum Terpadu Kemenag",
+    tag: "Standar Kemenag",
+    title: "Kurikulum Terpadu & EMIS",
     description:
       "Perpaduan seimbang antara pendalaman ilmu agama Islam dan penguatan literasi, numerasi, serta sains dasar.",
   },
   {
     icon: HeartHandshake,
-    title: "Lingkungan Ramah Anak",
+    tag: "Lingkungan Aman",
+    title: "Madrasah Ramah Anak",
     description:
-      "Suasana belajar aman, penuh perhatian, dan pembinaan akhlakul karimah oleh dewan guru berpengalaman.",
+      "Suasana belajar nyaman, penuh perhatian, dan pembinaan akhlakul karimah oleh dewan guru berpengalaman.",
   },
   {
     icon: Sparkles,
-    title: "Ekstrakurikuler & Bakat",
+    tag: "Pengembangan Bakat",
+    title: "Ekstrakurikuler Berprestasi",
     description:
-      "Pengembangan minat melalui Pramuka, seni islami, olahraga, dan bimbingan kompetensi akademik maupun keagamaan.",
+      "Pengembangan potensi melalui Pramuka, seni islami, olahraga, dan bimbingan kompetensi akademik maupun keagamaan.",
   },
 ] as const;
 
@@ -67,28 +72,28 @@ const ALUR_PENDAFTARAN = [
     icon: FilePenLine,
     title: "Isi Formulir Online",
     description:
-      "Lengkapi biodata calon murid dan data orang tua/wali langsung dari HP atau laptop.",
+      "Lengkapi biodata calon murid dan data orang tua/wali langsung dari HP atau laptop tanpa perlu antre.",
   },
   {
     step: "02",
     icon: Smartphone,
     title: "Unggah Berkas",
     description:
-      "Foto atau scan KK, Akta Kelahiran, dan Pas Foto. Foto kamera HP dikompres otomatis.",
+      "Foto atau scan KK, Akta Kelahiran, dan Pas Foto. Gambar dari kamera HP otomatis dikompres agar ringan.",
   },
   {
     step: "03",
     icon: FileCheck2,
     title: "Verifikasi Panitia",
     description:
-      "Panitia memeriksa kelengkapan berkas dan menginformasikan status melalui portal maupun WA.",
+      "Tim verifikator memeriksa kelengkapan data dan menginformasikan hasil melalui portal maupun WhatsApp.",
   },
   {
     step: "04",
     icon: ClipboardCheck,
     title: "Cetak Bukti & Daftar Ulang",
     description:
-      "Pantau hasil penerimaan di menu Cek Status, cetak bukti pendaftaran, dan lakukan daftar ulang.",
+      "Pantau status diterima serta penempatan kelas di menu Cek Status, cetak SK/Bukti, dan lakukan daftar ulang.",
   },
 ] as const;
 
@@ -96,7 +101,7 @@ const PERSYARATAN_CALON = [
   "Berusia minimal 6 tahun pada bulan Juli tahun pelajaran berjalan (atau sesuai ketentuan madrasah).",
   "Scan / foto Kartu Keluarga (KK) asli yang terbaca jelas.",
   "Scan / foto Akta Kelahiran calon murid.",
-  "Pas Foto calon murid terbaru latar merah atau biru.",
+  "Pas Foto calon murid terbaru berlatar merah atau biru.",
   "Ijazah / Surat Keterangan Lulus TK/RA (opsional jika sudah diterbitkan).",
   "Format dokumen JPG, PNG, atau PDF dengan ukuran maksimal 2 MB per file.",
 ] as const;
@@ -115,7 +120,7 @@ const FAQ_LIST = [
   {
     question: "Bagaimana cara memantau status penerimaan anak saya?",
     answer:
-      "Gunakan menu Cek Status dengan memasukkan Nomor Pendaftaran (SPMB-YYYY-XXXX) beserta NIK atau Tanggal Lahir calon murid untuk menjaga privasi data.",
+      "Gunakan menu Cek Status dengan memasukkan Nomor Pendaftaran (SPMB-YYYY-XXXX) beserta NIK atau Tanggal Lahir calon murid untuk melihat status verifikasi, kelas penempatan, dan mencetak bukti.",
   },
   {
     question: "Bagaimana jika ada kendala saat mengisi formulir?",
@@ -142,8 +147,8 @@ async function HeroWaveStatusCard() {
 
   if (!waveInfo.wave) {
     return (
-      <Card className="rounded-2xl border-border bg-card shadow-md">
-        <CardHeader className="border-b border-border bg-muted/40 pb-4">
+      <Card className="overflow-hidden rounded-3xl border-border/80 bg-card/95 shadow-xl ring-1 ring-primary/10 backdrop-blur-xs">
+        <CardHeader className="border-b border-border bg-gradient-to-br from-muted/60 to-card pb-5">
           <div className="flex items-center justify-between gap-2">
             <Badge variant="secondary">Informasi Gelombang</Badge>
             <span className="text-xs font-medium text-muted-foreground">
@@ -178,22 +183,28 @@ async function HeroWaveStatusCard() {
   const isFull = wave.sisaKuota === 0;
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-primary/25 bg-card shadow-md">
-      <CardHeader className="border-b border-border bg-primary px-6 py-5 text-primary-foreground">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge className="bg-accent text-accent-foreground">
+    <Card className="overflow-hidden rounded-3xl border-primary/25 bg-card shadow-xl ring-1 ring-accent/20">
+      <CardHeader className="relative overflow-hidden border-b border-primary/20 bg-gradient-to-br from-primary via-primary to-primary/90 px-6 py-6 text-primary-foreground">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-accent/25 blur-2xl"
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-2">
+          <Badge className="bg-accent text-accent-foreground shadow-xs">
             {waveInfo.isOpenForRegistration
               ? "Pendaftaran Dibuka"
               : waveInfo.closedReason === "QUOTA_FULL"
                 ? "Kuota Penuh"
                 : "Di Luar Jadwal"}
           </Badge>
-          <span className="text-xs font-medium text-primary-foreground/85">
+          <span className="rounded-full border border-primary-foreground/20 bg-primary-foreground/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
             TA {wave.tahunAjaran}
           </span>
         </div>
-        <CardTitle className="pt-2 text-xl font-bold">{wave.nama}</CardTitle>
-        <CardDescription className="flex items-center gap-1.5 text-xs text-primary-foreground/85">
+        <CardTitle className="relative pt-3 text-xl font-bold tracking-tight sm:text-2xl">
+          {wave.nama}
+        </CardTitle>
+        <CardDescription className="relative flex items-center gap-1.5 text-xs text-primary-foreground/90">
           <CalendarCheck2 className="size-3.5 shrink-0" />
           <span>
             {formatDateId(wave.tanggalMulai)} s.d.{" "}
@@ -204,26 +215,27 @@ async function HeroWaveStatusCard() {
 
       <CardContent className="space-y-5 p-6">
         {/* Progress Kuota */}
-        <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4">
+        <div className="space-y-2.5 rounded-2xl border border-border bg-muted/35 p-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+            <span className="flex items-center gap-1.5 font-semibold text-foreground">
               <Users className="size-4 text-primary" />
               <span>Keterisian Kuota</span>
             </span>
-            <span
+            <Badge
+              variant={isFull ? "destructive" : "secondary"}
               className={cn(
-                "font-bold",
-                isFull ? "text-destructive" : "text-primary"
+                "text-[11px] font-bold",
+                !isFull && "bg-primary/10 text-primary"
               )}
             >
               Sisa {wave.sisaKuota} kursi
-            </span>
+            </Badge>
           </div>
 
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
             <div
               className={cn(
-                "h-full transition-all",
+                "h-full rounded-full transition-all duration-500",
                 isFull
                   ? "bg-destructive"
                   : pct >= 80
@@ -234,42 +246,59 @@ async function HeroWaveStatusCard() {
             />
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
-            Terisi <span className="font-semibold text-foreground">{wave.terisiKuota}</span> dari{" "}
-            <span className="font-semibold text-foreground">{wave.kuota}</span> kuota murid
-          </p>
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <span>
+              Terisi{" "}
+              <span className="font-semibold text-foreground">
+                {wave.terisiKuota}
+              </span>{" "}
+              dari{" "}
+              <span className="font-semibold text-foreground">{wave.kuota}</span>{" "}
+              kuota
+            </span>
+            <span className="font-semibold text-foreground">{pct}%</span>
+          </div>
         </div>
 
         {/* Berkas Ringkas */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <div className="space-y-2.5">
+          <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
             Berkas Wajib Disiapkan
           </p>
-          <ul className="space-y-1.5 text-xs text-foreground">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
+          <ul className="space-y-2 text-xs text-foreground">
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="size-4 shrink-0 text-primary" />
               <span>Kartu Keluarga (KK) &amp; Akta Kelahiran</span>
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="size-4 shrink-0 text-primary" />
               <span>Pas Foto Calon Murid Terbaru</span>
             </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 className="size-4 shrink-0 text-primary" />
               <span>Ijazah / SKL TK atau RA (Opsional)</span>
             </li>
           </ul>
         </div>
 
         {waveInfo.isOpenForRegistration ? (
-          <Button size="lg" asChild className="w-full gap-2 font-semibold">
+          <Button
+            size="lg"
+            asChild
+            className="h-11 w-full gap-2 rounded-xl font-semibold shadow-sm"
+          >
             <Link href="/daftar">
               <span>Daftar Sekarang</span>
               <ArrowRight className="size-4" />
             </Link>
           </Button>
         ) : (
-          <Button variant="outline" size="lg" asChild className="w-full gap-2">
+          <Button
+            variant="outline"
+            size="lg"
+            asChild
+            className="h-11 w-full gap-2 rounded-xl"
+          >
             <Link href="/cek-status">
               <ClipboardCheck className="size-4 text-primary" />
               <span>Cek Status Pendaftaran</span>
@@ -281,44 +310,78 @@ async function HeroWaveStatusCard() {
   );
 }
 
-export default function LandingPage() {
-  const waMessage = encodeURIComponent(
-    "Assalamu'alaikum Panitia SPMB MI Bustanul Huda Dawuhan, saya ingin bertanya informasi pendaftaran murid baru."
+async function LandingJamLayanan() {
+  const settings = await getMadrasahSettings();
+  return (
+    <p className="text-muted-foreground">
+      {settings.jamLayanan} di {settings.namaMadrasah}.
+    </p>
   );
-  const waHref = `https://wa.me/6281234567890?text=${waMessage}`;
+}
 
+async function LandingWaButton() {
+  const settings = await getMadrasahSettings();
+  const waMessage = encodeURIComponent(
+    `Assalamu'alaikum Panitia SPMB ${settings.namaMadrasah}, saya ingin bertanya informasi pendaftaran murid baru.`
+  );
+  const waHref = `https://wa.me/${settings.noWaPanitia}?text=${waMessage}`;
+
+  return (
+    <Button
+      size="lg"
+      variant="outline"
+      asChild
+      className="h-11 w-full rounded-xl border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground sm:w-auto"
+    >
+      <a href={waHref} target="_blank" rel="noopener noreferrer">
+        <MessageCircle className="size-4" />
+        <span>Tanya Panitia (WA)</span>
+      </a>
+    </Button>
+  );
+}
+
+async function LandingFooter() {
+  const settings = await getMadrasahSettings();
+  return <PublicFooter settings={settings} />;
+}
+
+export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <PublicNavbar />
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border bg-card">
+        <section className="bg-madrasah-pattern relative overflow-hidden border-b border-border bg-card">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-28 -right-28 size-96 rounded-full bg-primary/10 blur-3xl"
+            className="pointer-events-none absolute -top-32 -right-32 size-[28rem] rounded-full bg-primary/12 blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-28 -left-24 size-80 rounded-full bg-accent/15 blur-3xl"
+            className="pointer-events-none absolute -bottom-32 -left-24 size-[24rem] rounded-full bg-accent/15 blur-3xl"
           />
 
-          <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+          <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
               <div className="space-y-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-accent text-accent-foreground">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Badge className="gap-1.5 rounded-full bg-accent px-3 py-1 text-accent-foreground shadow-2xs">
                     <Sparkles className="size-3.5" />
                     <span>SPMB Online 2026/2027</span>
                   </Badge>
-                  <Badge variant="outline" className="bg-background">
+                  <Badge
+                    variant="outline"
+                    className="rounded-full border-primary/25 bg-card/90 px-3 py-1 font-medium text-primary"
+                  >
                     MI Bustanul Huda Dawuhan
                   </Badge>
                 </div>
 
-                <h1 className="text-3xl leading-[1.15] font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                <h1 className="text-3xl leading-[1.14] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
                   Membentuk Generasi{" "}
-                  <span className="text-primary">
+                  <span className="text-primary underline decoration-accent/50 decoration-4 underline-offset-8">
                     Qur&apos;ani, Berakhlakul Karimah,
                   </span>{" "}
                   dan Unggul Prestasi.
@@ -326,20 +389,21 @@ export default function LandingPage() {
 
                 <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                   Portal resmi Sistem Penerimaan Murid Baru (SPMB) MI Bustanul
-                  Huda Dawuhan. Daftarkan putra-putri Anda secara mudah dari HP
-                  maupun laptop, unggah berkas tanpa antre, dan pantau hasil
-                  verifikasi panitia secara transparan.
+                  Huda Dawuhan. Daftarkan putra-putri Anda dengan mudah dari HP
+                  maupun laptop, unggah berkas secara aman tanpa antre, dan
+                  pantau kelulusan secara transparan.
                 </p>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Button
                     size="lg"
                     asChild
-                    className="h-11 w-full gap-2 px-6 font-semibold shadow-sm sm:w-auto"
+                    className="h-12 w-full gap-2 rounded-xl px-6 text-sm font-semibold shadow-md transition-transform hover:-translate-y-0.5 sm:w-auto"
                   >
                     <Link href="/daftar">
                       <FilePenLine className="size-4" />
                       <span>Isi Formulir Pendaftaran</span>
+                      <ArrowRight className="size-4" />
                     </Link>
                   </Button>
 
@@ -347,7 +411,7 @@ export default function LandingPage() {
                     size="lg"
                     variant="outline"
                     asChild
-                    className="h-11 w-full gap-2 bg-background px-6 sm:w-auto"
+                    className="h-12 w-full gap-2 rounded-xl border-primary/25 bg-card/90 px-6 text-sm shadow-2xs hover:bg-primary/5 sm:w-auto"
                   >
                     <Link href="/cek-status">
                       <ClipboardCheck className="size-4 text-primary" />
@@ -356,19 +420,25 @@ export default function LandingPage() {
                   </Button>
                 </div>
 
-                {/* Trust Indicators */}
-                <div className="grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-3">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <CheckCircle2 className="size-4 shrink-0 text-primary" />
-                    <span>100% Online dari HP &amp; Laptop</span>
+                {/* Highlight Pillar Strip */}
+                <div className="grid grid-cols-1 gap-3 border-t border-border/80 pt-6 sm:grid-cols-3">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-card/80 px-3.5 py-2.5 text-xs shadow-2xs">
+                    <Smartphone className="size-4 shrink-0 text-primary" />
+                    <span className="font-medium text-foreground">
+                      Mudah via HP &amp; Laptop
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-card/80 px-3.5 py-2.5 text-xs shadow-2xs">
                     <ShieldCheck className="size-4 shrink-0 text-primary" />
-                    <span>Arsip Berkas Aman &amp; Privat</span>
+                    <span className="font-medium text-foreground">
+                      Arsip Aman &amp; Terintegrasi EMIS
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <MessageCircle className="size-4 shrink-0 text-primary" />
-                    <span>Layanan Informasi via WhatsApp</span>
+                  <div className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-card/80 px-3.5 py-2.5 text-xs shadow-2xs">
+                    <MessageCircle className="size-4 shrink-0 text-accent" />
+                    <span className="font-medium text-foreground">
+                      Layanan Panitia via WhatsApp
+                    </span>
                   </div>
                 </div>
               </div>
@@ -377,7 +447,7 @@ export default function LandingPage() {
               <div>
                 <React.Suspense
                   fallback={
-                    <Card className="rounded-2xl border-border bg-card">
+                    <Card className="rounded-3xl border-border bg-card shadow-lg">
                       <CardContent className="p-8 text-center text-xs text-muted-foreground">
                         Memuat informasi gelombang &amp; kuota aktif...
                       </CardContent>
@@ -394,39 +464,51 @@ export default function LandingPage() {
         {/* Keunggulan Madrasah */}
         <section
           id="keunggulan"
-          className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8"
         >
-          <div className="mb-8 max-w-2xl space-y-2">
-            <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-              Mengapa MI Bustanul Huda Dawuhan
-            </p>
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Pendidikan Dasar Islami yang Seimbang &amp; Menyenangkan
-            </h2>
-            <p className="text-sm text-muted-foreground">
+          <div className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-bold tracking-wider text-primary uppercase">
+                Mengapa MI Bustanul Huda Dawuhan
+              </p>
+              <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                Pendidikan Dasar Islami yang Seimbang &amp; Menyenangkan
+              </h2>
+            </div>
+            <p className="max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
               Mengintegrasikan nilai keislaman Ahlussunnah wal Jama&apos;ah
               dengan pembelajaran aktif untuk bekal masa depan anak.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {KEUNGGULAN_MADRASAH.map((item) => {
               const Icon = item.icon;
               return (
                 <Card
                   key={item.title}
-                  className="rounded-2xl border-border bg-card shadow-xs transition-shadow hover:shadow-sm"
+                  className="group rounded-2xl border-border bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
                 >
-                  <CardContent className="space-y-3 p-6">
-                    <div className="inline-flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <Icon className="size-5" />
+                  <CardContent className="space-y-4 p-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                        <Icon className="size-5" />
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="bg-accent/10 text-[10px] font-semibold text-accent"
+                      >
+                        {item.tag}
+                      </Badge>
                     </div>
-                    <h3 className="text-base font-bold text-foreground">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {item.description}
-                    </p>
+                    <div className="space-y-1.5">
+                      <h3 className="text-base font-bold text-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {item.description}
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
               );
@@ -436,17 +518,22 @@ export default function LandingPage() {
 
         {/* Alur Pendaftaran */}
         <section id="alur" className="border-y border-border bg-card/70">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8">
+            <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-wider text-primary uppercase">
+                <p className="text-xs font-bold tracking-wider text-primary uppercase">
                   Alur Pendaftaran Online
                 </p>
-                <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                   4 Langkah Mudah Menjadi Murid Baru
                 </h2>
               </div>
-              <Button variant="outline" size="sm" asChild className="self-start sm:self-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                className="self-start border-primary/25 bg-card sm:self-auto"
+              >
                 <Link href="/daftar">
                   <span>Mulai Langkah 1</span>
                   <ArrowRight className="size-4 text-primary" />
@@ -454,46 +541,58 @@ export default function LandingPage() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {ALUR_PENDAFTARAN.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Card
-                    key={item.step}
-                    className="rounded-2xl border-border bg-card shadow-xs"
-                  >
-                    <CardContent className="space-y-3.5 p-6">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">
-                          {item.step}
-                        </span>
-                        <Icon className="size-5 text-muted-foreground" />
-                      </div>
-                      <h3 className="text-base font-bold text-foreground">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {item.description}
-                      </p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+            <div className="relative">
+              {/* Garis konektor timeline desktop */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-11 right-12 left-12 hidden h-0.5 bg-gradient-to-r from-primary/20 via-primary/40 to-accent/30 lg:block"
+              />
+
+              <div className="relative grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {ALUR_PENDAFTARAN.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Card
+                      key={item.step}
+                      className="rounded-2xl border-border bg-card shadow-xs transition-all duration-300 hover:border-primary/35 hover:shadow-md"
+                    >
+                      <CardContent className="space-y-4 p-6">
+                        <div className="flex items-center justify-between">
+                          <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary text-xs font-extrabold text-primary-foreground shadow-sm ring-4 ring-card">
+                            {item.step}
+                          </span>
+                          <div className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                            <Icon className="size-4" />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <h3 className="text-base font-bold text-foreground">
+                            {item.title}
+                          </h3>
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            {item.description}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Persyaratan & FAQ */}
+        {/* Persyaratan & FAQ Accordion */}
         <section
           id="persyaratan"
-          className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8"
         >
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             {/* Persyaratan */}
             <Card className="rounded-2xl border-border bg-card shadow-xs">
               <CardHeader>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                     <FileCheck2 className="size-5" />
                   </div>
                   <div>
@@ -521,26 +620,32 @@ export default function LandingPage() {
 
                 <Separator />
 
-                <div className="flex items-start gap-2.5 rounded-xl border border-accent/30 bg-accent/10 p-3.5 text-xs text-foreground">
+                <div className="flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 p-4 text-xs text-foreground">
                   <Clock className="mt-0.5 size-4 shrink-0 text-accent" />
-                  <div>
+                  <div className="space-y-0.5">
                     <p className="font-semibold">
                       Jam Layanan Verifikasi &amp; Sekretariat
                     </p>
-                    <p className="text-muted-foreground">
-                      Senin – Sabtu pukul 07.30 – 13.00 WIB di MI Bustanul Huda
-                      Dawuhan.
-                    </p>
+                    <React.Suspense
+                      fallback={
+                        <p className="text-muted-foreground">
+                          Senin – Sabtu pukul 07.30 – 13.00 WIB di MI Bustanul
+                          Huda Dawuhan.
+                        </p>
+                      }
+                    >
+                      <LandingJamLayanan />
+                    </React.Suspense>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* FAQ */}
+            {/* FAQ Interaktif */}
             <Card className="rounded-2xl border-border bg-card shadow-xs">
               <CardHeader>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-accent/15 text-accent">
                     <HelpCircle className="size-5" />
                   </div>
                   <div>
@@ -548,24 +653,26 @@ export default function LandingPage() {
                       Pertanyaan yang Sering Diajukan
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Informasi penting untuk orang tua / wali murid baru.
+                      Klik pertanyaan untuk melihat jawaban lengkap panitia.
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                {FAQ_LIST.map((faq) => (
-                  <div
+                {FAQ_LIST.map((faq, idx) => (
+                  <details
                     key={faq.question}
-                    className="space-y-1 rounded-xl border border-border bg-background/60 p-3.5"
+                    open={idx === 0}
+                    className="group rounded-xl border border-border bg-background/70 transition-colors open:border-primary/30 open:bg-primary/5"
                   >
-                    <p className="text-xs font-semibold text-foreground sm:text-sm">
-                      {faq.question}
-                    </p>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-xs font-semibold text-foreground sm:text-sm">
+                      <span>{faq.question}</span>
+                      <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 group-open:text-primary" />
+                    </summary>
+                    <div className="px-4 pb-4 text-xs leading-relaxed text-muted-foreground">
                       {faq.answer}
-                    </p>
-                  </div>
+                    </div>
+                  </details>
                 ))}
               </CardContent>
             </Card>
@@ -573,32 +680,36 @@ export default function LandingPage() {
         </section>
 
         {/* Bottom CTA Banner */}
-        <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-primary p-6 text-primary-foreground shadow-md sm:p-10">
+        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 sm:pb-18 lg:px-8">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-primary/90 p-7 text-primary-foreground shadow-xl ring-1 ring-accent/25 sm:p-11">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-accent/25 blur-2xl"
+              className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-accent/25 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 -left-16 size-64 rounded-full bg-primary-foreground/10 blur-2xl"
             />
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl space-y-2">
-                <Badge className="bg-accent text-accent-foreground">
-                  Penerimaan Murid Baru
+              <div className="max-w-2xl space-y-2.5">
+                <Badge className="bg-accent text-accent-foreground shadow-2xs">
+                  Penerimaan Murid Baru 2026/2027
                 </Badge>
-                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   Siap Mendaftarkan Putra-Putri Anda?
                 </h2>
-                <p className="text-xs leading-relaxed text-primary-foreground/85 sm:text-sm">
+                <p className="text-xs leading-relaxed text-primary-foreground/90 sm:text-sm">
                   Lakukan pendaftaran sekarang sebelum kuota gelombang terpenuhi,
-                  atau hubungi panitia bila membutuhkan bantuan pengisian.
+                  atau hubungi panitia bila membutuhkan pendampingan pengisian.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button
                   size="lg"
                   variant="secondary"
                   asChild
-                  className="w-full font-semibold sm:w-auto"
+                  className="h-11 w-full rounded-xl font-semibold shadow-sm sm:w-auto"
                 >
                   <Link href="/daftar">
                     <FilePenLine className="size-4 text-primary" />
@@ -606,91 +717,18 @@ export default function LandingPage() {
                   </Link>
                 </Button>
 
-                <Button
-                  size="lg"
-                  variant="outline"
-                  asChild
-                  className="w-full border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground sm:w-auto"
-                >
-                  <a href={waHref} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle className="size-4" />
-                    <span>Tanya Panitia (WA)</span>
-                  </a>
-                </Button>
+                <React.Suspense fallback={null}>
+                  <LandingWaButton />
+                </React.Suspense>
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.3fr_1fr_1fr]">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <GraduationCap className="size-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-foreground">
-                    MI Bustanul Huda Dawuhan
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Sistem Penerimaan Murid Baru (SPMB)
-                  </p>
-                </div>
-              </div>
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
-                <span>
-                  Desa Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah
-                </span>
-              </p>
-            </div>
-
-            <div className="space-y-2.5 text-xs">
-              <p className="font-semibold text-foreground uppercase">
-                Tautan SPMB
-              </p>
-              <div className="flex flex-col gap-2 text-muted-foreground">
-                <Link href="/daftar" className="hover:text-primary">
-                  Formulir Pendaftaran
-                </Link>
-                <Link href="/cek-status" className="hover:text-primary">
-                  Cek Status &amp; Cetak Bukti
-                </Link>
-                <Link href="/login" className="hover:text-primary">
-                  Portal Panitia / Admin
-                </Link>
-              </div>
-            </div>
-
-            <div className="space-y-2.5 text-xs">
-              <p className="font-semibold text-foreground uppercase">
-                Kontak Panitia
-              </p>
-              <p className="text-muted-foreground">
-                Layanan informasi orang tua/wali melalui WhatsApp dan kantor
-                sekretariat madrasah.
-              </p>
-              <Button variant="outline" size="sm" asChild>
-                <a href={waHref} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="size-3.5 text-primary" />
-                  <span>Hubungi via WhatsApp</span>
-                </a>
-              </Button>
-            </div>
-          </div>
-
-          <Separator className="my-6" />
-
-          <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 MI Bustanul Huda Dawuhan. Seluruh hak cipta dilindungi.</p>
-            <p>Portal SPMB Online • Tema Madrasah Modern</p>
-          </div>
-        </div>
-      </footer>
+      <React.Suspense fallback={<PublicFooter />}>
+        <LandingFooter />
+      </React.Suspense>
     </div>
   );
 }

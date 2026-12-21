@@ -6,7 +6,7 @@ import { ShieldCheck } from "lucide-react";
  */
 export function AdminFooter() {
   return (
-    <footer className="mt-auto border-t border-border bg-card/80">
+    <footer className="mt-auto border-t border-border bg-card/80 print:hidden">
       <div className="flex w-full flex-col gap-3 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold text-foreground">

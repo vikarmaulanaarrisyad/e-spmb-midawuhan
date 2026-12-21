@@ -9,8 +9,9 @@ import {
   GraduationCap,
   LogIn,
   Menu,
+  Sparkles,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { IslamicRunningText } from "@/components/molecules/islamic-running-text";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -20,6 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 
 const SECTION_LINKS = [
   { href: "/#keunggulan", label: "Keunggulan" },
@@ -40,22 +42,54 @@ const PUBLIC_LINKS = [
   },
 ] as const;
 
+/**
+ * Navbar portal publik dengan top-bar hikmah Islami, frosted glass header,
+ * navigasi responsif, dan akses cepat ke pendaftaran & panel panitia.
+ */
 export function PublicNavbar() {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xs print:hidden">
+    <header className="sticky top-0 z-30 border-b border-border/80 bg-card/85 backdrop-blur-md print:hidden">
+      {/* Top Bar Nuansa Madrasah Modern */}
+      <div className="border-b border-primary/15 bg-gradient-to-r from-primary/10 via-primary/5 to-accent/10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 sm:px-6 lg:px-8">
+          <div className="flex shrink-0 items-center gap-2 text-xs">
+            <span
+              lang="ar"
+              dir="rtl"
+              className="font-arabic text-sm font-bold text-primary"
+            >
+              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            </span>
+            <span className="hidden text-muted-foreground sm:inline">•</span>
+            <span className="hidden items-center gap-1 font-medium text-muted-foreground sm:inline-flex">
+              <Sparkles className="size-3 text-accent" />
+              Portal Resmi SPMB TA 2026/2027
+            </span>
+          </div>
+
+          <div className="hidden min-w-0 flex-1 pl-4 md:block">
+            <IslamicRunningText
+              variant="bar"
+              className="h-6 border-0 bg-transparent px-0"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Navigation Row */}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+        <Link href="/" className="group flex min-w-0 items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/85 text-primary-foreground shadow-sm ring-2 ring-accent/25 transition-transform duration-200 group-hover:scale-105">
             <GraduationCap className="size-5" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-foreground">
               SPMB MI Dawuhan
             </p>
-            <p className="truncate text-[11px] text-muted-foreground">
+            <p className="truncate text-[11px] font-medium text-muted-foreground">
               MI Bustanul Huda Dawuhan
             </p>
           </div>
@@ -68,13 +102,16 @@ export function PublicNavbar() {
         >
           {SECTION_LINKS.map((item) => (
             <Button key={item.href} variant="ghost" size="sm" asChild>
-              <Link href={item.href} className="text-muted-foreground">
+              <Link
+                href={item.href}
+                className="text-muted-foreground hover:text-foreground"
+              >
                 {item.label}
               </Link>
             </Button>
           ))}
 
-          <div className="mx-1.5 h-5 w-px bg-border" aria-hidden="true" />
+          <div className="mx-2 h-5 w-px bg-border" aria-hidden="true" />
 
           {PUBLIC_LINKS.map((item) => {
             const Icon = item.icon;
@@ -86,6 +123,7 @@ export function PublicNavbar() {
                 variant={active ? "default" : "ghost"}
                 size="sm"
                 asChild
+                className={cn(active && "shadow-xs")}
               >
                 <Link href={item.href}>
                   <Icon className="size-4" />
@@ -95,7 +133,12 @@ export function PublicNavbar() {
             );
           })}
 
-          <Button variant="outline" size="sm" asChild className="ml-1 bg-background">
+          <Button
+            variant="outline"
+            size="sm"
+            asChild
+            className="ml-1.5 border-primary/25 bg-background/90 hover:border-primary/50 hover:bg-primary/5"
+          >
             <Link href="/login">
               <LogIn className="size-4 text-primary" />
               <span>Portal Panitia</span>
@@ -105,14 +148,10 @@ export function PublicNavbar() {
 
         {/* Tablet/Mobile Quick Actions + Drawer */}
         <div className="flex items-center gap-2 lg:hidden">
-          <Button
-            size="sm"
-            asChild
-            className="hidden sm:inline-flex"
-          >
+          <Button size="sm" asChild className="hidden shadow-xs sm:inline-flex">
             <Link href="/daftar">
               <FilePenLine className="size-4" />
-              <span>Daftar</span>
+              <span>Daftar Sekarang</span>
             </Link>
           </Button>
 
@@ -123,6 +162,7 @@ export function PublicNavbar() {
                 variant="outline"
                 size="icon-sm"
                 aria-label="Buka menu navigasi"
+                className="bg-background"
               >
                 <Menu className="size-4" />
               </Button>

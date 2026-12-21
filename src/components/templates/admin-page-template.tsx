@@ -37,7 +37,7 @@ export function AdminPageTemplate({
         className
       )}
     >
-      <header className="flex flex-col gap-4">
+      <header className="flex flex-col gap-4 print:hidden">
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"

@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { PendaftaranForm } from "@/features/pendaftaran/components/pendaftaran-form";
 import { getPublicRegistrationWaveInfo } from "@/features/pendaftaran/service";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
+import { PublicFooter } from "@/components/organisms/public-footer";
 import { PublicNavbar } from "@/components/organisms/public-navbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,18 +115,23 @@ async function DaftarContent() {
   );
 }
 
+async function DaftarFooter() {
+  const settings = await getMadrasahSettings();
+  return <PublicFooter settings={settings} />;
+}
+
 export default function DaftarPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <PublicNavbar />
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-2 text-center sm:text-left print:hidden">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             <CheckCircle2 className="size-3.5" />
             <span>Formulir Resmi SPMB Online</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             Pendaftaran Murid Baru
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -145,6 +152,10 @@ export default function DaftarPage() {
           <DaftarContent />
         </React.Suspense>
       </main>
+
+      <React.Suspense fallback={<PublicFooter />}>
+        <DaftarFooter />
+      </React.Suspense>
     </div>
   );
 }

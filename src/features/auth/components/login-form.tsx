@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { loginAction } from "@/features/auth/actions";
 import { loginSchema, type LoginInput } from "@/features/auth/schema";
+import { swalClose, swalError, swalLoading, swalToast } from "@/lib/swal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,16 +66,31 @@ export function LoginForm({ callbackUrl, authError }: LoginFormProps) {
 
   const onSubmit = async (values: LoginInput) => {
     setServerError(null);
-    const result = await loginAction(values, callbackUrl);
+    swalLoading(
+      "Memverifikasi Akun...",
+      "Sedang memeriksa kredensial dan hak akses panitia."
+    );
+    try {
+      const result = await loginAction(values, callbackUrl);
+      swalClose();
 
-    if (!result.success) {
-      setServerError(result.error ?? "Gagal masuk ke sistem.");
-      return;
+      if (!result.success) {
+        const message = result.error ?? "Gagal masuk ke sistem.";
+        setServerError(message);
+        await swalError("Gagal Masuk ke Sistem", message);
+        return;
+      }
+
+      setIsRedirecting(true);
+      swalToast("success", "Berhasil masuk ke Panel Panitia SPMB");
+      router.push(result.data?.redirectTo ?? "/admin");
+      router.refresh();
+    } catch {
+      swalClose();
+      const fallback = "Terjadi kendala saat menghubungi server login.";
+      setServerError(fallback);
+      await swalError("Kendala Koneksi", fallback);
     }
-
-    setIsRedirecting(true);
-    router.push(result.data?.redirectTo ?? "/admin");
-    router.refresh();
   };
 
   return (

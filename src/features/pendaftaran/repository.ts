@@ -285,3 +285,106 @@ export async function findPendaftarStatusByNomorAndIdentity(
     select: PUBLIC_PENDAFTAR_SELECT,
   });
 }
+
+export interface WaliResubmitTargetRecord {
+  id: string;
+  nomorPendaftaran: string;
+  namaLengkap: string;
+  status: StatusPendaftaran;
+  driveFolderId: string | null;
+  gelombang: {
+    tahunAjaran: string;
+  };
+  dokumen: Array<{
+    id: string;
+    jenis: JenisDokumen;
+    driveFileId: string;
+  }>;
+}
+
+export async function findPendaftarForWaliResubmit(
+  nomorPendaftaran: string,
+  identity:
+    | { type: "nik"; nik: string }
+    | { type: "dob"; startOfDay: Date; endOfDay: Date }
+): Promise<WaliResubmitTargetRecord | null> {
+  const where: Prisma.PendaftarWhereInput =
+    identity.type === "nik"
+      ? { nomorPendaftaran, nik: identity.nik }
+      : {
+          nomorPendaftaran,
+          tanggalLahir: {
+            gte: identity.startOfDay,
+            lte: identity.endOfDay,
+          },
+        };
+
+  return prisma.pendaftar.findFirst({
+    where,
+    select: {
+      id: true,
+      nomorPendaftaran: true,
+      namaLengkap: true,
+      status: true,
+      driveFolderId: true,
+      gelombang: {
+        select: { tahunAjaran: true },
+      },
+      dokumen: {
+        select: {
+          id: true,
+          jenis: true,
+          driveFileId: true,
+        },
+      },
+    },
+  });
+}
+
+export async function applyWaliResubmitTransaction(params: {
+  pendaftarId: string;
+  driveFolderId: string;
+  uploadedDocs: CreateDokumenDbInput[];
+}): Promise<PendaftarPublicRecord> {
+  return prisma.$transaction(async (tx) => {
+    for (const doc of params.uploadedDocs) {
+      await tx.dokumenPendaftar.upsert({
+        where: {
+          pendaftarId_jenis: {
+            pendaftarId: params.pendaftarId,
+            jenis: doc.jenis,
+          },
+        },
+        update: {
+          namaFile: doc.namaFile,
+          mimeType: doc.mimeType,
+          ukuranByte: doc.ukuranByte,
+          driveFileId: doc.driveFileId,
+          status: "BELUM_DIVERIFIKASI",
+          catatan: null,
+        },
+        create: {
+          pendaftarId: params.pendaftarId,
+          jenis: doc.jenis,
+          namaFile: doc.namaFile,
+          mimeType: doc.mimeType,
+          ukuranByte: doc.ukuranByte,
+          driveFileId: doc.driveFileId,
+          status: "BELUM_DIVERIFIKASI",
+        },
+      });
+    }
+
+    return tx.pendaftar.update({
+      where: { id: params.pendaftarId },
+      data: {
+        driveFolderId: params.driveFolderId,
+        status: "MENUNGGU_VERIFIKASI",
+        submittedAt: new Date(),
+        catatanVerifikasi:
+          "Berkas perbaikan telah diunggah oleh wali murid melalui portal Cek Status.",
+      },
+      select: PUBLIC_PENDAFTAR_SELECT,
+    });
+  });
+}

@@ -121,3 +121,55 @@ export const userTableQuerySchema = z.object({
 });
 
 export type UserTableQueryInput = z.infer<typeof userTableQuerySchema>;
+
+export const madrasahSettingsSchema = z.object({
+  namaMadrasah: z
+    .string()
+    .trim()
+    .min(3, "Nama madrasah minimal 3 karakter.")
+    .max(120, "Nama madrasah maksimal 120 karakter."),
+  npsn: z
+    .string()
+    .trim()
+    .min(4, "NPSN minimal 4 karakter.")
+    .max(20, "NPSN maksimal 20 karakter."),
+  alamatMadrasah: z
+    .string()
+    .trim()
+    .min(5, "Alamat madrasah minimal 5 karakter.")
+    .max(250, "Alamat madrasah maksimal 250 karakter."),
+  noWaPanitia: z
+    .string()
+    .trim()
+    .regex(
+      /^(\+62|62|0)8[1-9][0-9]{7,12}$/,
+      "Nomor WhatsApp panitia harus format Indonesia (contoh: 081234567890 atau 6281234567890)."
+    ),
+  jamLayanan: z
+    .string()
+    .trim()
+    .min(3, "Jam layanan wajib diisi.")
+    .max(120, "Jam layanan maksimal 120 karakter."),
+  tahunAjaranAktif: z
+    .string()
+    .trim()
+    .regex(/^\d{4}\/\d{4}$/, "Format tahun ajaran harus YYYY/YYYY (contoh: 2026/2027)."),
+  namaKepalaMadrasah: z
+    .string()
+    .trim()
+    .min(3, "Nama Kepala Madrasah minimal 3 karakter.")
+    .max(120, "Nama Kepala Madrasah maksimal 120 karakter."),
+  nipKepalaMadrasah: z
+    .string()
+    .trim()
+    .max(30, "NIP maksimal 30 karakter.")
+    .default("-"),
+  namaKetuaPanitia: z
+    .string()
+    .trim()
+    .min(3, "Nama Ketua Panitia minimal 3 karakter.")
+    .max(120, "Nama Ketua Panitia maksimal 120 karakter."),
+});
+
+export type MadrasahSettingsInput = z.input<typeof madrasahSettingsSchema>;
+export type MadrasahSettingsValues = z.output<typeof madrasahSettingsSchema>;

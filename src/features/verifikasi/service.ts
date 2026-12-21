@@ -52,22 +52,37 @@ export interface DashboardQuotaWaveItem {
 
 export interface DashboardStatsData {
   totalPendaftar: number;
+  lakiLaki: number;
+  perempuan: number;
+  diterimaLakiLaki: number;
+  diterimaPerempuan: number;
   draft: number;
   menungguVerifikasi: number;
   perluPerbaikan: number;
   terverifikasi: number;
   diterima: number;
   ditolak: number;
+  sudahDaftarUlang: number;
+  sudahKelas: number;
   totalKuotaAktif: number;
   totalSisaKuotaAktif: number;
   waves: DashboardQuotaWaveItem[];
+  teacherBreakdown: Array<{
+    key: string;
+    label: string;
+    roleLabel: string;
+    total: number;
+    diterima: number;
+  }>;
   recentPendaftars: Array<{
     id: string;
     nomorPendaftaran: string;
     namaLengkap: string;
+    jenisKelamin: JenisKelamin;
     status: StatusPendaftaran;
     createdAt: string;
     gelombangNama: string;
+    penanggungJawabName: string | null;
   }>;
 }
 
@@ -237,22 +252,31 @@ export async function getDashboardStats(
 
   return {
     totalPendaftar: summary.totalPendaftar,
+    lakiLaki: summary.lakiLaki,
+    perempuan: summary.perempuan,
+    diterimaLakiLaki: summary.diterimaLakiLaki,
+    diterimaPerempuan: summary.diterimaPerempuan,
     draft: summary.draft,
     menungguVerifikasi: summary.menungguVerifikasi,
     perluPerbaikan: summary.perluPerbaikan,
     terverifikasi: summary.terverifikasi,
     diterima: summary.diterima,
     ditolak: summary.ditolak,
+    sudahDaftarUlang: summary.sudahDaftarUlang,
+    sudahKelas: summary.sudahKelas,
     totalKuotaAktif,
     totalSisaKuotaAktif,
     waves,
+    teacherBreakdown: summary.teacherBreakdown,
     recentPendaftars: summary.recentPendaftars.map((item) => ({
       id: item.id,
       nomorPendaftaran: item.nomorPendaftaran,
       namaLengkap: item.namaLengkap,
+      jenisKelamin: item.jenisKelamin,
       status: item.status,
       createdAt: item.createdAt.toISOString(),
       gelombangNama: item.gelombang.nama,
+      penanggungJawabName: item.penanggungJawab?.name ?? null,
     })),
   };
 }
@@ -614,10 +638,15 @@ function formatDateIdShort(date: Date): string {
  */
 export async function generateAcceptedPendaftarExcelBuffer(
   gelombangId?: string,
-  actorUserId?: string
+  actorUserId?: string,
+  kelas?: string
 ): Promise<{ buffer: Buffer; filename: string; totalRows: number }> {
   const normalizedGelombangId = gelombangId?.trim() || undefined;
-  const rows = await findAcceptedPendaftarForExport(normalizedGelombangId);
+  const normalizedKelas = kelas?.trim() || undefined;
+  const rows = await findAcceptedPendaftarForExport(
+    normalizedGelombangId,
+    normalizedKelas
+  );
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "SPMB MI Bustanul Huda Dawuhan";
@@ -824,7 +853,11 @@ export async function generateAcceptedPendaftarExcelBuffer(
   const rawBuffer = await workbook.xlsx.writeBuffer();
   const buffer = Buffer.from(rawBuffer);
   const dateStamp = new Date().toISOString().slice(0, 10);
-  const filename = `SPMB_Diterima_MI_Bustanul_Huda_${dateStamp}.xlsx`;
+  const kelasTag =
+    normalizedKelas && normalizedKelas !== "ALL"
+      ? `_Kelas_${normalizedKelas.replace(/[^A-Za-z0-9_-]/g, "")}`
+      : "";
+  const filename = `SPMB_Diterima_MI_Bustanul_Huda${kelasTag}_${dateStamp}.xlsx`;
 
   if (actorUserId) {
     await runInTransaction(async (tx) => {
@@ -837,6 +870,7 @@ export async function generateAcceptedPendaftarExcelBuffer(
         details: {
           filename,
           gelombangFilter: normalizedGelombangId ?? "ALL",
+          kelasFilter: normalizedKelas ?? "ALL",
           totalRows: rows.length,
         },
       });

@@ -17,7 +17,12 @@ import type {
   StatusDokumen,
   StatusPendaftaran,
 } from "@/generated/prisma/client";
+import { WaliResubmitCard } from "@/features/pendaftaran/components/wali-resubmit-card";
 import type { PendaftaranReceiptData } from "@/features/pendaftaran/service";
+import {
+  DEFAULT_MADRASAH_SETTINGS,
+  type MadrasahSettingsData,
+} from "@/features/pengaturan/service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -29,6 +34,12 @@ export interface PendaftaranReceiptCardProps {
   isNewSubmission?: boolean;
   /** Nomor WhatsApp panitia format internasional tanpa `+` (mis. `6281234567890`). */
   panitiaWhatsappNumber?: string;
+  madrasahSettings?: MadrasahSettingsData;
+  verifiedIdentity?: {
+    nomorPendaftaran: string;
+    verifikasiIdentitas: string;
+  } | null;
+  onResubmitted?: (updated: PendaftaranReceiptData) => void;
 }
 
 const DEFAULT_PANITIA_WA = "6281234567890";
@@ -114,12 +125,17 @@ function ReceiptRow({
 export function PendaftaranReceiptCard({
   data,
   isNewSubmission = false,
-  panitiaWhatsappNumber = DEFAULT_PANITIA_WA,
+  panitiaWhatsappNumber,
+  madrasahSettings = DEFAULT_MADRASAH_SETTINGS,
+  verifiedIdentity = null,
+  onResubmitted,
 }: PendaftaranReceiptCardProps) {
+  const effectiveWa =
+    panitiaWhatsappNumber ?? madrasahSettings.noWaPanitia ?? DEFAULT_PANITIA_WA;
   const whatsappMessage = encodeURIComponent(
-    `Assalamu'alaikum Panitia SPMB MI Bustanul Huda Dawuhan.\nSaya wali murid dari *${data.namaLengkap}* (No. Pendaftaran: *${data.nomorPendaftaran}*) ingin mengonfirmasi status pendaftaran.`
+    `Assalamu'alaikum Panitia SPMB ${madrasahSettings.namaMadrasah}.\nSaya wali murid dari *${data.namaLengkap}* (No. Pendaftaran: *${data.nomorPendaftaran}*) ingin mengonfirmasi status pendaftaran.`
   );
-  const whatsappHref = `https://wa.me/${panitiaWhatsappNumber}?text=${whatsappMessage}`;
+  const whatsappHref = `https://wa.me/${effectiveWa}?text=${whatsappMessage}`;
 
   const statusBadgeVariant =
     data.status === "DITOLAK"
@@ -409,12 +425,12 @@ export function PendaftaranReceiptCard({
               <p className="font-semibold text-foreground">Catatan Penting:</p>
               <p>
                 Bukti pendaftaran ini sah sebagai tanda terima pendaftaran online
-                SPMB MI Bustanul Huda Dawuhan. Harap membawa berkas asli saat
-                jadwal daftar ulang.
+                SPMB {madrasahSettings.namaMadrasah}. Harap membawa berkas asli
+                saat jadwal daftar ulang.
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <p>Panitia SPMB MI Bustanul Huda Dawuhan</p>
+              <p>{madrasahSettings.namaKetuaPanitia}</p>
               <p className="mt-8 font-medium text-foreground">
                 Terdaftar secara elektronik
               </p>
@@ -422,6 +438,17 @@ export function PendaftaranReceiptCard({
           </div>
         </CardContent>
       </Card>
+
+      {data.status === "PERLU_PERBAIKAN" &&
+        verifiedIdentity &&
+        onResubmitted && (
+          <WaliResubmitCard
+            nomorPendaftaran={verifiedIdentity.nomorPendaftaran}
+            verifikasiIdentitas={verifiedIdentity.verifikasiIdentitas}
+            existingDocs={data.dokumen}
+            onResubmitted={onResubmitted}
+          />
+        )}
     </div>
   );
 }

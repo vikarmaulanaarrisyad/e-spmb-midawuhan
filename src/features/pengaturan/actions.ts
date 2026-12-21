@@ -6,6 +6,7 @@ import {
   createPanitiaUserSchema,
   deletePanitiaUserSchema,
   deleteRolePanitiaSchema,
+  madrasahSettingsSchema,
   rolePanitiaFormSchema,
   roleTableQuerySchema,
   updatePanitiaUserSchema,
@@ -14,6 +15,7 @@ import {
   type CreatePanitiaUserInput,
   type DeletePanitiaUserInput,
   type DeleteRolePanitiaInput,
+  type MadrasahSettingsInput,
   type RolePanitiaFormInput,
   type RoleTableQueryInput,
   type UpdatePanitiaUserInput,
@@ -27,8 +29,10 @@ import {
   deleteRolePanitia,
   getRoleTableData,
   getUserTableData,
+  updateMadrasahSettings,
   updatePanitiaUser,
   updateRolePanitia,
+  type MadrasahSettingsData,
   type PanitiaUserListItem,
   type RolePanitiaListItem,
   type RoleTableResult,
@@ -317,6 +321,44 @@ export async function deletePanitiaUserAction(
     return {
       success: false,
       error: extractSafeError(error, "Gagal menghapus akun panitia."),
+    };
+  }
+}
+
+export async function updateMadrasahSettingsAction(
+  rawInput: MadrasahSettingsInput
+): Promise<ActionResponse<MadrasahSettingsData>> {
+  const adminUser = await getAuthorizedAdminUser("ROLE_USER_MANAGE");
+  if (!adminUser) {
+    return {
+      success: false,
+      error:
+        "Akses ditolak. Anda tidak memiliki izin memperbarui profil madrasah.",
+    };
+  }
+
+  const parsed = madrasahSettingsSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ?? "Data profil madrasah tidak valid.",
+    };
+  }
+
+  try {
+    const saved = await updateMadrasahSettings(parsed.data, adminUser.id);
+    revalidatePengaturanPaths();
+    revalidatePath("/");
+    revalidatePath("/daftar");
+    revalidatePath("/cek-status");
+    revalidatePath("/admin/diterima");
+    return { success: true, data: saved };
+  } catch (error: unknown) {
+    console.error("[updateMadrasahSettingsAction] Error:", error);
+    return {
+      success: false,
+      error: extractSafeError(error, "Gagal menyimpan pengaturan madrasah."),
     };
   }
 }

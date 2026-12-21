@@ -34,6 +34,14 @@ import {
   hasPermission,
   type PermissionKey,
 } from "@/lib/permissions";
+import {
+  swalClose,
+  swalConfirm,
+  swalError,
+  swalLoading,
+  swalSuccess,
+  swalToast,
+} from "@/lib/swal";
 import { ImportPendaftarDialog } from "@/features/pendaftar-admin/components/import-pendaftar-dialog";
 import {
   bulkAdvanceStageAction,
@@ -234,16 +242,19 @@ function VerificationDrawerActions({
   const onSubmit = async (values: UpdateStatusPendaftarInput) => {
     setSubmitError(null);
     setSubmitSuccess(null);
+    swalToast("info", "Menyimpan keputusan verifikasi...", 1800);
 
     const response = await updateStatusPendaftarAction(values);
     if (!response.success || !response.data) {
-      setSubmitError(response.error ?? "Gagal memperbarui status pendaftar.");
+      const msg = response.error ?? "Gagal memperbarui status pendaftar.";
+      setSubmitError(msg);
+      swalToast("error", msg);
       return;
     }
 
-    setSubmitSuccess(
-      `Status diperbarui menjadi ${STATUS_LABELS[response.data.status]}.`
-    );
+    const msg = `Status diperbarui menjadi ${STATUS_LABELS[response.data.status]}.`;
+    setSubmitSuccess(msg);
+    swalToast("success", msg);
     onUpdated(response.data);
   };
 
@@ -579,33 +590,43 @@ export function PendaftarVerificationView({
       return;
     }
 
+    const target = deletingItem;
     setIsDeleting(true);
+    setDeletingItem(null);
     setFeedbackError(null);
     setFeedbackSuccess(null);
-
-    const response = await deletePendaftarAction({
-      pendaftarId: deletingItem.id,
-    });
-    setIsDeleting(false);
-
-    if (!response.success) {
-      setFeedbackError(response.error ?? "Gagal menghapus pendaftar.");
-      setDeletingItem(null);
-      return;
-    }
-
-    setFeedbackSuccess(
-      `Data pendaftar ${deletingItem.nomorPendaftaran} (${deletingItem.namaLengkap}) berhasil dihapus beserta berkasnya.`
+    swalLoading(
+      "Menghapus Data Pendaftar...",
+      `Membersihkan arsip Google Drive dan database untuk ${target.namaLengkap}.`
     );
-    if (selectedApplicant?.id === deletingItem.id) {
-      setDrawerOpen(false);
-      setSelectedApplicant(null);
-    }
-    setDeletingItem(null);
-    if (tableData.items.length === 1 && pagination.pageIndex > 0) {
-      setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
-    } else {
-      await fetchTableData();
+
+    try {
+      const response = await deletePendaftarAction({
+        pendaftarId: target.id,
+      });
+      swalClose();
+
+      if (!response.success) {
+        const msg = response.error ?? "Gagal menghapus pendaftar.";
+        setFeedbackError(msg);
+        await swalError("Gagal Menghapus Data", msg);
+        return;
+      }
+
+      const msg = `Data pendaftar ${target.nomorPendaftaran} (${target.namaLengkap}) berhasil dihapus beserta berkasnya.`;
+      setFeedbackSuccess(msg);
+      if (selectedApplicant?.id === target.id) {
+        setDrawerOpen(false);
+        setSelectedApplicant(null);
+      }
+      if (tableData.items.length === 1 && pagination.pageIndex > 0) {
+        setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
+      } else {
+        await fetchTableData();
+      }
+      await swalSuccess("Pendaftar Dihapus", msg);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -619,6 +640,10 @@ export function PendaftarVerificationView({
   const handleExportExcel = async () => {
     setFeedbackError(null);
     setIsExporting(true);
+    swalLoading(
+      "Menyiapkan Export Excel...",
+      "Mengumpulkan data murid diterima format EMIS 4.0 & RDM."
+    );
     try {
       const response = await fetch(exportUrl);
       if (!response.ok) {
@@ -631,7 +656,9 @@ export function PendaftarVerificationView({
         } catch {
           // abaikan parsing non-JSON
         }
+        swalClose();
         setFeedbackError(message);
+        await swalError("Gagal Export Excel", message);
         return;
       }
 
@@ -649,8 +676,13 @@ export function PendaftarVerificationView({
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(objectUrl);
+      swalClose();
+      swalToast("success", `File ${filename} berhasil diunduh`);
     } catch {
-      setFeedbackError("Gagal mengunduh file Excel dari server.");
+      swalClose();
+      const msg = "Gagal mengunduh file Excel dari server.";
+      setFeedbackError(msg);
+      await swalError("Kendala Unduhan", msg);
     } finally {
       setIsExporting(false);
     }
@@ -679,25 +711,31 @@ export function PendaftarVerificationView({
       setIsBulkProcessing(true);
       setFeedbackError(null);
       setFeedbackSuccess(null);
+      swalLoading(
+        "Mengajukan ke Tim Verifikator...",
+        `Mengirim ${targetIds.length} data calon murid untuk diperiksa.`
+      );
       try {
         const res = await submitPendaftarToVerifikatorAction({
           pendaftarIds: targetIds,
         });
+        swalClose();
         if (!res.success || !res.data) {
-          setFeedbackError(
-            res.error ?? "Gagal mengajukan siswa ke Tim Verifikator."
-          );
+          const msg =
+            res.error ?? "Gagal mengajukan siswa ke Tim Verifikator.";
+          setFeedbackError(msg);
+          await swalError("Gagal Mengajukan Data", msg);
           return;
         }
-        setFeedbackSuccess(
-          `${res.data.submittedCount} siswa berhasil diajukan ke Tim Verifikator.${
-            res.data.skippedCount > 0
-              ? ` (${res.data.skippedCount} dilewati karena bukan Draft/Perlu Perbaikan)`
-              : ""
-          }`
-        );
+        const msg = `${res.data.submittedCount} siswa berhasil diajukan ke Tim Verifikator.${
+          res.data.skippedCount > 0
+            ? ` (${res.data.skippedCount} dilewati karena bukan Draft/Perlu Perbaikan)`
+            : ""
+        }`;
+        setFeedbackSuccess(msg);
         setSelectedIds(new Set());
         await fetchTableData();
+        await swalSuccess("Pengajuan Terkirim!", msg);
       } finally {
         setIsBulkProcessing(false);
       }
@@ -711,29 +749,52 @@ export function PendaftarVerificationView({
     if (selectedItems.length === 0) {
       return;
     }
+
+    const confirmed = await swalConfirm({
+      title:
+        targetStatus === "DITERIMA"
+          ? `Terima ${selectedItems.length} Murid Terpilih?`
+          : `Nyatakan Valid ${selectedItems.length} Murid Terpilih?`,
+      text:
+        targetStatus === "DITERIMA"
+          ? "Murid yang berstatus bukan Draft akan langsung dinyatakan DITERIMA di MI Bustanul Huda Dawuhan."
+          : "Murid yang berstatus bukan Draft akan dinyatakan Terverifikasi (Valid).",
+      confirmText:
+        targetStatus === "DITERIMA" ? "Ya, Terima Murid" : "Ya, Nyatakan Valid",
+    });
+    if (!confirmed) {
+      return;
+    }
+
     setIsBulkProcessing(true);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    swalLoading(
+      "Memproses Verifikasi Massal...",
+      `Memperbarui status ${selectedItems.length} calon murid.`
+    );
     try {
       const res = await bulkAdvanceStageAction({
         pendaftarIds: selectedItems.map((item) => item.id),
         targetStatus,
       });
+      swalClose();
       if (!res.success || !res.data) {
-        setFeedbackError(
-          res.error ?? "Gagal memproses siswa terpilih ke tahap berikutnya."
-        );
+        const msg =
+          res.error ?? "Gagal memproses siswa terpilih ke tahap berikutnya.";
+        setFeedbackError(msg);
+        await swalError("Proses Massal Gagal", msg);
         return;
       }
-      setFeedbackSuccess(
-        `${res.data.updatedCount} siswa berhasil diperbarui ke status ${STATUS_LABELS[res.data.targetStatus]}.${
-          res.data.skippedCount > 0
-            ? ` (${res.data.skippedCount} berstatus Draft dilewati karena belum diajukan guru)`
-            : ""
-        }`
-      );
+      const msg = `${res.data.updatedCount} siswa berhasil diperbarui ke status ${STATUS_LABELS[res.data.targetStatus]}.${
+        res.data.skippedCount > 0
+          ? ` (${res.data.skippedCount} berstatus Draft dilewati karena belum diajukan guru)`
+          : ""
+      }`;
+      setFeedbackSuccess(msg);
       setSelectedIds(new Set());
       await fetchTableData();
+      await swalSuccess("Verifikasi Massal Selesai!", msg);
     } finally {
       setIsBulkProcessing(false);
     }

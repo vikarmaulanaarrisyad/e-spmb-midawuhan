@@ -76,3 +76,8 @@ export type DokumenPendaftar = Prisma.DokumenPendaftarModel
  * 
  */
 export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model PengaturanMadrasah
+ * 
+ */
+export type PengaturanMadrasah = Prisma.PengaturanMadrasahModel

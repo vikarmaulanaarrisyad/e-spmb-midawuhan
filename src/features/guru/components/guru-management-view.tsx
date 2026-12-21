@@ -28,6 +28,7 @@ import { GuruFormDialog } from "@/features/guru/components/guru-form-dialog";
 import { ImportGuruDialog } from "@/features/guru/components/import-guru-dialog";
 import type { GuruTableQueryInput } from "@/features/guru/schema";
 import type { GuruListItem, GuruTableResult } from "@/features/guru/service";
+import { swalClose, swalError, swalLoading, swalSuccess } from "@/lib/swal";
 import {
   DataTable,
   createDataTableColumnHelper,
@@ -184,24 +185,34 @@ export function GuruManagementView({
     if (!deletingItem) {
       return;
     }
+    const target = deletingItem;
     setIsDeleting(true);
+    setDeletingItem(null);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    swalLoading(
+      "Menghapus Data Guru...",
+      `Menghapus "${target.namaLengkap}" dari Master Data Guru.`
+    );
 
     try {
-      const response = await deleteGuruAction({ id: deletingItem.id });
+      const response = await deleteGuruAction({ id: target.id });
+      swalClose();
       if (!response.success) {
-        setFeedbackError(response.error ?? "Gagal menghapus data guru.");
+        const msg = response.error ?? "Gagal menghapus data guru.";
+        setFeedbackError(msg);
+        await swalError("Gagal Menghapus Guru", msg);
         return;
       }
 
-      setFeedbackSuccess(`Guru "${deletingItem.namaLengkap}" telah dihapus.`);
-      setDeletingItem(null);
+      const msg = `Guru "${target.namaLengkap}" telah dihapus.`;
+      setFeedbackSuccess(msg);
       if (tableData.items.length === 1 && pagination.pageIndex > 0) {
         setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
       } else {
         await fetchTableData();
       }
+      await swalSuccess("Data Guru Dihapus", msg);
     } finally {
       setIsDeleting(false);
     }
@@ -497,6 +508,7 @@ export function GuruManagementView({
         onSaved={(msg) => {
           setFeedbackSuccess(msg);
           void fetchTableData();
+          void swalSuccess("Data Guru Tersimpan!", msg);
         }}
       />
 
@@ -533,11 +545,11 @@ export function GuruManagementView({
         selectedGurus={assignGurus}
         roleOptions={tableData.roleOptions}
         onAssigned={(result) => {
-          setFeedbackSuccess(
-            `${result.assignedCount} guru berhasil ditetapkan ke role "${result.roleNama}" (${result.createdAccounts} akun baru, ${result.updatedAccounts} akun diperbarui).`
-          );
+          const msg = `${result.assignedCount} guru berhasil ditetapkan ke role "${result.roleNama}" (${result.createdAccounts} akun baru, ${result.updatedAccounts} akun diperbarui).`;
+          setFeedbackSuccess(msg);
           setSelectedIds(new Set());
           void fetchTableData();
+          void swalSuccess("Role Panitia Ditetapkan!", msg);
         }}
       />
 

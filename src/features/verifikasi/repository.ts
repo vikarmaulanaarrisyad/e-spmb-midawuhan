@@ -93,24 +93,43 @@ export interface DashboardQuotaPerWaveRecord {
   isActive: boolean;
 }
 
+export interface DashboardTeacherBreakdownRecord {
+  key: string;
+  label: string;
+  roleLabel: string;
+  total: number;
+  diterima: number;
+}
+
 export interface DashboardSummaryDbData {
   totalPendaftar: number;
+  lakiLaki: number;
+  perempuan: number;
+  diterimaLakiLaki: number;
+  diterimaPerempuan: number;
   draft: number;
   menungguVerifikasi: number;
   perluPerbaikan: number;
   terverifikasi: number;
   diterima: number;
   ditolak: number;
+  sudahDaftarUlang: number;
+  sudahKelas: number;
   waves: DashboardQuotaPerWaveRecord[];
+  teacherBreakdown: DashboardTeacherBreakdownRecord[];
   recentPendaftars: Array<{
     id: string;
     nomorPendaftaran: string;
     namaLengkap: string;
+    jenisKelamin: JenisKelamin;
     status: StatusPendaftaran;
     createdAt: Date;
     gelombang: {
       nama: string;
     };
+    penanggungJawab: {
+      name: string;
+    } | null;
   }>;
 }
 
@@ -282,44 +301,86 @@ export async function findDashboardSummary(
     ? { penanggungJawabId: scopeUserId }
     : {};
 
-  const [statusCounts, waves, quotaUsageGrouped, recentPendaftars] =
-    await Promise.all([
-      prisma.pendaftar.groupBy({
-        by: ["status"],
-        where: scopeWhere,
-        _count: { _all: true },
-      }),
-      prisma.gelombangPendaftaran.findMany({
-        orderBy: [{ isActive: "desc" }, { tanggalMulai: "desc" }],
-        select: {
-          id: true,
-          nama: true,
-          tahunAjaran: true,
-          kuota: true,
-          isActive: true,
+  const [
+    statusCounts,
+    genderCounts,
+    acceptedGenderCounts,
+    sudahDaftarUlang,
+    sudahKelas,
+    waves,
+    quotaUsageGrouped,
+    recentPendaftars,
+    teacherGrouped,
+  ] = await Promise.all([
+    prisma.pendaftar.groupBy({
+      by: ["status"],
+      where: scopeWhere,
+      _count: { _all: true },
+    }),
+    prisma.pendaftar.groupBy({
+      by: ["jenisKelamin"],
+      where: scopeWhere,
+      _count: { _all: true },
+    }),
+    prisma.pendaftar.groupBy({
+      by: ["jenisKelamin"],
+      where: { ...scopeWhere, status: "DITERIMA" },
+      _count: { _all: true },
+    }),
+    prisma.pendaftar.count({
+      where: { ...scopeWhere, status: "DITERIMA", isDaftarUlang: true },
+    }),
+    prisma.pendaftar.count({
+      where: {
+        ...scopeWhere,
+        status: "DITERIMA",
+        AND: [
+          { kelasPenempatan: { not: null } },
+          { kelasPenempatan: { not: "" } },
+        ],
+      },
+    }),
+    prisma.gelombangPendaftaran.findMany({
+      orderBy: [{ isActive: "desc" }, { tanggalMulai: "desc" }],
+      select: {
+        id: true,
+        nama: true,
+        tahunAjaran: true,
+        kuota: true,
+        isActive: true,
+      },
+    }),
+    prisma.pendaftar.groupBy({
+      by: ["gelombangId"],
+      where: { status: { not: "DITOLAK" } },
+      _count: { _all: true },
+    }),
+    prisma.pendaftar.findMany({
+      where: scopeWhere,
+      take: 6,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        nomorPendaftaran: true,
+        namaLengkap: true,
+        jenisKelamin: true,
+        status: true,
+        createdAt: true,
+        gelombang: {
+          select: { nama: true },
         },
-      }),
-      prisma.pendaftar.groupBy({
-        by: ["gelombangId"],
-        where: { status: { not: "DITOLAK" } },
-        _count: { _all: true },
-      }),
-      prisma.pendaftar.findMany({
-        where: scopeWhere,
-        take: 5,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          nomorPendaftaran: true,
-          namaLengkap: true,
-          status: true,
-          createdAt: true,
-          gelombang: {
-            select: { nama: true },
-          },
+        penanggungJawab: {
+          select: { name: true },
         },
-      }),
-    ]);
+      },
+    }),
+    scopeUserId
+      ? Promise.resolve([])
+      : prisma.pendaftar.groupBy({
+          by: ["penanggungJawabId", "status"],
+          _count: { _all: true },
+        }),
+  ]);
 
   const countMap: Record<StatusPendaftaran, number> = {
     DRAFT: 0,
@@ -336,23 +397,111 @@ export async function findDashboardSummary(
     totalPendaftar += row._count._all;
   }
 
+  let lakiLaki = 0;
+  let perempuan = 0;
+  for (const row of genderCounts) {
+    if (row.jenisKelamin === "LAKI_LAKI") {
+      lakiLaki = row._count._all;
+    } else if (row.jenisKelamin === "PEREMPUAN") {
+      perempuan = row._count._all;
+    }
+  }
+
+  let diterimaLakiLaki = 0;
+  let diterimaPerempuan = 0;
+  for (const row of acceptedGenderCounts) {
+    if (row.jenisKelamin === "LAKI_LAKI") {
+      diterimaLakiLaki = row._count._all;
+    } else if (row.jenisKelamin === "PEREMPUAN") {
+      diterimaPerempuan = row._count._all;
+    }
+  }
+
   const quotaMap: Record<string, number> = {};
   for (const item of quotaUsageGrouped) {
     quotaMap[item.gelombangId] = item._count._all;
   }
 
+  let teacherBreakdown: DashboardTeacherBreakdownRecord[] = [];
+  if (!scopeUserId && teacherGrouped.length > 0) {
+    const teacherIds = Array.from(
+      new Set(
+        teacherGrouped
+          .map((item) => item.penanggungJawabId)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+
+    const teacherUsers =
+      teacherIds.length > 0
+        ? await prisma.user.findMany({
+            where: { id: { in: teacherIds } },
+            select: {
+              id: true,
+              name: true,
+              role: true,
+              rolePanitia: { select: { nama: true } },
+            },
+          })
+        : [];
+
+    const userMeta = new Map(
+      teacherUsers.map((u) => [
+        u.id,
+        {
+          name: u.name,
+          roleLabel:
+            u.role === "SUPERADMIN"
+              ? "Superadmin"
+              : u.rolePanitia?.nama ?? "Panitia",
+        },
+      ])
+    );
+
+    const aggMap = new Map<string, DashboardTeacherBreakdownRecord>();
+    for (const row of teacherGrouped) {
+      const key = row.penanggungJawabId ?? "ONLINE";
+      const meta = row.penanggungJawabId
+        ? userMeta.get(row.penanggungJawabId)
+        : null;
+      const current = aggMap.get(key) ?? {
+        key,
+        label: meta ? meta.name : "Pendaftaran Mandiri (Online)",
+        roleLabel: meta ? meta.roleLabel : "Portal Wali Murid",
+        total: 0,
+        diterima: 0,
+      };
+      current.total += row._count._all;
+      if (row.status === "DITERIMA") {
+        current.diterima += row._count._all;
+      }
+      aggMap.set(key, current);
+    }
+
+    teacherBreakdown = Array.from(aggMap.values()).sort(
+      (a, b) => b.total - a.total
+    );
+  }
+
   return {
     totalPendaftar,
+    lakiLaki,
+    perempuan,
+    diterimaLakiLaki,
+    diterimaPerempuan,
     draft: countMap.DRAFT,
     menungguVerifikasi: countMap.MENUNGGU_VERIFIKASI,
     perluPerbaikan: countMap.PERLU_PERBAIKAN,
     terverifikasi: countMap.TERVERIFIKASI,
     diterima: countMap.DITERIMA,
     ditolak: countMap.DITOLAK,
+    sudahDaftarUlang,
+    sudahKelas,
     waves: waves.map((wave) => ({
       ...wave,
       terisiKuota: quotaMap[wave.id] ?? 0,
     })),
+    teacherBreakdown,
     recentPendaftars,
   };
 }
@@ -665,17 +814,29 @@ export async function createVerifikasiAuditLog(
  * Mengambil seluruh data pendaftar berstatus `DITERIMA` untuk export Excel EMIS/RDM.
  */
 export async function findAcceptedPendaftarForExport(
-  gelombangId?: string
+  gelombangId?: string,
+  kelas?: string
 ): Promise<AcceptedPendaftarExportRecord[]> {
   const normalizedWaveId = gelombangId?.trim();
+  const normalizedKelas = kelas?.trim();
+
+  const conditions: Prisma.PendaftarWhereInput[] = [{ status: "DITERIMA" }];
+  if (normalizedWaveId && normalizedWaveId !== "ALL") {
+    conditions.push({ gelombangId: normalizedWaveId });
+  }
+  if (normalizedKelas && normalizedKelas !== "ALL") {
+    if (normalizedKelas === "UNASSIGNED") {
+      conditions.push({
+        OR: [{ kelasPenempatan: null }, { kelasPenempatan: "" }],
+      });
+    } else {
+      conditions.push({ kelasPenempatan: normalizedKelas });
+    }
+  }
+
   return prisma.pendaftar.findMany({
-    where: {
-      status: "DITERIMA",
-      ...(normalizedWaveId && normalizedWaveId !== "ALL"
-        ? { gelombangId: normalizedWaveId }
-        : {}),
-    },
-    orderBy: { nomorPendaftaran: "asc" },
+    where: { AND: conditions },
+    orderBy: [{ kelasPenempatan: "asc" }, { nomorPendaftaran: "asc" }],
     select: {
       nomorPendaftaran: true,
       namaLengkap: true,

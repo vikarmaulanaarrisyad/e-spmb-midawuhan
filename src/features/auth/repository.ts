@@ -166,3 +166,39 @@ export async function findUserById(
     createdAt: user.createdAt,
   };
 }
+
+export async function findUserPasswordHashById(
+  id: string
+): Promise<{ id: string; passwordHash: string } | null> {
+  return prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      passwordHash: true,
+    },
+  });
+}
+
+export async function updateOwnPasswordWithAudit(
+  userId: string,
+  newPasswordHash: string
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: userId },
+      data: { passwordHash: newPasswordHash },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: "CHANGE_OWN_PASSWORD",
+        targetType: "USER",
+        targetId: userId,
+        details: {
+          selfService: true,
+        },
+      },
+    });
+  });
+}

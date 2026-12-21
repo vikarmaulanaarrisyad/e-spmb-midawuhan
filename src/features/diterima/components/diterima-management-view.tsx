@@ -25,17 +25,21 @@ import {
 } from "lucide-react";
 import type { Role } from "@/generated/prisma/client";
 import { hasAnyPermission, type PermissionKey } from "@/lib/permissions";
+import { swalClose, swalError, swalLoading, swalSuccess } from "@/lib/swal";
 import {
   bulkProcessDiterimaAction,
   getDiterimaTableAction,
   updateSingleDiterimaAction,
 } from "@/features/diterima/actions";
+import { BatchSkPrintDialog } from "@/features/diterima/components/batch-sk-print-dialog";
+import { DaftarHadirPrintDialog } from "@/features/diterima/components/daftar-hadir-print-dialog";
 import { SkDiterimaDialog } from "@/features/diterima/components/sk-diterima-dialog";
 import type { DiterimaFilterQueryInput } from "@/features/diterima/schema";
 import type {
   DiterimaItem,
   DiterimaTableResult,
 } from "@/features/diterima/service";
+import type { MadrasahSettingsData } from "@/features/pengaturan/service";
 import { StatCard } from "@/components/molecules/stat-card";
 import {
   DataTable,
@@ -74,6 +78,7 @@ export interface DiterimaManagementViewProps {
   initialData: DiterimaTableResult;
   userRole: Role;
   userPermissions?: readonly PermissionKey[];
+  madrasahSettings?: MadrasahSettingsData;
 }
 
 const columnHelper = createDataTableColumnHelper<DiterimaItem>();
@@ -112,6 +117,7 @@ export function DiterimaManagementView({
   initialData,
   userRole,
   userPermissions = [],
+  madrasahSettings,
 }: DiterimaManagementViewProps) {
   const canManage = hasAnyPermission(userRole, userPermissions, [
     "VERIFIKASI_MANAGE",
@@ -157,6 +163,8 @@ export function DiterimaManagementView({
   const [isSavingSingle, setIsSavingSingle] = React.useState(false);
 
   const [skStudent, setSkStudent] = React.useState<DiterimaItem | null>(null);
+  const [batchSkOpen, setBatchSkOpen] = React.useState(false);
+  const [daftarHadirOpen, setDaftarHadirOpen] = React.useState(false);
   const [classDialogMode, setClassDialogMode] = React.useState<
     "ASSIGN" | "DISTRIBUTE" | "NIS" | null
   >(null);
@@ -233,28 +241,36 @@ export function DiterimaManagementView({
     if (!editingStudent) {
       return;
     }
+    const target = editingStudent;
     setIsSavingSingle(true);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    setEditingStudent(null);
+    swalLoading(
+      "Menyimpan Data Pasca-Diterima...",
+      `Memperbarui daftar ulang dan penempatan ${target.namaLengkap}.`
+    );
     try {
       const res = await updateSingleDiterimaAction({
-        pendaftarId: editingStudent.id,
+        pendaftarId: target.id,
         isDaftarUlang: editDaftarUlang,
         kelasPenempatan: editKelas,
         nisMadrasah: editNis,
         catatanDaftarUlang: editCatatan,
       });
+      swalClose();
 
       if (!res.success || !res.data) {
-        setFeedbackError(res.error ?? "Gagal menyimpan data daftar ulang.");
+        const msg = res.error ?? "Gagal menyimpan data daftar ulang.";
+        setFeedbackError(msg);
+        await swalError("Gagal Menyimpan", msg);
         return;
       }
 
-      setFeedbackSuccess(
-        `Data pasca-diterima ${res.data.namaLengkap} (${res.data.nomorPendaftaran}) berhasil diperbarui.`
-      );
-      setEditingStudent(null);
+      const msg = `Data pasca-diterima ${res.data.namaLengkap} (${res.data.nomorPendaftaran}) berhasil diperbarui.`;
+      setFeedbackSuccess(msg);
       await fetchTableData();
+      await swalSuccess("Berhasil Disimpan!", msg);
     } finally {
       setIsSavingSingle(false);
     }
@@ -275,6 +291,11 @@ export function DiterimaManagementView({
     setIsBatchBusy(true);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    setClassDialogMode(null);
+    swalLoading(
+      "Memproses Murid Diterima...",
+      `Menerapkan pembaruan untuk ${ids.length} murid diterima.`
+    );
     try {
       const res = await bulkProcessDiterimaAction({
         pendaftarIds: ids,
@@ -283,16 +304,17 @@ export function DiterimaManagementView({
         kelasListRaw: batchDistributeInput,
         nisPrefix: batchNisPrefix,
       });
+      swalClose();
       if (!res.success || !res.data) {
-        setFeedbackError(
-          res.error ?? "Gagal memproses aksi massal murid diterima."
-        );
+        const msg = res.error ?? "Gagal memproses aksi massal murid diterima.";
+        setFeedbackError(msg);
+        await swalError("Proses Massal Gagal", msg);
         return;
       }
 
       setFeedbackSuccess(res.data.message);
-      setClassDialogMode(null);
       await fetchTableData();
+      await swalSuccess("Proses Selesai!", res.data.message);
     } finally {
       setIsBatchBusy(false);
     }
@@ -311,10 +333,31 @@ export function DiterimaManagementView({
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
   };
 
-  const exportUrl =
-    gelombangFilter !== "ALL"
-      ? `/api/export/excel?gelombangId=${encodeURIComponent(gelombangFilter)}`
-      : "/api/export/excel";
+  const exportParams = new URLSearchParams();
+  if (gelombangFilter !== "ALL") {
+    exportParams.set("gelombangId", gelombangFilter);
+  }
+  if (kelasFilter !== "ALL") {
+    exportParams.set("kelas", kelasFilter);
+  }
+  const exportQueryStr = exportParams.toString();
+  const exportUrl = exportQueryStr
+    ? `/api/export/excel?${exportQueryStr}`
+    : "/api/export/excel";
+
+  const selectedStudents = React.useMemo(
+    () => tableData.items.filter((item) => selectedIds.has(item.id)),
+    [tableData.items, selectedIds]
+  );
+
+  const printableStudents =
+    selectedStudents.length > 0 ? selectedStudents : tableData.items;
+  const activeKelasLabel =
+    kelasFilter === "ALL"
+      ? "Semua Kelas"
+      : kelasFilter === "UNASSIGNED"
+        ? "Belum Dapat Kelas"
+        : `Kelas ${kelasFilter}`;
 
   const columns = React.useMemo<DataTableColumns<DiterimaItem>>(
     () =>
@@ -483,7 +526,7 @@ export function DiterimaManagementView({
   const selectedCount = selectedIds.size;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 print:hidden">
       {/* KPI Pasca-Diterima */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -543,11 +586,30 @@ export function DiterimaManagementView({
           <Button variant="outline" size="sm" asChild className="bg-card">
             <Link href="/admin/verifikasi">Antrean Verifikasi</Link>
           </Button>
+          {tableData.items.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDaftarHadirOpen(true)}
+              className="gap-1.5 bg-card"
+            >
+              <Printer className="size-4 text-primary" />
+              <span>
+                Daftar Hadir (
+                {selectedCount > 0 ? `${selectedCount} Terpilih` : activeKelasLabel}
+                )
+              </span>
+            </Button>
+          )}
           {canExport && (
             <Button size="sm" asChild className="gap-1.5">
               <a href={exportUrl}>
                 <FileSpreadsheet className="size-4" />
-                <span>Export Siap EMIS/RDM (.xlsx)</span>
+                <span>
+                  Export EMIS/RDM
+                  {kelasFilter !== "ALL" ? ` (${activeKelasLabel})` : ""} (.xlsx)
+                </span>
               </a>
             </Button>
           )}
@@ -613,6 +675,17 @@ export function DiterimaManagementView({
             >
               <Hash className="size-3.5" />
               <span>Generate NIS Lokal</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isBatchBusy}
+              onClick={() => setBatchSkOpen(true)}
+              className="gap-1.5 bg-card"
+            >
+              <Printer className="size-3.5 text-primary" />
+              <span>Cetak SK Kolektif ({selectedCount})</span>
             </Button>
           </div>
         </div>
@@ -887,6 +960,24 @@ export function DiterimaManagementView({
           if (!nextOpen) setSkStudent(null);
         }}
         student={skStudent}
+        madrasahSettings={madrasahSettings}
+      />
+
+      {/* Dialog Cetak SK Kolektif */}
+      <BatchSkPrintDialog
+        open={batchSkOpen}
+        onOpenChange={setBatchSkOpen}
+        students={selectedStudents}
+        madrasahSettings={madrasahSettings}
+      />
+
+      {/* Dialog Cetak Daftar Hadir MATSAMA */}
+      <DaftarHadirPrintDialog
+        open={daftarHadirOpen}
+        onOpenChange={setDaftarHadirOpen}
+        students={printableStudents}
+        kelasLabel={activeKelasLabel}
+        madrasahSettings={madrasahSettings}
       />
     </div>
   );

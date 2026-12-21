@@ -142,6 +142,22 @@
   body {
     background: white;
   }
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-close"] {
+    display: none !important;
+  }
+  [data-slot="dialog-content"] {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+  }
 }
 
 @keyframes islamic-marquee-scroll {
@@ -185,6 +201,72 @@
   .islamic-marquee-track {
     animation: none;
   }
+}
+
+/* SweetAlert2 Tema Madrasah Modern (Menggunakan Token CSS Variabel) */
+.swal2-madrasah-container {
+  z-index: 9999 !important;
+  backdrop-filter: blur(3px);
+}
+
+.swal2-madrasah-container .swal2-loader.swal2-madrasah-loader {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-width: 0.25rem;
+  border-color: var(--primary) transparent var(--primary) transparent;
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-success {
+  border-color: color-mix(in oklch, var(--primary) 30%, transparent);
+  color: var(--primary);
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-success [class^="swal2-success-line"] {
+  background-color: var(--primary);
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-success .swal2-success-ring {
+  border-color: color-mix(in oklch, var(--primary) 25%, transparent);
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-warning {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-question {
+  border-color: color-mix(in oklch, var(--primary) 45%, transparent);
+  color: var(--primary);
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-error {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+
+.swal2-madrasah-container .swal2-icon.swal2-error [class^="swal2-x-mark-line"] {
+  background-color: var(--destructive);
+}
+
+.swal2-madrasah-container .swal2-timer-progress-bar {
+  background: var(--primary);
+}
+
+/* Pola Geometris Halus Madrasah Modern (Menggunakan Token CSS Variabel) */
+.bg-madrasah-pattern {
+  background-image:
+    radial-gradient(
+      color-mix(in oklch, var(--primary) 10%, transparent) 1px,
+      transparent 1px
+    ),
+    radial-gradient(
+      color-mix(in oklch, var(--accent) 9%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 32px 32px;
+  background-position:
+    0 0,
+    16px 16px;
 }
 
 

@@ -13,11 +13,13 @@ import {
   type AllowedMimeType,
 } from "@/lib/google-drive";
 import {
+  applyWaliResubmitTransaction,
   countQuotaUsageByGelombangId,
   createPendaftarWithDokumen,
   findActiveGelombangForRegistration,
   findLastNomorPendaftaranByPrefix,
   findPendaftarByNik,
+  findPendaftarForWaliResubmit,
   findPendaftarStatusByNomorAndIdentity,
   type CreateDokumenDbInput,
   type PendaftarPublicRecord,
@@ -435,4 +437,162 @@ export async function cekStatusPendaftaran(
   }
 
   return toReceiptData(found);
+}
+
+/**
+ * Mengunggah ulang berkas perbaikan oleh wali murid ketika status berstatus `PERLU_PERBAIKAN`,
+ * lalu mengembalikan status ke `MENUNGGU_VERIFIKASI`.
+ */
+export async function resubmitDokumenByWali(
+  input: CekStatusInput,
+  files: {
+    kartuKeluarga?: File | null;
+    aktaKelahiran?: File | null;
+    pasFoto?: File | null;
+    ijazahTkRa?: File | null;
+  }
+): Promise<PendaftaranReceiptData> {
+  const isNik = /^\d{16}$/.test(input.verifikasiIdentitas);
+  const identity = isNik
+    ? { type: "nik" as const, nik: input.verifikasiIdentitas }
+    : {
+        type: "dob" as const,
+        startOfDay: new Date(`${input.verifikasiIdentitas}T00:00:00.000Z`),
+        endOfDay: new Date(`${input.verifikasiIdentitas}T23:59:59.999Z`),
+      };
+
+  const target = await findPendaftarForWaliResubmit(
+    input.nomorPendaftaran,
+    identity
+  );
+  if (!target) {
+    throw new Error(
+      "Data pendaftaran tidak ditemukan. Pastikan Nomor Pendaftaran serta NIK atau Tanggal Lahir sesuai."
+    );
+  }
+
+  if (target.status !== "PERLU_PERBAIKAN") {
+    throw new Error(
+      "Unggah ulang berkas hanya tersedia apabila status pendaftaran berstatus Perlu Perbaikan."
+    );
+  }
+
+  const preparedDocs: PreparedUploadDocument[] = [];
+  if (files.kartuKeluarga) {
+    preparedDocs.push(
+      await prepareDocument(
+        files.kartuKeluarga,
+        "KARTU_KELUARGA",
+        "KK",
+        "Kartu Keluarga (KK)"
+      )
+    );
+  }
+  if (files.aktaKelahiran) {
+    preparedDocs.push(
+      await prepareDocument(
+        files.aktaKelahiran,
+        "AKTA_KELAHIRAN",
+        "AKTA",
+        "Akta Kelahiran"
+      )
+    );
+  }
+  if (files.pasFoto) {
+    preparedDocs.push(
+      await prepareDocument(
+        files.pasFoto,
+        "PAS_FOTO",
+        "FOTO",
+        "Pas Foto Calon Murid"
+      )
+    );
+  }
+  if (files.ijazahTkRa) {
+    preparedDocs.push(
+      await prepareDocument(
+        files.ijazahTkRa,
+        "IJAZAH_TK_RA",
+        "IJAZAH_TK_RA",
+        "Ijazah / SKL TK/RA"
+      )
+    );
+  }
+
+  if (preparedDocs.length === 0) {
+    throw new Error("Unggah minimal 1 berkas perbaikan.");
+  }
+
+  let folderId = target.driveFolderId;
+  let folderCreatedNow = false;
+  if (!folderId || folderId.startsWith("SIMULASI_")) {
+    const folderRes = await getOrCreateApplicantFolderWithStatus(
+      target.gelombang.tahunAjaran,
+      target.nomorPendaftaran,
+      target.namaLengkap
+    );
+    folderId = folderRes.folderId;
+    folderCreatedNow = folderRes.created;
+  }
+
+  const existingByJenis = new Map(
+    target.dokumen.map((item) => [item.jenis, item.driveFileId])
+  );
+  const newlyUploadedIds: string[] = [];
+  const oldFileIdsToDelete: string[] = [];
+  const uploadedDocs: CreateDokumenDbInput[] = [];
+
+  try {
+    for (const doc of preparedDocs) {
+      const ext = getExtensionFromMime(doc.mimeType);
+      const driveFileName = `${doc.filePrefix}_${target.nomorPendaftaran}.${ext}`;
+      const oldDriveId = existingByJenis.get(doc.jenis);
+
+      const uploaded = await uploadFileToDrive({
+        folderId,
+        fileName: driveFileName,
+        mimeType: doc.mimeType,
+        body: doc.buffer,
+      });
+
+      newlyUploadedIds.push(uploaded.driveFileId);
+      if (
+        oldDriveId &&
+        !oldDriveId.startsWith("SIMULASI_") &&
+        oldDriveId !== uploaded.driveFileId
+      ) {
+        oldFileIdsToDelete.push(oldDriveId);
+      }
+
+      uploadedDocs.push({
+        jenis: doc.jenis,
+        namaFile: doc.originalName || driveFileName,
+        mimeType: doc.mimeType,
+        ukuranByte: doc.buffer.byteLength,
+        driveFileId: uploaded.driveFileId,
+      });
+    }
+
+    const updated = await applyWaliResubmitTransaction({
+      pendaftarId: target.id,
+      driveFolderId: folderId,
+      uploadedDocs,
+    });
+
+    if (oldFileIdsToDelete.length > 0) {
+      await Promise.allSettled(
+        oldFileIdsToDelete.map((fileId) => deleteFileFromDrive(fileId))
+      );
+    }
+
+    return toReceiptData(updated);
+  } catch (error: unknown) {
+    await Promise.allSettled(
+      newlyUploadedIds.map((fileId) => deleteFileFromDrive(fileId))
+    );
+    if (folderCreatedNow) {
+      await Promise.allSettled([deleteFileFromDrive(folderId)]);
+    }
+    throw error;
+  }
 }

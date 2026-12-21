@@ -2,6 +2,7 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { PengaturanView } from "@/features/pengaturan/components/pengaturan-view";
 import {
+  getMadrasahSettings,
   getRoleTableData,
   getUserTableData,
 } from "@/features/pengaturan/service";
@@ -21,7 +22,7 @@ async function PengaturanPageContent() {
     redirect("/admin");
   }
 
-  const [initialRoles, initialUsers] = await Promise.all([
+  const [initialRoles, initialUsers, initialSettings] = await Promise.all([
     getRoleTableData({
       page: 1,
       pageSize: 10,
@@ -37,6 +38,7 @@ async function PengaturanPageContent() {
       sortBy: "createdAt",
       sortOrder: "desc",
     }),
+    getMadrasahSettings(),
   ]);
 
   const canManageGuru = hasPermission(
@@ -49,6 +51,7 @@ async function PengaturanPageContent() {
     <PengaturanView
       initialRoles={initialRoles}
       initialUsers={initialUsers}
+      initialSettings={initialSettings}
       canManageGuru={canManageGuru}
       currentActorRole={adminUser.role}
     />

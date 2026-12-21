@@ -2,6 +2,7 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { DiterimaManagementView } from "@/features/diterima/components/diterima-management-view";
 import { getDiterimaTableData } from "@/features/diterima/service";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
 import { getAuthorizedAdminUserAny } from "@/lib/auth";
 import { canViewAllPendaftar } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
@@ -22,25 +23,29 @@ async function DiterimaPageContent() {
     adminUser.permissions
   );
 
-  const initialData = await getDiterimaTableData(
-    {
-      page: 1,
-      pageSize: 10,
-      search: "",
-      gelombangId: "ALL",
-      daftarUlangFilter: "ALL",
-      kelasFilter: "ALL",
-      sortBy: "nomorPendaftaran",
-      sortOrder: "asc",
-    },
-    canViewAll ? undefined : adminUser.id
-  );
+  const [initialData, madrasahSettings] = await Promise.all([
+    getDiterimaTableData(
+      {
+        page: 1,
+        pageSize: 10,
+        search: "",
+        gelombangId: "ALL",
+        daftarUlangFilter: "ALL",
+        kelasFilter: "ALL",
+        sortBy: "nomorPendaftaran",
+        sortOrder: "asc",
+      },
+      canViewAll ? undefined : adminUser.id
+    ),
+    getMadrasahSettings(),
+  ]);
 
   return (
     <DiterimaManagementView
       initialData={initialData}
       userRole={adminUser.role}
       userPermissions={adminUser.permissions}
+      madrasahSettings={madrasahSettings}
     />
   );
 }

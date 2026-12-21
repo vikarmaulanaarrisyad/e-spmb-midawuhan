@@ -31,6 +31,13 @@ import type {
 } from "@/features/gelombang/service";
 import { GelombangFormDialog } from "@/features/gelombang/components/gelombang-form-dialog";
 import {
+  swalClose,
+  swalError,
+  swalLoading,
+  swalSuccess,
+  swalToast,
+} from "@/lib/swal";
+import {
   DataTable,
   createDataTableColumnHelper,
   type DataTableColumns,
@@ -207,22 +214,29 @@ export function GelombangManagementView({
     async (item: GelombangListItem) => {
       setFeedbackError(null);
       setFeedbackSuccess(null);
+      swalLoading(
+        "Mengubah Status Gelombang...",
+        `Memperbarui status "${item.nama}".`
+      );
 
       const response = await toggleGelombangStatusAction({
         id: item.id,
         isActive: !item.isActive,
       });
+      swalClose();
 
       if (!response.success) {
-        setFeedbackError(response.error ?? "Gagal mengubah status gelombang.");
+        const msg = response.error ?? "Gagal mengubah status gelombang.";
+        setFeedbackError(msg);
+        await swalError("Gagal Mengubah Status", msg);
         return;
       }
 
-      setFeedbackSuccess(
-        `Status gelombang "${item.nama}" berhasil ${
-          !item.isActive ? "diaktifkan" : "dinonaktifkan"
-        }.`
-      );
+      const msg = `Status gelombang "${item.nama}" berhasil ${
+        !item.isActive ? "diaktifkan" : "dinonaktifkan"
+      }.`;
+      setFeedbackSuccess(msg);
+      swalToast("success", msg);
       await fetchTableData();
     },
     [fetchTableData]
@@ -233,26 +247,35 @@ export function GelombangManagementView({
       return;
     }
 
+    const target = deletingItem;
     setIsDeleting(true);
+    setDeletingItem(null);
     setFeedbackError(null);
     setFeedbackSuccess(null);
+    swalLoading(
+      "Menghapus Gelombang...",
+      `Menghapus "${target.nama}" dari sistem.`
+    );
 
-    const response = await deleteGelombangAction({ id: deletingItem.id });
+    const response = await deleteGelombangAction({ id: target.id });
+    swalClose();
     setIsDeleting(false);
 
     if (!response.success) {
-      setFeedbackError(response.error ?? "Gagal menghapus gelombang.");
-      setDeletingItem(null);
+      const msg = response.error ?? "Gagal menghapus gelombang.";
+      setFeedbackError(msg);
+      await swalError("Gagal Menghapus Gelombang", msg);
       return;
     }
 
-    setFeedbackSuccess(`Gelombang "${deletingItem.nama}" berhasil dihapus.`);
-    setDeletingItem(null);
+    const msg = `Gelombang "${target.nama}" berhasil dihapus.`;
+    setFeedbackSuccess(msg);
     if (tableData.items.length === 1 && pagination.pageIndex > 0) {
       setPagination((prev) => ({ ...prev, pageIndex: prev.pageIndex - 1 }));
     } else {
       await fetchTableData();
     }
+    await swalSuccess("Gelombang Dihapus", msg);
   };
 
   const columns = React.useMemo<DataTableColumns<GelombangListItem>>(
@@ -544,12 +567,12 @@ export function GelombangManagementView({
         onOpenChange={setFormOpen}
         initialData={editingItem}
         onSuccess={() => {
-          setFeedbackSuccess(
-            editingItem
-              ? `Gelombang "${editingItem.nama}" berhasil diperbarui.`
-              : "Gelombang pendaftaran baru berhasil ditambahkan."
-          );
+          const msg = editingItem
+            ? `Gelombang "${editingItem.nama}" berhasil diperbarui.`
+            : "Gelombang pendaftaran baru berhasil ditambahkan.";
+          setFeedbackSuccess(msg);
           void fetchTableData();
+          void swalSuccess("Data Gelombang Tersimpan!", msg);
         }}
       />
 

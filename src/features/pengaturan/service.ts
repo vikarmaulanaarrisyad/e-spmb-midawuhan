@@ -8,6 +8,7 @@ import {
   findAllRoleOptions,
   findGuruByEmailConflict,
   findGuruLinkCandidateById,
+  findMadrasahSettingsRecord,
   findRoleById,
   findRoleByNamaOrKode,
   findUnlinkedActiveGurus,
@@ -17,12 +18,14 @@ import {
   queryUserTable,
   updatePanitiaUserWithAudit,
   updateRoleWithAudit,
+  upsertMadrasahSettingsWithAudit,
   type PanitiaUserRecord,
   type RolePanitiaRecord,
   type UnlinkedGuruOption,
 } from "@/features/pengaturan/repository";
 import type {
   CreatePanitiaUserValues,
+  MadrasahSettingsValues,
   RolePanitiaFormValues,
   RoleTableQueryInput,
   UpdatePanitiaUserValues,
@@ -443,4 +446,93 @@ export async function deletePanitiaUser(
       "Akun tidak dapat dihapus karena sudah tercatat pada riwayat Audit Log. Nonaktifkan akun sebagai gantinya."
     );
   }
+}
+
+export interface MadrasahSettingsData {
+  namaMadrasah: string;
+  npsn: string;
+  alamatMadrasah: string;
+  noWaPanitia: string;
+  jamLayanan: string;
+  tahunAjaranAktif: string;
+  namaKepalaMadrasah: string;
+  nipKepalaMadrasah: string;
+  namaKetuaPanitia: string;
+}
+
+export const DEFAULT_MADRASAH_SETTINGS: MadrasahSettingsData = {
+  namaMadrasah: "MI Bustanul Huda Dawuhan",
+  npsn: "60711234",
+  alamatMadrasah: "Desa Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah 53457",
+  noWaPanitia: "6281234567890",
+  jamLayanan: "Senin – Sabtu pukul 07.30 – 13.00 WIB",
+  tahunAjaranAktif: "2026/2027",
+  namaKepalaMadrasah: "Drs. H. Abdul Aziz, M.Pd.I",
+  nipKepalaMadrasah: "198003152005011004",
+  namaKetuaPanitia: "Panitia Penerimaan Murid Baru",
+};
+
+function normalizeWhatsappInternational(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    return `62${digits.slice(1)}`;
+  }
+  if (digits.startsWith("62")) {
+    return digits;
+  }
+  return `62${digits}`;
+}
+
+export async function getMadrasahSettings(): Promise<MadrasahSettingsData> {
+  try {
+    const record = await findMadrasahSettingsRecord();
+    if (!record) {
+      return DEFAULT_MADRASAH_SETTINGS;
+    }
+    return {
+      namaMadrasah: record.namaMadrasah,
+      npsn: record.npsn,
+      alamatMadrasah: record.alamatMadrasah,
+      noWaPanitia: record.noWaPanitia,
+      jamLayanan: record.jamLayanan,
+      tahunAjaranAktif: record.tahunAjaranAktif,
+      namaKepalaMadrasah: record.namaKepalaMadrasah,
+      nipKepalaMadrasah: record.nipKepalaMadrasah,
+      namaKetuaPanitia: record.namaKetuaPanitia,
+    };
+  } catch {
+    return DEFAULT_MADRASAH_SETTINGS;
+  }
+}
+
+export async function updateMadrasahSettings(
+  input: MadrasahSettingsValues,
+  actorUserId: string
+): Promise<MadrasahSettingsData> {
+  const saved = await upsertMadrasahSettingsWithAudit({
+    data: {
+      namaMadrasah: input.namaMadrasah.trim(),
+      npsn: input.npsn.trim(),
+      alamatMadrasah: input.alamatMadrasah.trim(),
+      noWaPanitia: normalizeWhatsappInternational(input.noWaPanitia),
+      jamLayanan: input.jamLayanan.trim(),
+      tahunAjaranAktif: input.tahunAjaranAktif.trim(),
+      namaKepalaMadrasah: input.namaKepalaMadrasah.trim(),
+      nipKepalaMadrasah: input.nipKepalaMadrasah.trim() || "-",
+      namaKetuaPanitia: input.namaKetuaPanitia.trim(),
+    },
+    actorUserId,
+  });
+
+  return {
+    namaMadrasah: saved.namaMadrasah,
+    npsn: saved.npsn,
+    alamatMadrasah: saved.alamatMadrasah,
+    noWaPanitia: saved.noWaPanitia,
+    jamLayanan: saved.jamLayanan,
+    tahunAjaranAktif: saved.tahunAjaranAktif,
+    namaKepalaMadrasah: saved.namaKepalaMadrasah,
+    nipKepalaMadrasah: saved.nipKepalaMadrasah,
+    namaKetuaPanitia: saved.namaKetuaPanitia,
+  };
 }

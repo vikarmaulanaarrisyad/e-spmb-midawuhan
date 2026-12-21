@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { importPendaftarExcelAction } from "@/features/pendaftar-admin/actions";
 import type { ImportPendaftarSummary } from "@/features/pendaftar-admin/excel";
+import { swalClose, swalToast } from "@/lib/swal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +87,7 @@ function ImportPendaftarBody({
     }
 
     setIsSubmitting(true);
+    swalToast("info", "Memproses import file Excel murid...", 2200);
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
@@ -93,12 +95,19 @@ function ImportPendaftarBody({
       formData.append("submitMode", submitMode);
 
       const response = await importPendaftarExcelAction(formData);
+      swalClose();
       if (!response.success || !response.data) {
-        setErrorMessage(response.error ?? "Gagal mengimpor file Excel.");
+        const msg = response.error ?? "Gagal mengimpor file Excel.";
+        setErrorMessage(msg);
+        swalToast("error", msg);
         return;
       }
 
       setSummary(response.data);
+      swalToast(
+        "success",
+        `+${response.data.insertedCount} calon murid berhasil diimpor`
+      );
       onImported(response.data);
     } finally {
       setIsSubmitting(false);

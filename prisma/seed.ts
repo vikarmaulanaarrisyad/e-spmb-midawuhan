@@ -332,6 +332,25 @@ async function main(): Promise<void> {
   const adminName = process.env.SEED_ADMIN_NAME ?? "Superadmin SPMB";
 
   try {
+    // 0. Seed Profil Pengaturan Madrasah default
+    await prisma.pengaturanMadrasah.upsert({
+      where: { id: "DEFAULT" },
+      update: {},
+      create: {
+        id: "DEFAULT",
+        namaMadrasah: "MI Bustanul Huda Dawuhan",
+        npsn: "60711234",
+        alamatMadrasah:
+          "Desa Dawuhan, Kec. Wanayasa, Kab. Banjarnegara, Jawa Tengah 53457",
+        noWaPanitia: "6281234567890",
+        jamLayanan: "Senin – Sabtu pukul 07.30 – 13.00 WIB",
+        tahunAjaranAktif: "2026/2027",
+        namaKepalaMadrasah: "Drs. H. Abdul Aziz, M.Pd.I",
+        nipKepalaMadrasah: "198003152005011004",
+        namaKetuaPanitia: "Panitia Penerimaan Murid Baru",
+      },
+    });
+
     // 1. Seed Master Role Dinamis Panitia
     const seededRoles = new Map<string, string>();
     for (const preset of DEFAULT_ROLE_PRESETS) {

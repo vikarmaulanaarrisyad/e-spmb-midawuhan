@@ -5,6 +5,20 @@ import type {
 } from "@/features/pengaturan/schema";
 import { prisma } from "@/lib/prisma";
 
+export interface MadrasahSettingsRecord {
+  id: string;
+  namaMadrasah: string;
+  npsn: string;
+  alamatMadrasah: string;
+  noWaPanitia: string;
+  jamLayanan: string;
+  tahunAjaranAktif: string;
+  namaKepalaMadrasah: string;
+  nipKepalaMadrasah: string;
+  namaKetuaPanitia: string;
+  updatedAt: Date;
+}
+
 export interface RolePanitiaRecord {
   id: string;
   kode: string;
@@ -512,5 +526,49 @@ export async function deletePanitiaUserWithAudit(params: {
         },
       },
     });
+  });
+}
+
+export async function findMadrasahSettingsRecord(): Promise<MadrasahSettingsRecord | null> {
+  return prisma.pengaturanMadrasah.findUnique({
+    where: { id: "DEFAULT" },
+  });
+}
+
+export async function upsertMadrasahSettingsWithAudit(params: {
+  data: {
+    namaMadrasah: string;
+    npsn: string;
+    alamatMadrasah: string;
+    noWaPanitia: string;
+    jamLayanan: string;
+    tahunAjaranAktif: string;
+    namaKepalaMadrasah: string;
+    nipKepalaMadrasah: string;
+    namaKetuaPanitia: string;
+  };
+  actorUserId: string;
+}): Promise<MadrasahSettingsRecord> {
+  return prisma.$transaction(async (tx) => {
+    const saved = await tx.pengaturanMadrasah.upsert({
+      where: { id: "DEFAULT" },
+      update: params.data,
+      create: {
+        id: "DEFAULT",
+        ...params.data,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: params.actorUserId,
+        action: "UPDATE_PENGATURAN_MADRASAH",
+        targetType: "PENGATURAN_MADRASAH",
+        targetId: "DEFAULT",
+        details: params.data,
+      },
+    });
+
+    return saved;
   });
 }

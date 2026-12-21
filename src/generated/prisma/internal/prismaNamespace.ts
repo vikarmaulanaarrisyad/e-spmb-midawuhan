@@ -403,7 +403,8 @@ export const ModelName = {
   GelombangPendaftaran: 'GelombangPendaftaran',
   Pendaftar: 'Pendaftar',
   DokumenPendaftar: 'DokumenPendaftar',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  PengaturanMadrasah: 'PengaturanMadrasah'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "rolePanitia" | "guru" | "user" | "gelombangPendaftaran" | "pendaftar" | "dokumenPendaftar" | "auditLog"
+    modelProps: "rolePanitia" | "guru" | "user" | "gelombangPendaftaran" | "pendaftar" | "dokumenPendaftar" | "auditLog" | "pengaturanMadrasah"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -941,6 +942,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PengaturanMadrasah: {
+      payload: Prisma.$PengaturanMadrasahPayload<ExtArgs>
+      fields: Prisma.PengaturanMadrasahFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PengaturanMadrasahFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PengaturanMadrasahFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>
+        }
+        findFirst: {
+          args: Prisma.PengaturanMadrasahFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PengaturanMadrasahFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>
+        }
+        findMany: {
+          args: Prisma.PengaturanMadrasahFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>[]
+        }
+        create: {
+          args: Prisma.PengaturanMadrasahCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>
+        }
+        createMany: {
+          args: Prisma.PengaturanMadrasahCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PengaturanMadrasahCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>[]
+        }
+        delete: {
+          args: Prisma.PengaturanMadrasahDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>
+        }
+        update: {
+          args: Prisma.PengaturanMadrasahUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>
+        }
+        deleteMany: {
+          args: Prisma.PengaturanMadrasahDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PengaturanMadrasahUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PengaturanMadrasahUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>[]
+        }
+        upsert: {
+          args: Prisma.PengaturanMadrasahUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PengaturanMadrasahPayload>
+        }
+        aggregate: {
+          args: Prisma.PengaturanMadrasahAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePengaturanMadrasah>
+        }
+        groupBy: {
+          args: Prisma.PengaturanMadrasahGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PengaturanMadrasahGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PengaturanMadrasahCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PengaturanMadrasahCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1148,6 +1223,23 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const PengaturanMadrasahScalarFieldEnum = {
+  id: 'id',
+  namaMadrasah: 'namaMadrasah',
+  npsn: 'npsn',
+  alamatMadrasah: 'alamatMadrasah',
+  noWaPanitia: 'noWaPanitia',
+  jamLayanan: 'jamLayanan',
+  tahunAjaranAktif: 'tahunAjaranAktif',
+  namaKepalaMadrasah: 'namaKepalaMadrasah',
+  nipKepalaMadrasah: 'nipKepalaMadrasah',
+  namaKetuaPanitia: 'namaKetuaPanitia',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PengaturanMadrasahScalarFieldEnum = (typeof PengaturanMadrasahScalarFieldEnum)[keyof typeof PengaturanMadrasahScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1501,6 +1593,7 @@ export type GlobalOmitConfig = {
   pendaftar?: Prisma.PendaftarOmit
   dokumenPendaftar?: Prisma.DokumenPendaftarOmit
   auditLog?: Prisma.AuditLogOmit
+  pengaturanMadrasah?: Prisma.PengaturanMadrasahOmit
 }
 
 /* Types for Logging */

@@ -1,6 +1,8 @@
 import * as React from "react";
 import { ClipboardCheck } from "lucide-react";
 import { CekStatusView } from "@/features/pendaftaran/components/cek-status-view";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
+import { PublicFooter } from "@/components/organisms/public-footer";
 import { PublicNavbar } from "@/components/organisms/public-navbar";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -9,9 +11,23 @@ async function CekStatusContent({
 }: {
   searchParams: Promise<{ no?: string }>;
 }) {
-  const resolved = await searchParams;
+  const [resolved, settings] = await Promise.all([
+    searchParams,
+    getMadrasahSettings(),
+  ]);
   const initialNomor = resolved.no ? resolved.no.toUpperCase() : "";
-  return <CekStatusView key={initialNomor} initialNomor={initialNomor} />;
+  return (
+    <CekStatusView
+      key={initialNomor}
+      initialNomor={initialNomor}
+      madrasahSettings={settings}
+    />
+  );
+}
+
+async function CekStatusFooter() {
+  const settings = await getMadrasahSettings();
+  return <PublicFooter settings={settings} />;
 }
 
 export default function CekStatusPage({
@@ -20,21 +36,22 @@ export default function CekStatusPage({
   searchParams: Promise<{ no?: string }>;
 }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <PublicNavbar />
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-2 text-center sm:text-left print:hidden">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             <ClipboardCheck className="size-3.5" />
             <span>Verifikasi &amp; Cetak Bukti</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             Cek Status Pendaftaran
           </h1>
           <p className="text-sm text-muted-foreground">
-            Pantau hasil verifikasi berkas oleh panitia, cetak ulang bukti
-            pendaftaran, atau hubungi panitia MI Bustanul Huda Dawuhan.
+            Pantau hasil verifikasi berkas oleh panitia, status daftar ulang &amp;
+            kelas awal, cetak ulang bukti, atau hubungi panitia MI Bustanul Huda
+            Dawuhan.
           </p>
         </div>
 
@@ -50,6 +67,10 @@ export default function CekStatusPage({
           <CekStatusContent searchParams={searchParams} />
         </React.Suspense>
       </main>
+
+      <React.Suspense fallback={<PublicFooter />}>
+        <CekStatusFooter />
+      </React.Suspense>
     </div>
   );
 }
