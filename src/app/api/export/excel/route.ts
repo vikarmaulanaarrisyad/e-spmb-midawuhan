@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { auth, getAuthorizedAdminUser, isAdminRole } from "@/lib/auth";
+import { canViewAllPendaftar } from "@/lib/permissions";
 import { generateAcceptedPendaftarExcelBuffer } from "@/features/verifikasi/service";
+
+const exportExcelQuerySchema = z.object({
+  gelombangId: z.string().trim().max(64).optional(),
+  kelas: z.string().trim().max(30).optional(),
+  lembaga: z.enum(["ALL", "UNASSIGNED", "MI_01", "MI_02"]).optional(),
+});
 
 /**
  * API Route untuk mengunduh data calon murid berstatus `DITERIMA`
@@ -35,15 +43,38 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   try {
-    const rawGelombangId = request.nextUrl.searchParams.get("gelombangId")?.trim();
-    const rawKelas = request.nextUrl.searchParams.get("kelas")?.trim();
-    const gelombangId = rawGelombangId || undefined;
-    const kelas = rawKelas || undefined;
+    const parsedQuery = exportExcelQuerySchema.safeParse({
+      gelombangId:
+        request.nextUrl.searchParams.get("gelombangId") || undefined,
+      kelas: request.nextUrl.searchParams.get("kelas") || undefined,
+      lembaga: request.nextUrl.searchParams.get("lembaga") || undefined,
+    });
+
+    if (!parsedQuery.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            parsedQuery.error.issues[0]?.message ??
+            "Parameter filter export tidak valid.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const scopeUserId = canViewAllPendaftar(
+      adminUser.role,
+      adminUser.permissions
+    )
+      ? undefined
+      : adminUser.id;
 
     const { buffer, filename } = await generateAcceptedPendaftarExcelBuffer(
-      gelombangId,
+      parsedQuery.data.gelombangId,
       adminUser.id,
-      kelas
+      parsedQuery.data.kelas,
+      parsedQuery.data.lembaga,
+      scopeUserId
     );
 
     const body = new Uint8Array(buffer);

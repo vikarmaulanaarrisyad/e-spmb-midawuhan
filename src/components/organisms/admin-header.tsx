@@ -39,7 +39,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { canReadPendaftarTable, hasPermission } from "@/lib/permissions";
+import {
+  canReadPendaftarTable,
+  hasAnyPermission,
+  hasPermission,
+} from "@/lib/permissions";
 import { swalSuccess } from "@/lib/swal";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +113,11 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
     user.role,
     user.permissions,
     "ROLE_USER_MANAGE"
+  );
+  const canSosialisasi = hasPermission(
+    user.role,
+    user.permissions,
+    "SOSIALISASI_MANAGE"
   );
 
   return (
@@ -183,7 +192,7 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
                 <Badge
                   variant={user.role === "SUPERADMIN" ? "default" : "secondary"}
                   className={cn(
-                    "px-1.5 py-0 text-[10px]",
+                    "max-w-[95px] truncate px-1.5 py-0 text-[10px] sm:max-w-none",
                     user.role === "SUPERADMIN" &&
                       "bg-accent text-accent-foreground"
                   )}
@@ -223,9 +232,30 @@ export function AdminHeader({ user, onSignOut }: AdminHeaderProps) {
                   <Link href="/admin/verifikasi">Verifikasi Berkas</Link>
                 </DropdownMenuItem>
               )}
-              {canReadPendaftar && (
+              {hasAnyPermission(user.role, user.permissions, [
+                "VERIFIKASI_MANAGE",
+                "EXPORT_EXCEL",
+                "PENDAFTAR_READ",
+                "PENDAFTAR_READ_ALL",
+              ]) && (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/diterima">Murid Diterima</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/perlengkapan">Ceklis Perlengkapan</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/ruang-tes">Ruang Tes Akademik</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/penempatan">Penempatan Sekolah</Link>
+                  </DropdownMenuItem>
+                </>
+              )}
+              {canSosialisasi && (
                 <DropdownMenuItem asChild>
-                  <Link href="/admin/diterima">Murid Diterima</Link>
+                  <Link href="/admin/sosialisasi">Sosialisasi TK/RA</Link>
                 </DropdownMenuItem>
               )}
               {canManageGuru && (

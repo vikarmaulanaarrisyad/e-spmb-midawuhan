@@ -404,7 +404,10 @@ export const ModelName = {
   Pendaftar: 'Pendaftar',
   DokumenPendaftar: 'DokumenPendaftar',
   AuditLog: 'AuditLog',
-  PengaturanMadrasah: 'PengaturanMadrasah'
+  PengaturanMadrasah: 'PengaturanMadrasah',
+  TargetSosialisasi: 'TargetSosialisasi',
+  RuangTesPengawas: 'RuangTesPengawas',
+  TargetSosialisasiPetugas: 'TargetSosialisasiPetugas'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -420,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "rolePanitia" | "guru" | "user" | "gelombangPendaftaran" | "pendaftar" | "dokumenPendaftar" | "auditLog" | "pengaturanMadrasah"
+    modelProps: "rolePanitia" | "guru" | "user" | "gelombangPendaftaran" | "pendaftar" | "dokumenPendaftar" | "auditLog" | "pengaturanMadrasah" | "targetSosialisasi" | "ruangTesPengawas" | "targetSosialisasiPetugas"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1016,6 +1019,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TargetSosialisasi: {
+      payload: Prisma.$TargetSosialisasiPayload<ExtArgs>
+      fields: Prisma.TargetSosialisasiFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TargetSosialisasiFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TargetSosialisasiFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>
+        }
+        findFirst: {
+          args: Prisma.TargetSosialisasiFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TargetSosialisasiFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>
+        }
+        findMany: {
+          args: Prisma.TargetSosialisasiFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>[]
+        }
+        create: {
+          args: Prisma.TargetSosialisasiCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>
+        }
+        createMany: {
+          args: Prisma.TargetSosialisasiCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TargetSosialisasiCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>[]
+        }
+        delete: {
+          args: Prisma.TargetSosialisasiDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>
+        }
+        update: {
+          args: Prisma.TargetSosialisasiUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>
+        }
+        deleteMany: {
+          args: Prisma.TargetSosialisasiDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TargetSosialisasiUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TargetSosialisasiUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>[]
+        }
+        upsert: {
+          args: Prisma.TargetSosialisasiUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPayload>
+        }
+        aggregate: {
+          args: Prisma.TargetSosialisasiAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTargetSosialisasi>
+        }
+        groupBy: {
+          args: Prisma.TargetSosialisasiGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TargetSosialisasiGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TargetSosialisasiCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TargetSosialisasiCountAggregateOutputType> | number
+        }
+      }
+    }
+    RuangTesPengawas: {
+      payload: Prisma.$RuangTesPengawasPayload<ExtArgs>
+      fields: Prisma.RuangTesPengawasFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RuangTesPengawasFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RuangTesPengawasFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>
+        }
+        findFirst: {
+          args: Prisma.RuangTesPengawasFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RuangTesPengawasFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>
+        }
+        findMany: {
+          args: Prisma.RuangTesPengawasFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>[]
+        }
+        create: {
+          args: Prisma.RuangTesPengawasCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>
+        }
+        createMany: {
+          args: Prisma.RuangTesPengawasCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RuangTesPengawasCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>[]
+        }
+        delete: {
+          args: Prisma.RuangTesPengawasDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>
+        }
+        update: {
+          args: Prisma.RuangTesPengawasUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>
+        }
+        deleteMany: {
+          args: Prisma.RuangTesPengawasDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RuangTesPengawasUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RuangTesPengawasUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>[]
+        }
+        upsert: {
+          args: Prisma.RuangTesPengawasUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RuangTesPengawasPayload>
+        }
+        aggregate: {
+          args: Prisma.RuangTesPengawasAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRuangTesPengawas>
+        }
+        groupBy: {
+          args: Prisma.RuangTesPengawasGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RuangTesPengawasGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RuangTesPengawasCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RuangTesPengawasCountAggregateOutputType> | number
+        }
+      }
+    }
+    TargetSosialisasiPetugas: {
+      payload: Prisma.$TargetSosialisasiPetugasPayload<ExtArgs>
+      fields: Prisma.TargetSosialisasiPetugasFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TargetSosialisasiPetugasFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TargetSosialisasiPetugasFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>
+        }
+        findFirst: {
+          args: Prisma.TargetSosialisasiPetugasFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TargetSosialisasiPetugasFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>
+        }
+        findMany: {
+          args: Prisma.TargetSosialisasiPetugasFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>[]
+        }
+        create: {
+          args: Prisma.TargetSosialisasiPetugasCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>
+        }
+        createMany: {
+          args: Prisma.TargetSosialisasiPetugasCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TargetSosialisasiPetugasCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>[]
+        }
+        delete: {
+          args: Prisma.TargetSosialisasiPetugasDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>
+        }
+        update: {
+          args: Prisma.TargetSosialisasiPetugasUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>
+        }
+        deleteMany: {
+          args: Prisma.TargetSosialisasiPetugasDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TargetSosialisasiPetugasUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TargetSosialisasiPetugasUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>[]
+        }
+        upsert: {
+          args: Prisma.TargetSosialisasiPetugasUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TargetSosialisasiPetugasPayload>
+        }
+        aggregate: {
+          args: Prisma.TargetSosialisasiPetugasAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTargetSosialisasiPetugas>
+        }
+        groupBy: {
+          args: Prisma.TargetSosialisasiPetugasGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TargetSosialisasiPetugasGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TargetSosialisasiPetugasCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TargetSosialisasiPetugasCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1184,9 +1409,20 @@ export const PendaftarScalarFieldEnum = {
   verifiedAt: 'verifiedAt',
   isDaftarUlang: 'isDaftarUlang',
   tanggalDaftarUlang: 'tanggalDaftarUlang',
+  lembagaTujuan: 'lembagaTujuan',
   kelasPenempatan: 'kelasPenempatan',
   nisMadrasah: 'nisMadrasah',
   catatanDaftarUlang: 'catatanDaftarUlang',
+  dapatSeragamSekolah: 'dapatSeragamSekolah',
+  dapatKerudung: 'dapatKerudung',
+  dapatBahanSeragam: 'dapatBahanSeragam',
+  ukuranSeragam: 'ukuranSeragam',
+  tanggalAmbilPerlengkapan: 'tanggalAmbilPerlengkapan',
+  catatanPerlengkapan: 'catatanPerlengkapan',
+  ruangTesAkademik: 'ruangTesAkademik',
+  noPesertaTes: 'noPesertaTes',
+  jadwalTesAkademik: 'jadwalTesAkademik',
+  catatanTesAkademik: 'catatanTesAkademik',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1236,10 +1472,75 @@ export const PengaturanMadrasahScalarFieldEnum = {
   namaKepalaMadrasah: 'namaKepalaMadrasah',
   nipKepalaMadrasah: 'nipKepalaMadrasah',
   namaKetuaPanitia: 'namaKetuaPanitia',
+  kopBaris1: 'kopBaris1',
+  kopBaris2: 'kopBaris2',
+  kopKontak: 'kopKontak',
+  kopPosisiLogo: 'kopPosisiLogo',
+  kopPerataanText: 'kopPerataanText',
+  kopLogoKiriDataUrl: 'kopLogoKiriDataUrl',
+  kopLogoKananDataUrl: 'kopLogoKananDataUrl',
+  namaMi01: 'namaMi01',
+  npsnMi01: 'npsnMi01',
+  kepalaMi01: 'kepalaMi01',
+  nipKepalaMi01: 'nipKepalaMi01',
+  namaMi02: 'namaMi02',
+  npsnMi02: 'npsnMi02',
+  kepalaMi02: 'kepalaMi02',
+  nipKepalaMi02: 'nipKepalaMi02',
   updatedAt: 'updatedAt'
 } as const
 
 export type PengaturanMadrasahScalarFieldEnum = (typeof PengaturanMadrasahScalarFieldEnum)[keyof typeof PengaturanMadrasahScalarFieldEnum]
+
+
+export const TargetSosialisasiScalarFieldEnum = {
+  id: 'id',
+  nomorSurat: 'nomorSurat',
+  namaTkRa: 'namaTkRa',
+  npsn: 'npsn',
+  alamat: 'alamat',
+  namaKepalaTk: 'namaKepalaTk',
+  noHpKontak: 'noHpKontak',
+  tanggalKunjungan: 'tanggalKunjungan',
+  waktuKunjungan: 'waktuKunjungan',
+  tempat: 'tempat',
+  timPelaksana: 'timPelaksana',
+  perihal: 'perihal',
+  isiTambahan: 'isiTambahan',
+  jumlahSiswaTk: 'jumlahSiswaTk',
+  status: 'status',
+  catatanHasil: 'catatanHasil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TargetSosialisasiScalarFieldEnum = (typeof TargetSosialisasiScalarFieldEnum)[keyof typeof TargetSosialisasiScalarFieldEnum]
+
+
+export const RuangTesPengawasScalarFieldEnum = {
+  id: 'id',
+  ruangNama: 'ruangNama',
+  guruId: 'guruId',
+  peran: 'peran',
+  lokasiRuang: 'lokasiRuang',
+  jadwalTes: 'jadwalTes',
+  catatan: 'catatan',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RuangTesPengawasScalarFieldEnum = (typeof RuangTesPengawasScalarFieldEnum)[keyof typeof RuangTesPengawasScalarFieldEnum]
+
+
+export const TargetSosialisasiPetugasScalarFieldEnum = {
+  id: 'id',
+  sosialisasiId: 'sosialisasiId',
+  guruId: 'guruId',
+  peran: 'peran',
+  createdAt: 'createdAt'
+} as const
+
+export type TargetSosialisasiPetugasScalarFieldEnum = (typeof TargetSosialisasiPetugasScalarFieldEnum)[keyof typeof TargetSosialisasiPetugasScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1381,6 +1682,20 @@ export type ListEnumStatusPendaftaranFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'LembagaTujuan'
+ */
+export type EnumLembagaTujuanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LembagaTujuan'>
+    
+
+
+/**
+ * Reference to a field of type 'LembagaTujuan[]'
+ */
+export type ListEnumLembagaTujuanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LembagaTujuan[]'>
+    
+
+
+/**
  * Reference to a field of type 'JenisDokumen'
  */
 export type EnumJenisDokumenFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'JenisDokumen'>
@@ -1419,6 +1734,20 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'StatusSosialisasi'
+ */
+export type EnumStatusSosialisasiFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatusSosialisasi'>
+    
+
+
+/**
+ * Reference to a field of type 'StatusSosialisasi[]'
+ */
+export type ListEnumStatusSosialisasiFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StatusSosialisasi[]'>
     
 
 
@@ -1594,6 +1923,9 @@ export type GlobalOmitConfig = {
   dokumenPendaftar?: Prisma.DokumenPendaftarOmit
   auditLog?: Prisma.AuditLogOmit
   pengaturanMadrasah?: Prisma.PengaturanMadrasahOmit
+  targetSosialisasi?: Prisma.TargetSosialisasiOmit
+  ruangTesPengawas?: Prisma.RuangTesPengawasOmit
+  targetSosialisasiPetugas?: Prisma.TargetSosialisasiPetugasOmit
 }
 
 /* Types for Logging */

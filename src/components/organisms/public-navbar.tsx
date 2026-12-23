@@ -12,6 +12,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { IslamicRunningText } from "@/components/molecules/islamic-running-text";
+import {
+  DEFAULT_MADRASAH_SETTINGS,
+  type MadrasahSettingsData,
+} from "@/features/pengaturan/schema";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -42,11 +46,17 @@ const PUBLIC_LINKS = [
   },
 ] as const;
 
+export interface PublicNavbarProps {
+  settings?: MadrasahSettingsData;
+}
+
 /**
  * Navbar portal publik dengan top-bar hikmah Islami, frosted glass header,
  * navigasi responsif, dan akses cepat ke pendaftaran & panel panitia.
  */
-export function PublicNavbar() {
+export function PublicNavbar({
+  settings = DEFAULT_MADRASAH_SETTINGS,
+}: PublicNavbarProps) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
 
@@ -66,7 +76,7 @@ export function PublicNavbar() {
             <span className="hidden text-muted-foreground sm:inline">•</span>
             <span className="hidden items-center gap-1 font-medium text-muted-foreground sm:inline-flex">
               <Sparkles className="size-3 text-accent" />
-              Portal Resmi SPMB TA 2026/2027
+              Portal Resmi SPMB TA {settings.tahunAjaranAktif}
             </span>
           </div>
 
@@ -87,10 +97,10 @@ export function PublicNavbar() {
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-foreground">
-              SPMB MI Dawuhan
+              SPMB {settings.namaMadrasah}
             </p>
             <p className="truncate text-[11px] font-medium text-muted-foreground">
-              MI Bustanul Huda Dawuhan
+              TA {settings.tahunAjaranAktif} • NPSN {settings.npsn}
             </p>
           </div>
         </Link>
@@ -170,7 +180,7 @@ export function PublicNavbar() {
             <SheetContent side="right" className="w-72">
               <SheetHeader>
                 <SheetTitle>Menu SPMB</SheetTitle>
-                <SheetDescription>MI Bustanul Huda Dawuhan</SheetDescription>
+                <SheetDescription>{settings.namaMadrasah}</SheetDescription>
               </SheetHeader>
 
               <div className="mt-4 flex flex-col gap-1.5 px-4">

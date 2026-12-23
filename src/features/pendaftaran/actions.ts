@@ -45,6 +45,9 @@ const SAFE_PUBLIC_ERROR_PREFIXES = [
   "Akta Kelahiran",
   "Pas Foto",
   "Ijazah",
+  "Ukuran file",
+  "Tipe file",
+  "Isi file",
   "Data pendaftaran tidak ditemukan",
   "Unggah ulang berkas",
   "Unggah minimal",
@@ -132,6 +135,7 @@ export async function submitPendaftaranAction(
       ijazahTkRa: ijazahTkRa ?? null,
     });
 
+    revalidatePath("/");
     revalidatePath("/daftar");
     revalidatePath("/cek-status");
     revalidatePath("/admin");
@@ -180,6 +184,18 @@ export async function cekStatusPendaftaranAction(
       error:
         parsed.error.issues[0]?.message ??
         "Nomor pendaftaran atau identitas verifikasi tidak valid.",
+    };
+  }
+
+  const nomorLimitRes = checkRateLimit({
+    key: `cek-status-no:${parsed.data.nomorPendaftaran}`,
+    limit: 12,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (!nomorLimitRes.allowed) {
+    return {
+      success: false,
+      error: `Terlalu banyak percobaan untuk nomor pendaftaran ini. Silakan tunggu ${nomorLimitRes.retryAfterSeconds} detik.`,
     };
   }
 
@@ -236,6 +252,18 @@ export async function resubmitDokumenWaliAction(
       error:
         parsed.error.issues[0]?.message ??
         "Data atau berkas perbaikan tidak valid.",
+    };
+  }
+
+  const nomorLimit = checkRateLimit({
+    key: `resubmit-wali-nomor:${parsed.data.nomorPendaftaran.trim().toUpperCase()}`,
+    limit: 6,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!nomorLimit.allowed) {
+    return {
+      success: false,
+      error: `Terlalu banyak percobaan unggah ulang untuk nomor pendaftaran ini. Tunggu ${nomorLimit.retryAfterSeconds} detik.`,
     };
   }
 

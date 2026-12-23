@@ -46,8 +46,17 @@ export interface ActionResponse<T = undefined> {
 }
 
 function revalidatePengaturanPaths(): void {
+  revalidatePath("/admin", "layout");
   revalidatePath("/admin/pengaturan");
   revalidatePath("/admin/guru");
+  revalidatePath("/admin/pendaftar");
+  revalidatePath("/admin/verifikasi");
+  revalidatePath("/admin/diterima");
+  revalidatePath("/admin/perlengkapan");
+  revalidatePath("/admin/ruang-tes");
+  revalidatePath("/admin/penempatan");
+  revalidatePath("/admin/gelombang");
+  revalidatePath("/admin/sosialisasi");
   revalidatePath("/admin/audit-log");
   revalidatePath("/admin");
 }
@@ -118,7 +127,12 @@ export async function createRolePanitiaAction(
   }
 
   try {
-    const created = await createRolePanitia(parsed.data, adminUser.id);
+    const created = await createRolePanitia(parsed.data, {
+      actorUserId: adminUser.id,
+      actorRole: adminUser.role,
+      actorRolePanitiaId: adminUser.rolePanitiaId,
+      actorPermissions: adminUser.permissions,
+    });
     revalidatePengaturanPaths();
     return { success: true, data: created };
   } catch (error: unknown) {
@@ -150,7 +164,12 @@ export async function updateRolePanitiaAction(
   }
 
   try {
-    const updated = await updateRolePanitia(parsed.data, adminUser.id);
+    const updated = await updateRolePanitia(parsed.data, {
+      actorUserId: adminUser.id,
+      actorRole: adminUser.role,
+      actorRolePanitiaId: adminUser.rolePanitiaId,
+      actorPermissions: adminUser.permissions,
+    });
     revalidatePengaturanPaths();
     return { success: true, data: updated };
   } catch (error: unknown) {
@@ -245,7 +264,12 @@ export async function createPanitiaUserAction(
   }
 
   try {
-    const created = await createPanitiaUser(parsed.data, adminUser.id);
+    const created = await createPanitiaUser(parsed.data, {
+      actorUserId: adminUser.id,
+      actorRole: adminUser.role,
+      actorRolePanitiaId: adminUser.rolePanitiaId,
+      actorPermissions: adminUser.permissions,
+    });
     revalidatePengaturanPaths();
     return { success: true, data: created };
   } catch (error: unknown) {
@@ -280,7 +304,8 @@ export async function updatePanitiaUserAction(
     const updated = await updatePanitiaUser(
       parsed.data,
       adminUser.id,
-      adminUser.role
+      adminUser.role,
+      adminUser.permissions
     );
     revalidatePengaturanPaths();
     return { success: true, data: updated };
@@ -353,6 +378,13 @@ export async function updateMadrasahSettingsAction(
     revalidatePath("/daftar");
     revalidatePath("/cek-status");
     revalidatePath("/admin/diterima");
+    revalidatePath("/admin/perlengkapan");
+    revalidatePath("/admin/ruang-tes");
+    revalidatePath("/admin/penempatan");
+    revalidatePath("/admin/sosialisasi");
+    revalidatePath("/admin/pendaftar");
+    revalidatePath("/admin/pendaftar/tambah");
+    revalidatePath("/admin/verifikasi");
     return { success: true, data: saved };
   } catch (error: unknown) {
     console.error("[updateMadrasahSettingsAction] Error:", error);

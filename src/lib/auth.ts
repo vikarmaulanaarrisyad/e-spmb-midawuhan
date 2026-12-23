@@ -9,6 +9,7 @@ import {
 import { loginSchema } from "@/features/auth/schema";
 import { authConfig, isAdminRole } from "@/lib/auth.config";
 import { env } from "@/lib/env";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   hasAnyPermission,
   hasPermission,
@@ -40,6 +41,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
       async authorize(rawCredentials) {
         const parsed = loginSchema.safeParse(rawCredentials);
         if (!parsed.success) {
+          return null;
+        }
+
+        const rateCheck = checkRateLimit({
+          key: `auth-authorize:${parsed.data.email}`,
+          limit: 12,
+          windowMs: 5 * 60 * 1000,
+        });
+        if (!rateCheck.allowed) {
           return null;
         }
 

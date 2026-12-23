@@ -30,7 +30,10 @@ function formatDateId(isoDate: string): string {
 }
 
 async function DaftarContent() {
-  const waveInfo = await getPublicRegistrationWaveInfo();
+  const [waveInfo, settings] = await Promise.all([
+    getPublicRegistrationWaveInfo(),
+    getMadrasahSettings(),
+  ]);
 
   if (!waveInfo.wave || !waveInfo.isOpenForRegistration) {
     const title =
@@ -110,8 +113,23 @@ async function DaftarContent() {
         </CardContent>
       </Card>
 
-      <PendaftaranForm />
+      <PendaftaranForm madrasahSettings={settings} />
     </div>
+  );
+}
+
+async function DaftarNavbar() {
+  const settings = await getMadrasahSettings();
+  return <PublicNavbar settings={settings} />;
+}
+
+async function DaftarHeaderSubtitle() {
+  const settings = await getMadrasahSettings();
+  return (
+    <p className="text-sm text-muted-foreground">
+      {settings.namaMadrasah} • Lengkapi data calon murid, kontak wali, serta
+      unggah berkas persyaratan (maks. 2 MB per file).
+    </p>
   );
 }
 
@@ -123,7 +141,9 @@ async function DaftarFooter() {
 export default function DaftarPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <PublicNavbar />
+      <React.Suspense fallback={<PublicNavbar />}>
+        <DaftarNavbar />
+      </React.Suspense>
 
       <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div className="space-y-2 text-center sm:text-left print:hidden">
@@ -134,10 +154,16 @@ export default function DaftarPage() {
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             Pendaftaran Murid Baru
           </h1>
-          <p className="text-sm text-muted-foreground">
-            MI Bustanul Huda Dawuhan • Lengkapi data calon murid, kontak wali,
-            serta unggah berkas persyaratan (maks. 2 MB per file).
-          </p>
+          <React.Suspense
+            fallback={
+              <p className="text-sm text-muted-foreground">
+                Lengkapi data calon murid, kontak wali, serta unggah berkas
+                persyaratan (maks. 2 MB per file).
+              </p>
+            }
+          >
+            <DaftarHeaderSubtitle />
+          </React.Suspense>
         </div>
 
         <React.Suspense

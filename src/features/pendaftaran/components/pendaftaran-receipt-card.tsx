@@ -7,11 +7,11 @@ import {
   CheckCircle2,
   Clock,
   FileCheck2,
-  GraduationCap,
   MessageCircle,
   Printer,
   Search,
 } from "lucide-react";
+import { MadrasahKopSurat } from "@/components/molecules/madrasah-kop-surat";
 import type {
   JenisDokumen,
   StatusDokumen,
@@ -21,6 +21,7 @@ import { WaliResubmitCard } from "@/features/pendaftaran/components/wali-resubmi
 import type { PendaftaranReceiptData } from "@/features/pendaftaran/service";
 import {
   DEFAULT_MADRASAH_SETTINGS,
+  resolveUnitMadrasahInfo,
   type MadrasahSettingsData,
 } from "@/features/pengaturan/schema";
 import { Badge } from "@/components/ui/badge";
@@ -130,13 +131,27 @@ export function PendaftaranReceiptCard({
   verifiedIdentity = null,
   onResubmitted,
 }: PendaftaranReceiptCardProps) {
-  const effectiveWa =
+  const effectiveWaRaw =
     panitiaWhatsappNumber ?? madrasahSettings.noWaPanitia ?? DEFAULT_PANITIA_WA;
+  const effectiveWa = effectiveWaRaw.replace(/\D/g, "").replace(/^0/, "62");
+  const unitInfo = resolveUnitMadrasahInfo(
+    madrasahSettings,
+    data.lembagaTujuan
+  );
+  const effectiveSettings: MadrasahSettingsData =
+    data.status === "DITERIMA" && unitInfo.lembagaKey
+      ? {
+          ...madrasahSettings,
+          namaMadrasah: unitInfo.namaMadrasah,
+          npsn: unitInfo.npsn,
+          namaKepalaMadrasah: unitInfo.namaKepalaMadrasah,
+          nipKepalaMadrasah: unitInfo.nipKepalaMadrasah,
+        }
+      : madrasahSettings;
   const whatsappMessage = encodeURIComponent(
-    `Assalamu'alaikum Panitia SPMB ${madrasahSettings.namaMadrasah}.\nSaya wali murid dari *${data.namaLengkap}* (No. Pendaftaran: *${data.nomorPendaftaran}*) ingin mengonfirmasi status pendaftaran.`
+    `Assalamu'alaikum Panitia SPMB ${effectiveSettings.namaMadrasah}.\nSaya wali murid dari *${data.namaLengkap}* (No. Pendaftaran: *${data.nomorPendaftaran}*) ingin mengonfirmasi status pendaftaran.`
   );
   const whatsappHref = `https://wa.me/${effectiveWa}?text=${whatsappMessage}`;
-
   const statusBadgeVariant =
     data.status === "DITOLAK"
       ? "destructive"
@@ -211,34 +226,25 @@ export function PendaftaranReceiptCard({
 
       {/* Printable Proof Card (A4 / F4 friendly) */}
       <Card className="overflow-hidden border-border bg-card shadow-sm print:overflow-visible print:rounded-none print:border print:shadow-none">
-        {/* Kop Madrasah */}
-        <CardHeader className="border-b border-border bg-muted/40 px-6 py-5 print:bg-transparent">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3.5">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground print:border print:border-primary print:bg-transparent print:text-primary">
-                <GraduationCap className="size-6" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-                  Panitia Penerimaan Murid Baru (SPMB)
-                </p>
-                <h2 className="text-lg font-bold tracking-tight text-foreground">
-                  MI Bustanul Huda Dawuhan
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {data.gelombang.nama} • Tahun Ajaran{" "}
-                  {data.gelombang.tahunAjaran}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-card px-4 py-2.5 text-left sm:text-right">
-              <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-                Nomor Pendaftaran
-              </p>
-              <p className="font-mono text-lg font-bold tracking-wide text-primary">
+        {/* Kop Madrasah Dinamis */}
+        <CardHeader className="border-b border-border bg-muted/40 px-6 py-5 print:border-0 print:bg-transparent">
+          <MadrasahKopSurat
+            variant="compact"
+            settings={effectiveSettings}
+            subtitle={`${data.gelombang.nama} • Tahun Ajaran ${data.gelombang.tahunAjaran}`}
+            className="border-b-0 pb-0 print:border-b-2 print:border-primary print:pb-3"
+          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+            <p className="text-xs font-extrabold tracking-wide text-foreground uppercase">
+              BUKTI PENDAFTARAN MURID BARU
+            </p>
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
+              <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                No. Pendaftaran:
+              </span>
+              <span className="font-mono text-sm font-bold tracking-wide text-primary">
                 {data.nomorPendaftaran}
-              </p>
+              </span>
             </div>
           </div>
         </CardHeader>
@@ -262,8 +268,15 @@ export function PendaftaranReceiptCard({
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                {STATUS_DESCRIPTION[data.status]}
+                {data.status === "DITERIMA"
+                  ? `Selamat! Calon murid dinyatakan DITERIMA di ${effectiveSettings.namaMadrasah}. Silakan ikuti instruksi daftar ulang dari panitia.`
+                  : STATUS_DESCRIPTION[data.status]}
               </p>
+              {data.verifiedAt && (
+                <p className="text-[11px] text-muted-foreground">
+                  Diperiksa panitia: {formatDateId(data.verifiedAt)}
+                </p>
+              )}
             </div>
             <p className="shrink-0 text-xs text-muted-foreground">
               Terdaftar: {formatDateId(data.createdAt)}
@@ -274,7 +287,7 @@ export function PendaftaranReceiptCard({
             <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 text-xs sm:text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold text-primary">
-                  SURAT KETERANGAN DITERIMA — INFO DAFTAR ULANG &amp; KELAS
+                  SURAT KETERANGAN DITERIMA — INFO DAFTAR ULANG &amp; PENEMPATAN
                 </p>
                 <Badge variant="default">
                   {data.isDaftarUlang
@@ -282,7 +295,22 @@ export function PendaftaranReceiptCard({
                     : "Menunggu Daftar Ulang"}
                 </Badge>
               </div>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-lg border border-primary/20 bg-card px-3 py-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    Lembaga Tujuan (Pasca-MATSAMA)
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {unitInfo.lembagaKey
+                      ? unitInfo.namaMadrasah
+                      : "Menunggu Pasca-MATSAMA"}
+                  </p>
+                  {unitInfo.lembagaKey && (
+                    <p className="text-[10px] text-muted-foreground">
+                      Kepala: {unitInfo.namaKepalaMadrasah}
+                    </p>
+                  )}
+                </div>
                 <div className="rounded-lg border border-primary/20 bg-card px-3 py-2">
                   <p className="text-[11px] text-muted-foreground">
                     Status Daftar Ulang
@@ -316,6 +344,37 @@ export function PendaftaranReceiptCard({
                   </p>
                 </div>
               </div>
+              {data.ruangTesAkademik && (
+                <div className="mt-2.5 rounded-lg border border-primary/20 bg-card px-3 py-2 text-xs">
+                  <p className="font-semibold text-primary">
+                    Agenda Tes Akademik / Pemetaan Awal
+                  </p>
+                  <p className="mt-0.5 text-foreground">
+                    Ruang:{" "}
+                    <span className="font-semibold">
+                      {data.ruangTesAkademik}
+                    </span>
+                    {data.noPesertaTes && (
+                      <>
+                        {" "}
+                        • No. Peserta:{" "}
+                        <span className="font-mono font-semibold">
+                          {data.noPesertaTes}
+                        </span>
+                      </>
+                    )}
+                    {data.jadwalTesAkademik && (
+                      <> • Jadwal: {data.jadwalTesAkademik}</>
+                    )}
+                  </p>
+                </div>
+              )}
+              {data.catatanDaftarUlang && (
+                <p className="mt-2.5 text-xs text-foreground">
+                  <span className="font-semibold">Catatan Daftar Ulang:</span>{" "}
+                  {data.catatanDaftarUlang}
+                </p>
+              )}
             </div>
           )}
 
@@ -378,7 +437,7 @@ export function PendaftaranReceiptCard({
               <div className="divide-y divide-border rounded-xl border border-border px-4 py-1">
                 {data.dokumen.map((doc) => (
                   <div key={doc.id} className="space-y-1 py-2 text-xs">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 font-medium text-foreground">
                         <FileCheck2 className="size-3.5 text-primary" />
                         {JENIS_DOKUMEN_LABEL[doc.jenis]}
@@ -425,12 +484,12 @@ export function PendaftaranReceiptCard({
               <p className="font-semibold text-foreground">Catatan Penting:</p>
               <p>
                 Bukti pendaftaran ini sah sebagai tanda terima pendaftaran online
-                SPMB {madrasahSettings.namaMadrasah}. Harap membawa berkas asli
+                SPMB {effectiveSettings.namaMadrasah}. Harap membawa berkas asli
                 saat jadwal daftar ulang.
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <p>{madrasahSettings.namaKetuaPanitia}</p>
+              <p>{effectiveSettings.namaKetuaPanitia}</p>
               <p className="mt-8 font-medium text-foreground">
                 Terdaftar secara elektronik
               </p>

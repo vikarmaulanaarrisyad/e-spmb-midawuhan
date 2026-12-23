@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthorizedAdminUser } from "@/lib/auth";
+import { z } from "zod";
+import { auth, getAuthorizedAdminUser, isAdminRole } from "@/lib/auth";
 import {
   ALLOWED_MIME_TYPES,
   getFileStreamFromDrive,
@@ -29,15 +30,26 @@ export async function GET(
   context: RouteContext<"/api/dokumen/[id]">
 ): Promise<Response> {
   // 1. Wajib verifikasi sesi & izin Admin/Panitia di baris paling atas
-  const adminUser = await getAuthorizedAdminUser();
-  if (!adminUser) {
+  const session = await auth();
+  if (!session?.user) {
     return NextResponse.json(
       { success: false, error: "Autentikasi diperlukan." },
       { status: 401 }
     );
   }
 
-  if (!canReadPendaftarTable(adminUser.role, adminUser.permissions)) {
+  if (!isAdminRole(session.user.role)) {
+    return NextResponse.json(
+      { success: false, error: "Akses ditolak." },
+      { status: 403 }
+    );
+  }
+
+  const adminUser = await getAuthorizedAdminUser();
+  if (
+    !adminUser ||
+    !canReadPendaftarTable(adminUser.role, adminUser.permissions)
+  ) {
     return NextResponse.json(
       {
         success: false,
@@ -47,13 +59,15 @@ export async function GET(
     );
   }
 
-  const { id } = await context.params;
-  if (!id || id.trim().length === 0) {
+  const rawParams = await context.params;
+  const parsedId = z.string().trim().min(1).max(64).safeParse(rawParams.id);
+  if (!parsedId.success) {
     return NextResponse.json(
       { success: false, error: "ID dokumen tidak valid." },
       { status: 400 }
     );
   }
+  const id = parsedId.data;
 
   try {
     const dokumen = await prisma.dokumenPendaftar.findUnique({

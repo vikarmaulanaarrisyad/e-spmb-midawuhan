@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { GelombangManagementView } from "@/features/gelombang/components/gelombang-management-view";
 import { getGelombangTableData } from "@/features/gelombang/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function GelombangPageContent() {
@@ -10,8 +11,13 @@ async function GelombangPageContent() {
   if (!adminUser) {
     redirect("/login");
   }
-  const allowed = await getAuthorizedAdminUser("GELOMBANG_MANAGE");
-  if (!allowed) {
+  if (
+    !hasPermission(
+      adminUser.role,
+      adminUser.permissions,
+      "GELOMBANG_MANAGE"
+    )
+  ) {
     redirect("/admin");
   }
 

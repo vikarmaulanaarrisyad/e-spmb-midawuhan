@@ -54,7 +54,15 @@ async function LoginGate({
   ]);
 
   if (adminUser) {
-    redirect("/admin");
+    const rawCb = resolvedSearchParams.callbackUrl;
+    const safeCb =
+      rawCb &&
+      rawCb.startsWith("/") &&
+      !rawCb.startsWith("//") &&
+      !rawCb.startsWith("/\\")
+        ? rawCb
+        : "/admin";
+    redirect(safeCb);
   }
 
   return (

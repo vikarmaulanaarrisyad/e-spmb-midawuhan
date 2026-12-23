@@ -50,6 +50,10 @@ function revalidateVerifikasiPaths(): void {
   revalidatePath("/admin");
   revalidatePath("/admin/pendaftar");
   revalidatePath("/admin/verifikasi");
+  revalidatePath("/admin/diterima");
+  revalidatePath("/admin/perlengkapan");
+  revalidatePath("/admin/ruang-tes");
+  revalidatePath("/admin/penempatan");
   revalidatePath("/admin/gelombang");
   revalidatePath("/admin/audit-log");
   revalidatePath("/daftar");
@@ -334,7 +338,11 @@ export async function deletePendaftarAction(
   }
 
   try {
-    await deletePendaftar(parsed.data.pendaftarId, adminUser.id);
+    await deletePendaftar(
+      parsed.data.pendaftarId,
+      adminUser.id,
+      canViewAllPendaftar(adminUser.role, adminUser.permissions)
+    );
     revalidateVerifikasiPaths();
     return { success: true };
   } catch (error: unknown) {

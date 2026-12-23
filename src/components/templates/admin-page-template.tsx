@@ -33,7 +33,7 @@ export function AdminPageTemplate({
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-6 p-4 sm:p-6 lg:p-8",
+        "flex w-full flex-col gap-6 p-4 sm:p-6 lg:p-8 print:p-0",
         className
       )}
     >

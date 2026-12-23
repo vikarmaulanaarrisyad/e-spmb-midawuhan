@@ -1,8 +1,10 @@
 import * as React from "react";
 import { redirect } from "next/navigation";
 import { PendaftarVerificationView } from "@/features/verifikasi/components/pendaftar-verification-view";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
 import { getPendaftarTableData } from "@/features/verifikasi/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function VerifikasiQueueContent() {
@@ -10,21 +12,29 @@ async function VerifikasiQueueContent() {
   if (!adminUser) {
     redirect("/login");
   }
-  const allowed = await getAuthorizedAdminUser("VERIFIKASI_MANAGE");
-  if (!allowed) {
+  if (
+    !hasPermission(
+      adminUser.role,
+      adminUser.permissions,
+      "VERIFIKASI_MANAGE"
+    )
+  ) {
     redirect("/admin");
   }
 
-  const initialData = await getPendaftarTableData({
-    page: 1,
-    pageSize: 10,
-    search: "",
-    status: "MENUNGGU_VERIFIKASI",
-    gelombangId: "ALL",
-    penanggungJawabId: "ALL",
-    sortBy: "createdAt",
-    sortOrder: "desc",
-  });
+  const [initialData, madrasahSettings] = await Promise.all([
+    getPendaftarTableData({
+      page: 1,
+      pageSize: 10,
+      search: "",
+      status: "MENUNGGU_VERIFIKASI",
+      gelombangId: "ALL",
+      penanggungJawabId: "ALL",
+      sortBy: "createdAt",
+      sortOrder: "desc",
+    }),
+    getMadrasahSettings(),
+  ]);
 
   return (
     <PendaftarVerificationView
@@ -33,6 +43,7 @@ async function VerifikasiQueueContent() {
       userPermissions={adminUser.permissions}
       currentUserId={adminUser.id}
       defaultStatusFilter="MENUNGGU_VERIFIKASI"
+      madrasahSettings={madrasahSettings}
     />
   );
 }

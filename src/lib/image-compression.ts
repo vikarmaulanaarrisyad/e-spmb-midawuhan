@@ -53,6 +53,13 @@ export function validateDocumentFile(file: File): FileValidationResult {
     };
   }
 
+  if (file.size <= 0) {
+    return {
+      valid: false,
+      error: "File kosong (0 byte). Pilih file dokumen yang valid.",
+    };
+  }
+
   if (file.size > MAX_DOCUMENT_SIZE_BYTES) {
     return {
       valid: false,
@@ -74,6 +81,10 @@ export async function compressImageForUpload(
 ): Promise<File> {
   if (!isAllowedDocumentMimeType(file.type)) {
     throw new Error("Format file tidak didukung. Gunakan JPG, PNG, atau PDF.");
+  }
+
+  if (file.size <= 0) {
+    throw new Error("File kosong (0 byte). Pilih file dokumen yang valid.");
   }
 
   if (file.type === "application/pdf") {

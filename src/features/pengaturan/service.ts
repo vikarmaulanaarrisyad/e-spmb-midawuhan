@@ -1,3 +1,4 @@
+import { cache } from "react";
 import bcrypt from "bcryptjs";
 import type { Role } from "@/generated/prisma/client";
 import {
@@ -151,10 +152,48 @@ export async function getRoleTableData(
   };
 }
 
+export interface RoleActorContext {
+  actorUserId: string;
+  actorRole: Role;
+  actorRolePanitiaId: string | null;
+  actorPermissions: readonly PermissionKey[];
+}
+
+function assertPermissionsWithinActorScope(
+  actor: RoleActorContext,
+  requestedPermissions: readonly PermissionKey[]
+): void {
+  if (actor.actorRole === "SUPERADMIN") {
+    return;
+  }
+  const actorAllowed = new Set<PermissionKey>(actor.actorPermissions);
+  const disallowed = requestedPermissions.filter(
+    (perm) => !actorAllowed.has(perm)
+  );
+  if (disallowed.length > 0) {
+    throw new Error(
+      "Akses ditolak. Anda tidak dapat memberikan hak akses yang tidak dimiliki akun Anda."
+    );
+  }
+}
+
 export async function createRolePanitia(
   input: RolePanitiaFormValues,
-  actorUserId: string
+  actor: RoleActorContext | string
 ): Promise<RolePanitiaListItem> {
+  const ctx: RoleActorContext =
+    typeof actor === "string"
+      ? {
+          actorUserId: actor,
+          actorRole: "SUPERADMIN",
+          actorRolePanitiaId: null,
+          actorPermissions: [],
+        }
+      : actor;
+
+  const normalizedPermissions = normalizePermissionKeys(input.permissions);
+  assertPermissionsWithinActorScope(ctx, normalizedPermissions);
+
   const nama = input.nama.trim();
   const kode = generateRoleKode(nama, input.kode);
 
@@ -174,10 +213,10 @@ export async function createRolePanitia(
       kode,
       nama,
       deskripsi: input.deskripsi?.trim() || null,
-      permissions: normalizePermissionKeys(input.permissions),
+      permissions: normalizedPermissions,
       isActive: input.isActive,
     },
-    actorUserId,
+    actorUserId: ctx.actorUserId,
   });
 
   return serializeRole(created);
@@ -185,12 +224,34 @@ export async function createRolePanitia(
 
 export async function updateRolePanitia(
   input: UpdateRolePanitiaValues,
-  actorUserId: string
+  actor: RoleActorContext | string
 ): Promise<RolePanitiaListItem> {
+  const ctx: RoleActorContext =
+    typeof actor === "string"
+      ? {
+          actorUserId: actor,
+          actorRole: "SUPERADMIN",
+          actorRolePanitiaId: null,
+          actorPermissions: [],
+        }
+      : actor;
+
   const existing = await findRoleById(input.id);
   if (!existing) {
     throw new Error("Role tidak ditemukan.");
   }
+
+  if (
+    ctx.actorRole !== "SUPERADMIN" &&
+    ctx.actorRolePanitiaId === existing.id
+  ) {
+    throw new Error(
+      "Akses ditolak. Anda tidak dapat mengubah role yang sedang digunakan oleh akun Anda sendiri."
+    );
+  }
+
+  const normalizedPermissions = normalizePermissionKeys(input.permissions);
+  assertPermissionsWithinActorScope(ctx, normalizedPermissions);
 
   const nama = input.nama.trim();
   const kode = existing.isSystem
@@ -210,10 +271,10 @@ export async function updateRolePanitia(
       kode,
       nama,
       deskripsi: input.deskripsi?.trim() || null,
-      permissions: normalizePermissionKeys(input.permissions),
+      permissions: normalizedPermissions,
       isActive: input.isActive,
     },
-    actorUserId,
+    actorUserId: ctx.actorUserId,
     before: {
       nama: existing.nama,
       permissions: existing.permissions,
@@ -274,12 +335,27 @@ export async function getUserTableData(
 
 export async function createPanitiaUser(
   input: CreatePanitiaUserValues,
-  actorUserId: string
+  actor: RoleActorContext | string
 ): Promise<PanitiaUserListItem> {
+  const ctx: RoleActorContext =
+    typeof actor === "string"
+      ? {
+          actorUserId: actor,
+          actorRole: "SUPERADMIN",
+          actorRolePanitiaId: null,
+          actorPermissions: [],
+        }
+      : actor;
+
   const rolePanitia = await findRoleById(input.rolePanitiaId);
   if (!rolePanitia || !rolePanitia.isActive) {
     throw new Error("Role panitia tidak ditemukan atau sedang nonaktif.");
   }
+
+  assertPermissionsWithinActorScope(
+    ctx,
+    normalizePermissionKeys(rolePanitia.permissions)
+  );
 
   const normalizedEmail = input.email.toLowerCase().trim();
   const normalizedName = input.name.trim();
@@ -328,7 +404,7 @@ export async function createPanitiaUser(
     roleNama: rolePanitia.nama,
     isActive: input.isActive,
     guruId: resolvedGuruId,
-    actorUserId,
+    actorUserId: ctx.actorUserId,
   });
 
   return serializeUser(created);
@@ -337,7 +413,8 @@ export async function createPanitiaUser(
 export async function updatePanitiaUser(
   input: UpdatePanitiaUserValues,
   actorUserId: string,
-  actorRole: Role
+  actorRole: Role,
+  actorPermissions: readonly PermissionKey[] = []
 ): Promise<PanitiaUserListItem> {
   const existing = await findUserRecordById(input.id);
   if (!existing) {
@@ -381,12 +458,35 @@ export async function updatePanitiaUser(
     if (!input.rolePanitiaId || input.rolePanitiaId.trim().length === 0) {
       throw new Error("Role panitia wajib dipilih untuk akun panitia.");
     }
+    if (
+      actorRole !== "SUPERADMIN" &&
+      existing.id === actorUserId &&
+      input.rolePanitiaId !== existing.rolePanitiaId
+    ) {
+      throw new Error(
+        "Akses ditolak. Anda tidak dapat mengganti role akun Anda sendiri."
+      );
+    }
     const rolePanitia = await findRoleById(input.rolePanitiaId);
     if (!rolePanitia) {
       throw new Error("Role panitia yang dipilih tidak ditemukan.");
     }
     if (!rolePanitia.isActive && rolePanitia.id !== existing.rolePanitiaId) {
       throw new Error("Role panitia yang dipilih sedang nonaktif.");
+    }
+    if (
+      actorRole !== "SUPERADMIN" &&
+      input.rolePanitiaId !== existing.rolePanitiaId
+    ) {
+      assertPermissionsWithinActorScope(
+        {
+          actorUserId,
+          actorRole,
+          actorRolePanitiaId: existing.rolePanitiaId,
+          actorPermissions,
+        },
+        normalizePermissionKeys(rolePanitia.permissions)
+      );
     }
     nextRolePanitiaId = rolePanitia.id;
   }
@@ -463,27 +563,96 @@ function normalizeWhatsappInternational(raw: string): string {
   return `62${digits}`;
 }
 
-export async function getMadrasahSettings(): Promise<MadrasahSettingsData> {
-  try {
-    const record = await findMadrasahSettingsRecord();
-    if (!record) {
+function normalizeKopPosisiLogo(
+  value: string | null | undefined
+): MadrasahSettingsData["kopPosisiLogo"] {
+  if (
+    value === "KIRI" ||
+    value === "KANAN" ||
+    value === "KIRI_KANAN" ||
+    value === "TANPA_LOGO"
+  ) {
+    return value;
+  }
+  return DEFAULT_MADRASAH_SETTINGS.kopPosisiLogo;
+}
+
+function normalizeKopPerataanText(
+  value: string | null | undefined
+): MadrasahSettingsData["kopPerataanText"] {
+  if (value === "TENGAH" || value === "KIRI") {
+    return value;
+  }
+  return DEFAULT_MADRASAH_SETTINGS.kopPerataanText;
+}
+
+function serializeMadrasahSettings(record: {
+  namaMadrasah: string;
+  npsn: string;
+  alamatMadrasah: string;
+  noWaPanitia: string;
+  jamLayanan: string;
+  tahunAjaranAktif: string;
+  namaKepalaMadrasah: string;
+  nipKepalaMadrasah: string;
+  namaKetuaPanitia: string;
+  kopBaris1: string;
+  kopBaris2: string;
+  kopKontak: string;
+  kopPosisiLogo: string;
+  kopPerataanText: string;
+  kopLogoKiriDataUrl: string | null;
+  kopLogoKananDataUrl: string | null;
+  namaMi01: string;
+  npsnMi01: string;
+  kepalaMi01: string;
+  nipKepalaMi01: string;
+  namaMi02: string;
+  npsnMi02: string;
+  kepalaMi02: string;
+  nipKepalaMi02: string;
+}): MadrasahSettingsData {
+  return {
+    namaMadrasah: record.namaMadrasah,
+    npsn: record.npsn,
+    alamatMadrasah: record.alamatMadrasah,
+    noWaPanitia: record.noWaPanitia,
+    jamLayanan: record.jamLayanan,
+    tahunAjaranAktif: record.tahunAjaranAktif,
+    namaKepalaMadrasah: record.namaKepalaMadrasah,
+    nipKepalaMadrasah: record.nipKepalaMadrasah,
+    namaKetuaPanitia: record.namaKetuaPanitia,
+    kopBaris1: record.kopBaris1,
+    kopBaris2: record.kopBaris2,
+    kopKontak: record.kopKontak,
+    kopPosisiLogo: normalizeKopPosisiLogo(record.kopPosisiLogo),
+    kopPerataanText: normalizeKopPerataanText(record.kopPerataanText),
+    kopLogoKiriDataUrl: record.kopLogoKiriDataUrl ?? "",
+    kopLogoKananDataUrl: record.kopLogoKananDataUrl ?? "",
+    namaMi01: record.namaMi01,
+    npsnMi01: record.npsnMi01,
+    kepalaMi01: record.kepalaMi01,
+    nipKepalaMi01: record.nipKepalaMi01,
+    namaMi02: record.namaMi02,
+    npsnMi02: record.npsnMi02,
+    kepalaMi02: record.kepalaMi02,
+    nipKepalaMi02: record.nipKepalaMi02,
+  };
+}
+
+export const getMadrasahSettings = cache(
+  async (): Promise<MadrasahSettingsData> => {
+    try {
+      const record = await findMadrasahSettingsRecord();
+      if (!record) {
+        return DEFAULT_MADRASAH_SETTINGS;
+      }
+      return serializeMadrasahSettings(record);
+    } catch {
       return DEFAULT_MADRASAH_SETTINGS;
     }
-    return {
-      namaMadrasah: record.namaMadrasah,
-      npsn: record.npsn,
-      alamatMadrasah: record.alamatMadrasah,
-      noWaPanitia: record.noWaPanitia,
-      jamLayanan: record.jamLayanan,
-      tahunAjaranAktif: record.tahunAjaranAktif,
-      namaKepalaMadrasah: record.namaKepalaMadrasah,
-      nipKepalaMadrasah: record.nipKepalaMadrasah,
-      namaKetuaPanitia: record.namaKetuaPanitia,
-    };
-  } catch {
-    return DEFAULT_MADRASAH_SETTINGS;
   }
-}
+);
 
 export async function updateMadrasahSettings(
   input: MadrasahSettingsValues,
@@ -500,19 +669,24 @@ export async function updateMadrasahSettings(
       namaKepalaMadrasah: input.namaKepalaMadrasah.trim(),
       nipKepalaMadrasah: input.nipKepalaMadrasah.trim() || "-",
       namaKetuaPanitia: input.namaKetuaPanitia.trim(),
+      kopBaris1: input.kopBaris1.trim(),
+      kopBaris2: input.kopBaris2.trim(),
+      kopKontak: input.kopKontak.trim(),
+      kopPosisiLogo: input.kopPosisiLogo,
+      kopPerataanText: input.kopPerataanText,
+      kopLogoKiriDataUrl: input.kopLogoKiriDataUrl.trim() || null,
+      kopLogoKananDataUrl: input.kopLogoKananDataUrl.trim() || null,
+      namaMi01: input.namaMi01.trim(),
+      npsnMi01: input.npsnMi01.trim(),
+      kepalaMi01: input.kepalaMi01.trim(),
+      nipKepalaMi01: input.nipKepalaMi01.trim() || "-",
+      namaMi02: input.namaMi02.trim(),
+      npsnMi02: input.npsnMi02.trim(),
+      kepalaMi02: input.kepalaMi02.trim(),
+      nipKepalaMi02: input.nipKepalaMi02.trim() || "-",
     },
     actorUserId,
   });
 
-  return {
-    namaMadrasah: saved.namaMadrasah,
-    npsn: saved.npsn,
-    alamatMadrasah: saved.alamatMadrasah,
-    noWaPanitia: saved.noWaPanitia,
-    jamLayanan: saved.jamLayanan,
-    tahunAjaranAktif: saved.tahunAjaranAktif,
-    namaKepalaMadrasah: saved.namaKepalaMadrasah,
-    nipKepalaMadrasah: saved.nipKepalaMadrasah,
-    namaKetuaPanitia: saved.namaKetuaPanitia,
-  };
+  return serializeMadrasahSettings(saved);
 }

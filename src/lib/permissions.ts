@@ -4,6 +4,7 @@ export const PERMISSION_KEYS = [
   "PENDAFTAR_READ_ALL",
   "PENDAFTAR_WRITE",
   "VERIFIKASI_MANAGE",
+  "SOSIALISASI_MANAGE",
   "GELOMBANG_MANAGE",
   "EXPORT_EXCEL",
   "PENDAFTAR_DELETE",
@@ -54,6 +55,13 @@ export const PERMISSION_DEFINITIONS: readonly PermissionDefinition[] = [
     label: "Verifikasi Berkas & Status",
     description:
       "Memeriksa dokumen Drive split-view dan mengubah status verifikasi/kelulusan.",
+    category: "Pendaftaran & Verifikasi",
+  },
+  {
+    key: "SOSIALISASI_MANAGE",
+    label: "Surat Sosialisasi TK/RA",
+    description:
+      "Mengelola daftar TK/RA tujuan serta membuat & mencetak surat pemberitahuan sosialisasi SPMB.",
     category: "Pendaftaran & Verifikasi",
   },
   {
@@ -118,6 +126,7 @@ export const DEFAULT_PANITIA_PERMISSIONS: readonly PermissionKey[] = [
   "PENDAFTAR_READ_ALL",
   "PENDAFTAR_WRITE",
   "VERIFIKASI_MANAGE",
+  "SOSIALISASI_MANAGE",
   "GELOMBANG_MANAGE",
   "EXPORT_EXCEL",
 ] as const;

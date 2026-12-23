@@ -216,6 +216,11 @@ function ImportGuruBody({
                   {summary.updatedAccounts} Role Akun Diperbarui
                 </Badge>
               )}
+              {summary.warningRows > 0 && (
+                <Badge variant="outline">
+                  {summary.warningRows} Catatan
+                </Badge>
+              )}
               {summary.skippedRows > 0 && (
                 <Badge variant="destructive">
                   {summary.skippedRows} Dilewati

@@ -76,6 +76,7 @@ export function CekStatusView({
 
       if (!response.success || !response.data) {
         setResultData(null);
+        setVerifiedIdentity(null);
         const msg = response.error ?? "Data pendaftaran tidak ditemukan.";
         setServerError(msg);
         await swalError("Data Tidak Ditemukan", msg);

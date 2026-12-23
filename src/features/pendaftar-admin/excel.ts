@@ -144,7 +144,7 @@ function getCellText(value: ExcelJS.CellValue): string {
 }
 
 function normalizeGenderInput(raw: string): "LAKI_LAKI" | "PEREMPUAN" | "" {
-  const upper = raw.trim().toUpperCase();
+  const upper = raw.trim().toUpperCase().replace(/\s+/g, "-");
   if (upper === "L" || upper === "LAKI-LAKI" || upper === "LAKI_LAKI") {
     return "LAKI_LAKI";
   }
@@ -279,6 +279,14 @@ export async function importPendaftarFromExcelBuffer(
     workbook.getWorksheet("Data Calon Murid") ?? workbook.worksheets[0];
   if (!sheet) {
     throw new Error("File Excel tidak memiliki sheet yang dapat dibaca.");
+  }
+
+  const header1 = getCellText(sheet.getRow(1).getCell(1).value).toLowerCase();
+  const header2 = getCellText(sheet.getRow(1).getCell(2).value).toLowerCase();
+  if (!header1.includes("nama") || !header2.includes("nik")) {
+    throw new Error(
+      "Format header Excel tidak sesuai Template Import Murid EMIS 4.0 (kolom A harus Nama Lengkap dan kolom B harus NIK). Silakan unduh ulang template resmi."
+    );
   }
 
   const yearMatch = wave.tahunAjaran.match(/^(\d{4})\//);

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { redirect } from "next/navigation";
 import { AdminPendaftarEmisForm } from "@/features/pendaftar-admin/components/admin-pendaftar-emis-form";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
 import { getAdminWaveOptions } from "@/features/pendaftar-admin/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
@@ -22,8 +23,17 @@ async function TambahPendaftarContent() {
     adminUser.permissions,
     "VERIFIKASI_MANAGE"
   );
-  const waves = await getAdminWaveOptions();
-  return <AdminPendaftarEmisForm waves={waves} canVerify={canVerify} />;
+  const [waves, madrasahSettings] = await Promise.all([
+    getAdminWaveOptions(),
+    getMadrasahSettings(),
+  ]);
+  return (
+    <AdminPendaftarEmisForm
+      waves={waves}
+      canVerify={canVerify}
+      madrasahSettings={madrasahSettings}
+    />
+  );
 }
 
 export default function AdminTambahPendaftarPage() {

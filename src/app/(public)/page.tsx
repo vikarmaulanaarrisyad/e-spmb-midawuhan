@@ -321,10 +321,13 @@ async function LandingJamLayanan() {
 
 async function LandingWaButton() {
   const settings = await getMadrasahSettings();
+  const normalizedWa = settings.noWaPanitia
+    .replace(/\D/g, "")
+    .replace(/^0/, "62");
   const waMessage = encodeURIComponent(
     `Assalamu'alaikum Panitia SPMB ${settings.namaMadrasah}, saya ingin bertanya informasi pendaftaran murid baru.`
   );
-  const waHref = `https://wa.me/${settings.noWaPanitia}?text=${waMessage}`;
+  const waHref = `https://wa.me/${normalizedWa}?text=${waMessage}`;
 
   return (
     <Button
@@ -341,6 +344,49 @@ async function LandingWaButton() {
   );
 }
 
+async function LandingNavbar() {
+  const settings = await getMadrasahSettings();
+  return <PublicNavbar settings={settings} />;
+}
+
+async function LandingHeroBadges() {
+  const settings = await getMadrasahSettings();
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <Badge className="gap-1.5 rounded-full bg-accent px-3 py-1 text-accent-foreground shadow-2xs">
+        <Sparkles className="size-3.5" />
+        <span>SPMB Online {settings.tahunAjaranAktif}</span>
+      </Badge>
+      <Badge
+        variant="outline"
+        className="rounded-full border-primary/25 bg-card/90 px-3 py-1 font-medium text-primary"
+      >
+        {settings.namaMadrasah}
+      </Badge>
+    </div>
+  );
+}
+
+async function LandingHeroSubtitle() {
+  const settings = await getMadrasahSettings();
+  return (
+    <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+      Portal resmi Sistem Penerimaan Murid Baru (SPMB) {settings.namaMadrasah}.
+      Daftarkan putra-putri Anda dengan mudah dari HP maupun laptop, unggah
+      berkas secara aman tanpa antre, dan pantau kelulusan secara transparan.
+    </p>
+  );
+}
+
+async function LandingCtaBadge() {
+  const settings = await getMadrasahSettings();
+  return (
+    <Badge className="bg-accent text-accent-foreground shadow-2xs">
+      Penerimaan Murid Baru {settings.tahunAjaranAktif}
+    </Badge>
+  );
+}
+
 async function LandingFooter() {
   const settings = await getMadrasahSettings();
   return <PublicFooter settings={settings} />;
@@ -349,7 +395,9 @@ async function LandingFooter() {
 export default function LandingPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <PublicNavbar />
+      <React.Suspense fallback={<PublicNavbar />}>
+        <LandingNavbar />
+      </React.Suspense>
 
       <main className="flex-1">
         {/* Hero Section */}
@@ -366,33 +414,39 @@ export default function LandingPage() {
           <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
               <div className="space-y-6">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Badge className="gap-1.5 rounded-full bg-accent px-3 py-1 text-accent-foreground shadow-2xs">
-                    <Sparkles className="size-3.5" />
-                    <span>SPMB Online 2026/2027</span>
-                  </Badge>
-                  <Badge
-                    variant="outline"
-                    className="rounded-full border-primary/25 bg-card/90 px-3 py-1 font-medium text-primary"
-                  >
-                    MI Bustanul Huda Dawuhan
-                  </Badge>
-                </div>
+                <React.Suspense
+                  fallback={
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Badge className="gap-1.5 rounded-full bg-accent px-3 py-1 text-accent-foreground shadow-2xs">
+                        <Sparkles className="size-3.5" />
+                        <span>SPMB Online</span>
+                      </Badge>
+                    </div>
+                  }
+                >
+                  <LandingHeroBadges />
+                </React.Suspense>
 
-                <h1 className="text-3xl leading-[1.14] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                <h1 className="text-3xl leading-[1.18] font-extrabold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
                   Membentuk Generasi{" "}
-                  <span className="text-primary underline decoration-accent/50 decoration-4 underline-offset-8">
+                  <span className="text-primary underline decoration-accent/50 decoration-4 underline-offset-4">
                     Qur&apos;ani, Berakhlakul Karimah,
                   </span>{" "}
                   dan Unggul Prestasi.
                 </h1>
 
-                <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  Portal resmi Sistem Penerimaan Murid Baru (SPMB) MI Bustanul
-                  Huda Dawuhan. Daftarkan putra-putri Anda dengan mudah dari HP
-                  maupun laptop, unggah berkas secara aman tanpa antre, dan
-                  pantau kelulusan secara transparan.
-                </p>
+                <React.Suspense
+                  fallback={
+                    <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+                      Portal resmi Sistem Penerimaan Murid Baru (SPMB). Daftarkan
+                      putra-putri Anda dengan mudah dari HP maupun laptop,
+                      unggah berkas secara aman tanpa antre, dan pantau
+                      kelulusan secara transparan.
+                    </p>
+                  }
+                >
+                  <LandingHeroSubtitle />
+                </React.Suspense>
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Button
@@ -692,9 +746,15 @@ export default function LandingPage() {
             />
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl space-y-2.5">
-                <Badge className="bg-accent text-accent-foreground shadow-2xs">
-                  Penerimaan Murid Baru 2026/2027
-                </Badge>
+                <React.Suspense
+                  fallback={
+                    <Badge className="bg-accent text-accent-foreground shadow-2xs">
+                      Penerimaan Murid Baru
+                    </Badge>
+                  }
+                >
+                  <LandingCtaBadge />
+                </React.Suspense>
                 <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                   Siap Mendaftarkan Putra-Putri Anda?
                 </h2>

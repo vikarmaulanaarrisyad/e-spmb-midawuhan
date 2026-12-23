@@ -371,3 +371,73 @@ export const importPendaftarOptionsSchema = z.object({
 export type ImportPendaftarOptionsInput = z.infer<
   typeof importPendaftarOptionsSchema
 >;
+
+export const pendaftarPdfBatchSchema = z.object({
+  pendaftarIds: z
+    .array(z.string().min(1))
+    .min(1, "Pilih minimal 1 pendaftar untuk dicetak ke PDF."),
+});
+
+export interface PendaftarPdfFormData {
+  id: string;
+  nomorPendaftaran: string;
+  gelombangNama: string;
+  tahunAjaran: string;
+  status: string;
+  penanggungJawabName: string | null;
+  createdAtIso: string;
+  namaLengkap: string;
+  nik: string;
+  nisn: string;
+  noKk: string;
+  noAktaLahir: string;
+  tempatLahir: string;
+  tanggalLahir: string;
+  jenisKelamin: "LAKI_LAKI" | "PEREMPUAN";
+  agama: string;
+  kewarganegaraan: string;
+  anakKe: string;
+  jumlahSaudara: string;
+  citaCita: string;
+  hobi: string;
+  tinggalDengan: string;
+  jarakKeSekolah: string;
+  transportasi: string;
+  asalSekolah: string;
+  npsnAsal: string;
+  noKip: string;
+  alamat: string;
+  rt: string;
+  rw: string;
+  desaKelurahan: string;
+  kecamatan: string;
+  kabupaten: string;
+  provinsi: string;
+  kodePos: string;
+  namaKepalaKeluarga: string;
+  namaAyah: string;
+  statusAyah: string;
+  nikAyah: string;
+  tempatLahirAyah: string;
+  tanggalLahirAyah: string;
+  pendidikanAyah: string;
+  pekerjaanAyah: string;
+  penghasilanAyah: string;
+  namaIbu: string;
+  statusIbu: string;
+  nikIbu: string;
+  tempatLahirIbu: string;
+  tanggalLahirIbu: string;
+  pendidikanIbu: string;
+  pekerjaanIbu: string;
+  penghasilanIbu: string;
+  namaWali: string;
+  nikWali: string;
+  hubunganWali: string;
+  pendidikanWali: string;
+  pekerjaanWali: string;
+  penghasilanWali: string;
+  noHpWa: string;
+  emailOrtu: string;
+  dokumenJenisList: string[];
+}

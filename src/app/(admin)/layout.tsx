@@ -26,13 +26,13 @@ async function AdminProtectedShell({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background print:min-h-0">
       <AdminSidebar
         user={sidebarUser}
         onSignOut={logoutAction}
         showMobileHeader={false}
       />
-      <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden lg:pl-64">
+      <div className="flex min-h-screen min-w-0 flex-col overflow-x-hidden lg:pl-64 print:min-h-0 print:overflow-visible print:pl-0">
         <AdminHeader user={sidebarUser} onSignOut={logoutAction} />
         <div className="flex-1">{children}</div>
         <AdminFooter />

@@ -20,10 +20,17 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Printer,
   SearchCheck,
   Send,
   Trash2,
 } from "lucide-react";
+import type { MadrasahSettingsData } from "@/features/pengaturan/schema";
+import { getPendaftarPdfDataAction } from "@/features/pendaftar-admin/actions";
+import {
+  downloadBlankFormulirSpmbPdf,
+  downloadPrefilledFormulirSpmbPdf,
+} from "@/features/pendaftar-admin/pdf-form";
 import type {
   Role,
   StatusDokumen,
@@ -106,6 +113,7 @@ export interface PendaftarVerificationViewProps {
   userPermissions?: readonly PermissionKey[];
   currentUserId?: string;
   defaultStatusFilter?: PendaftarFilterQueryInput["status"];
+  madrasahSettings?: MadrasahSettingsData;
 }
 
 const columnHelper = createDataTableColumnHelper<AdminPendaftarItem>();
@@ -391,7 +399,9 @@ function TeacherApplicantActions({
   onSubmitToVerifikator: (id: string) => Promise<void>;
 }) {
   const canEdit =
-    applicant.status !== "TERVERIFIKASI" && applicant.status !== "DITERIMA";
+    applicant.status !== "TERVERIFIKASI" &&
+    applicant.status !== "DITERIMA" &&
+    applicant.status !== "DITOLAK";
   const canSubmit =
     applicant.status === "DRAFT" || applicant.status === "PERLU_PERBAIKAN";
 
@@ -463,6 +473,7 @@ export function PendaftarVerificationView({
   userPermissions = [],
   currentUserId,
   defaultStatusFilter = "ALL",
+  madrasahSettings,
 }: PendaftarVerificationViewProps) {
   const canWrite = hasPermission(userRole, userPermissions, "PENDAFTAR_WRITE");
   const canVerify = hasPermission(
@@ -631,6 +642,57 @@ export function PendaftarVerificationView({
   };
 
   const [isExporting, setIsExporting] = React.useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false);
+
+  const handleDownloadBlankPdf = () => {
+    downloadBlankFormulirSpmbPdf(madrasahSettings);
+    swalToast(
+      "success",
+      "Formulir SPMB kosong (PDF) untuk pengisian manual berhasil diunduh."
+    );
+  };
+
+  const handleDownloadPrefilledPdf = React.useCallback(
+    async (pendaftarIds: string[]) => {
+      if (pendaftarIds.length === 0) {
+        return;
+      }
+      setFeedbackError(null);
+      setIsGeneratingPdf(true);
+      swalLoading(
+        "Menyiapkan Formulir PDF...",
+        pendaftarIds.length > 1
+          ? `Menyusun ${pendaftarIds.length} formulir SPMB lengkap sesuai data EMIS 4.0 & KK.`
+          : "Menyusun formulir SPMB lengkap sesuai biodata murid & orang tua."
+      );
+      try {
+        const response = await getPendaftarPdfDataAction(pendaftarIds);
+        swalClose();
+        if (!response.success || !response.data || response.data.length === 0) {
+          const msg =
+            response.error ?? "Data formulir pendaftar tidak ditemukan.";
+          setFeedbackError(msg);
+          await swalError("Gagal Membuat PDF", msg);
+          return;
+        }
+        downloadPrefilledFormulirSpmbPdf(response.data, madrasahSettings);
+        swalToast(
+          "success",
+          response.data.length > 1
+            ? `${response.data.length} formulir SPMB (PDF) berhasil diunduh.`
+            : `Formulir SPMB ${response.data[0]?.namaLengkap ?? ""} berhasil diunduh.`
+        );
+      } catch {
+        swalClose();
+        const msg = "Terjadi kendala saat menyusun file PDF formulir SPMB.";
+        setFeedbackError(msg);
+        await swalError("Kendala Pembuatan PDF", msg);
+      } finally {
+        setIsGeneratingPdf(false);
+      }
+    },
+    [madrasahSettings]
+  );
 
   const exportUrl =
     gelombangFilter !== "ALL"
@@ -947,7 +1009,9 @@ export function PendaftarVerificationView({
             const canEditThisRow =
               canWrite &&
               (canVerify ||
-                (item.status !== "TERVERIFIKASI" && item.status !== "DITERIMA"));
+                (item.status !== "TERVERIFIKASI" &&
+                  item.status !== "DITERIMA" &&
+                  item.status !== "DITOLAK"));
             const canSubmitThisRow =
               canWrite &&
               (item.status === "DRAFT" || item.status === "PERLU_PERBAIKAN");
@@ -1015,6 +1079,13 @@ export function PendaftarVerificationView({
                         <span>Hubungi Wali (WA)</span>
                       </a>
                     </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={isGeneratingPdf}
+                      onClick={() => void handleDownloadPrefilledPdf([item.id])}
+                    >
+                      <Printer className="size-4 text-primary" />
+                      <span>Cetak Formulir PDF (Terisi)</span>
+                    </DropdownMenuItem>
 
                     {canDelete && (
                       <>
@@ -1040,8 +1111,10 @@ export function PendaftarVerificationView({
       canVerify,
       canWrite,
       handleBulkSubmitToVerifikator,
+      handleDownloadPrefilledPdf,
       handleOpenDrawer,
       isBulkProcessing,
+      isGeneratingPdf,
     ]
   );
 
@@ -1114,6 +1187,16 @@ export function PendaftarVerificationView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadBlankPdf}
+            className="gap-1.5 bg-card"
+          >
+            <Printer className="size-4 text-primary" />
+            <span>Formulir Kosong (PDF)</span>
+          </Button>
           {canWrite && (
             <>
               <Button
@@ -1165,6 +1248,25 @@ export function PendaftarVerificationView({
             calon murid dipilih.
           </p>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isBulkProcessing || isGeneratingPdf}
+              onClick={() =>
+                void handleDownloadPrefilledPdf(
+                  selectedItems.map((item) => item.id)
+                )
+              }
+              className="gap-1.5 bg-card"
+            >
+              {isGeneratingPdf ? (
+                <Loader2 className="size-3.5 animate-spin text-primary" />
+              ) : (
+                <Printer className="size-3.5 text-primary" />
+              )}
+              <span>Cetak Formulir PDF ({selectedItems.length})</span>
+            </Button>
             <Button
               type="button"
               variant="outline"

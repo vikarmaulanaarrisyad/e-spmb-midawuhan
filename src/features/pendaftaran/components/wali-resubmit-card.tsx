@@ -135,10 +135,7 @@ export function WaliResubmitCard({
   const renderSlotHint = (jenis: JenisDokumen): string | undefined => {
     const doc = docsByJenis.get(jenis);
     if (!doc) return undefined;
-    if (doc.status === "TIDAK_VALID") {
-      return `Perlu diperbaiki: ${doc.catatan || doc.namaFile}`;
-    }
-    return `Saat ini: ${doc.namaFile}`;
+    return doc.namaFile;
   };
 
   return (

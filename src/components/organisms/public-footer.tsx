@@ -18,10 +18,14 @@ export interface PublicFooterProps {
 export function PublicFooter({
   settings = DEFAULT_MADRASAH_SETTINGS,
 }: PublicFooterProps) {
+  const normalizedWa = settings.noWaPanitia
+    .replace(/\D/g, "")
+    .replace(/^0/, "62");
   const waMessage = encodeURIComponent(
     `Assalamu'alaikum Panitia SPMB ${settings.namaMadrasah}, saya ingin bertanya informasi pendaftaran murid baru.`
   );
-  const waHref = `https://wa.me/${settings.noWaPanitia}?text=${waMessage}`;
+  const waHref = `https://wa.me/${normalizedWa}?text=${waMessage}`;
+  const copyrightYear = settings.tahunAjaranAktif.split("/")[0] || "2026";
 
   return (
     <footer className="border-t border-border bg-card print:hidden">
@@ -122,7 +126,7 @@ export function PublicFooter({
 
         <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © 2026 {settings.namaMadrasah}. Seluruh hak cipta dilindungi.
+            © {copyrightYear} {settings.namaMadrasah}. Seluruh hak cipta dilindungi.
           </p>
           <p>SPMB Online TA {settings.tahunAjaranAktif} • Madrasah Modern</p>
         </div>

@@ -56,3 +56,21 @@ export const StatusDokumen = {
 } as const
 
 export type StatusDokumen = (typeof StatusDokumen)[keyof typeof StatusDokumen]
+
+
+export const StatusSosialisasi = {
+  RENCANA: 'RENCANA',
+  TERKIRIM: 'TERKIRIM',
+  SELESAI: 'SELESAI',
+  DIBATALKAN: 'DIBATALKAN'
+} as const
+
+export type StatusSosialisasi = (typeof StatusSosialisasi)[keyof typeof StatusSosialisasi]
+
+
+export const LembagaTujuan = {
+  MI_01: 'MI_01',
+  MI_02: 'MI_02'
+} as const
+
+export type LembagaTujuan = (typeof LembagaTujuan)[keyof typeof LembagaTujuan]

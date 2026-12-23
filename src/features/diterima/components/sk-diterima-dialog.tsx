@@ -1,12 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { GraduationCap, MessageCircle, Printer } from "lucide-react";
+import { MessageCircle, Printer } from "lucide-react";
 import type { DiterimaItem } from "@/features/diterima/service";
 import {
   DEFAULT_MADRASAH_SETTINGS,
+  resolveUnitMadrasahInfo,
   type MadrasahSettingsData,
 } from "@/features/pengaturan/schema";
+import { MadrasahKopSurat } from "@/components/molecules/madrasah-kop-surat";
+import {
+  MadrasahSignatoryBlock,
+  MadrasahSignatorySelector,
+  type SignatoryChoiceValue,
+  type SignatoryMode,
+} from "@/components/molecules/madrasah-signatory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,9 +57,37 @@ export function SkDiterimaDialog({
   student,
   madrasahSettings = DEFAULT_MADRASAH_SETTINGS,
 }: SkDiterimaDialogProps) {
+  const [signatoryChoice, setSignatoryChoice] =
+    React.useState<SignatoryChoiceValue>("AUTO");
+
   if (!student) {
     return null;
   }
+
+  const autoMode: SignatoryMode =
+    student.lembagaTujuan === "MI_01"
+      ? "MI_01"
+      : student.lembagaTujuan === "MI_02"
+        ? "MI_02"
+        : "GABUNGAN";
+  const effectiveSignatoryMode: SignatoryMode =
+    signatoryChoice === "AUTO" ? autoMode : signatoryChoice;
+
+  const targetLembaga =
+    effectiveSignatoryMode === "MI_01"
+      ? "MI_01"
+      : effectiveSignatoryMode === "MI_02"
+        ? "MI_02"
+        : student.lembagaTujuan;
+
+  const unitInfo = resolveUnitMadrasahInfo(madrasahSettings, targetLembaga);
+  const unitSettings: MadrasahSettingsData = {
+    ...madrasahSettings,
+    namaMadrasah: unitInfo.namaMadrasah,
+    npsn: unitInfo.npsn,
+    namaKepalaMadrasah: unitInfo.namaKepalaMadrasah,
+    nipKepalaMadrasah: unitInfo.nipKepalaMadrasah,
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -64,31 +100,20 @@ export function SkDiterimaDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <MadrasahSignatorySelector
+          value={signatoryChoice}
+          onChange={setSignatoryChoice}
+          settings={madrasahSettings}
+          allowAuto
+        />
+
         {/* Area Surat Cetak */}
         <div className="space-y-5 rounded-xl border border-border bg-card p-6 text-sm text-foreground print:border-0 print:p-0 print:shadow-none">
-          {/* Kop Madrasah */}
-          <div className="flex items-center justify-between gap-4 border-b-2 border-primary pb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <GraduationCap className="size-6" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-                  Panitia Penerimaan Murid Baru (SPMB)
-                </p>
-                <h2 className="text-lg font-bold tracking-tight text-foreground">
-                  {madrasahSettings.namaMadrasah.toUpperCase()}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {madrasahSettings.alamatMadrasah} • Tahun Ajaran{" "}
-                  {student.tahunAjaran}
-                </p>
-              </div>
-            </div>
-            <Badge className="shrink-0 bg-primary text-primary-foreground">
-              DITERIMA
-            </Badge>
-          </div>
+          {/* Kop Madrasah Dinamis */}
+          <MadrasahKopSurat
+            settings={unitSettings}
+            subtitle={`Tahun Ajaran ${student.tahunAjaran}`}
+          />
 
           <div className="text-center">
             <h3 className="text-base font-bold tracking-wide underline underline-offset-4">
@@ -97,12 +122,18 @@ export function SkDiterimaDialog({
             <p className="mt-1 font-mono text-xs text-muted-foreground">
               Nomor Registrasi: {student.nomorPendaftaran}
             </p>
+            <div className="mt-1.5 flex justify-center">
+              <Badge className="bg-primary text-primary-foreground">
+                DITERIMA
+              </Badge>
+            </div>
           </div>
 
           <p className="text-xs leading-relaxed text-foreground sm:text-sm">
-            Berdasarkan hasil pemeriksaan kelengkapan berkas dan verifikasi
-            Panitia SPMB MI Bustanul Huda Dawuhan ({student.gelombangNama}),
-            dengan ini menerangkan bahwa calon murid berikut:
+            Berdasarkan hasil pemeriksaan kelengkapan berkas, verifikasi Panitia
+            SPMB {madrasahSettings.namaMadrasah} ({student.gelombangNama}), serta
+            pelaksanaan MATSAMA/MATAMUDA, dengan ini menerangkan bahwa calon
+            murid berikut:
           </p>
 
           <div className="rounded-lg border border-border bg-muted/20 p-4 text-xs sm:text-sm">
@@ -154,6 +185,15 @@ export function SkDiterimaDialog({
                 DITERIMA SEBAGAI MURID BARU
               </span>
 
+              <span className="text-muted-foreground">
+                Lembaga Tujuan (Pasca-MATSAMA)
+              </span>
+              <span className="font-semibold text-foreground">
+                {unitInfo.lembagaKey
+                  ? unitInfo.namaMadrasah
+                  : "Menunggu penentuan pasca-MATSAMA / MATAMUDA"}
+              </span>
+
               <span className="text-muted-foreground">Status Daftar Ulang</span>
               <span className="font-semibold">
                 {student.isDaftarUlang
@@ -181,24 +221,14 @@ export function SkDiterimaDialog({
 
           <Separator />
 
-          <div className="flex flex-col items-end gap-1 pt-2 text-xs">
-            <p className="text-muted-foreground">
-              Ditetapkan di Dawuhan,{" "}
-              {formatTanggalId(student.verifiedAt || student.createdAt)}
-            </p>
-            <p className="font-semibold text-foreground">
-              {madrasahSettings.namaKetuaPanitia}
-            </p>
-            <div className="h-12" />
-            <p className="font-semibold text-foreground underline underline-offset-4">
-              {madrasahSettings.namaKepalaMadrasah}
-            </p>
-            {madrasahSettings.nipKepalaMadrasah !== "-" && (
-              <p className="text-[11px] text-muted-foreground">
-                NIP. {madrasahSettings.nipKepalaMadrasah}
-              </p>
-            )}
-          </div>
+          <MadrasahSignatoryBlock
+            mode={effectiveSignatoryMode}
+            settings={madrasahSettings}
+            dateLine={`Ditetapkan di Dawuhan, ${formatTanggalId(
+              student.verifiedAt || student.createdAt
+            )}`}
+            compact
+          />
         </div>
 
         <DialogFooter className="print:hidden">

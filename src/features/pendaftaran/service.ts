@@ -5,6 +5,7 @@ import type {
   StatusDokumen,
   StatusPendaftaran,
 } from "@/generated/prisma/client";
+import { assertValidDocumentSignature } from "@/lib/file-signature";
 import {
   ALLOWED_MIME_TYPES,
   deleteFileFromDrive,
@@ -81,8 +82,13 @@ export interface PendaftaranReceiptData {
   catatanVerifikasi: string | null;
   isDaftarUlang: boolean;
   tanggalDaftarUlang: string | null;
+  lembagaTujuan: "MI_01" | "MI_02" | null;
   kelasPenempatan: string | null;
   nisMadrasah: string | null;
+  catatanDaftarUlang: string | null;
+  ruangTesAkademik: string | null;
+  noPesertaTes: string | null;
+  jadwalTesAkademik: string | null;
   verifiedAt: string | null;
   createdAt: string;
   gelombang: {
@@ -101,12 +107,19 @@ interface PreparedUploadDocument {
   buffer: Buffer;
 }
 
+function maskNikForPublicResponse(nik: string): string {
+  if (nik.length !== 16) {
+    return nik;
+  }
+  return `${nik.slice(0, 6)}••••••${nik.slice(12)}`;
+}
+
 function toReceiptData(record: PendaftarPublicRecord): PendaftaranReceiptData {
   return {
     id: record.id,
     nomorPendaftaran: record.nomorPendaftaran,
     namaLengkap: record.namaLengkap,
-    nik: record.nik,
+    nik: maskNikForPublicResponse(record.nik),
     nisn: record.nisn,
     tempatLahir: record.tempatLahir,
     tanggalLahir: record.tanggalLahir.toISOString(),
@@ -123,8 +136,13 @@ function toReceiptData(record: PendaftarPublicRecord): PendaftaranReceiptData {
     tanggalDaftarUlang: record.tanggalDaftarUlang
       ? record.tanggalDaftarUlang.toISOString()
       : null,
+    lembagaTujuan: record.lembagaTujuan,
     kelasPenempatan: record.kelasPenempatan,
     nisMadrasah: record.nisMadrasah,
+    catatanDaftarUlang: record.catatanDaftarUlang,
+    ruangTesAkademik: record.ruangTesAkademik,
+    noPesertaTes: record.noPesertaTes,
+    jadwalTesAkademik: record.jadwalTesAkademik,
     verifiedAt: record.verifiedAt ? record.verifiedAt.toISOString() : null,
     createdAt: record.createdAt.toISOString(),
     gelombang: record.gelombang,
@@ -200,6 +218,8 @@ async function prepareDocument(
   if (buffer.byteLength > MAX_PENDAFTARAN_FILE_BYTES) {
     throw new Error(`${label}: Ukuran file melebihi batas maksimal 2 MB.`);
   }
+
+  assertValidDocumentSignature(buffer, file.type as AllowedMimeType, label);
 
   return {
     jenis,
@@ -398,11 +418,40 @@ export async function submitPendaftaran(
     return toReceiptData(created);
   } catch (error: unknown) {
     // Rollback/cleanup: hapus file (dan folder jika baru dibuat oleh request ini)
-    await Promise.allSettled(
+    const fileCleanup = await Promise.allSettled(
       uploadedFileIds.map((fileId) => deleteFileFromDrive(fileId))
     );
+    for (const res of fileCleanup) {
+      if (res.status === "rejected") {
+        console.error(
+          "[submitPendaftaran] Gagal menghapus file Drive saat rollback:",
+          res.reason
+        );
+      }
+    }
     if (folderCreatedNow) {
-      await Promise.allSettled([deleteFileFromDrive(driveFolderId)]);
+      const folderCleanup = await Promise.allSettled([
+        deleteFileFromDrive(driveFolderId),
+      ]);
+      for (const res of folderCleanup) {
+        if (res.status === "rejected") {
+          console.error(
+            "[submitPendaftaran] Gagal menghapus folder Drive saat rollback:",
+            res.reason
+          );
+        }
+      }
+    }
+
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: unknown }).code === "P2002"
+    ) {
+      throw new Error(
+        "NIK atau nomor pendaftaran baru saja digunakan. Silakan kirim ulang formulir."
+      );
     }
 
     throw error;

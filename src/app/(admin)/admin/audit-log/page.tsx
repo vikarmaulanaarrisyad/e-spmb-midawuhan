@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuditLogView } from "@/features/verifikasi/components/audit-log-view";
 import { getAuditLogTableData } from "@/features/verifikasi/service";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
 import { AdminPageTemplate } from "@/components/templates/admin-page-template";
 
 async function AuditLogPageContent() {
@@ -10,8 +11,9 @@ async function AuditLogPageContent() {
   if (!adminUser) {
     redirect("/login");
   }
-  const allowed = await getAuthorizedAdminUser("AUDIT_LOG_VIEW");
-  if (!allowed) {
+  if (
+    !hasPermission(adminUser.role, adminUser.permissions, "AUDIT_LOG_VIEW")
+  ) {
     redirect("/admin");
   }
 

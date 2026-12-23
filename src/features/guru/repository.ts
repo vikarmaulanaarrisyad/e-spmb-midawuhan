@@ -35,6 +35,7 @@ export interface RoleOptionRecord {
   kode: string;
   nama: string;
   deskripsi: string | null;
+  permissions: string[];
   isActive: boolean;
 }
 
@@ -104,7 +105,7 @@ export async function queryGuruTable(query: GuruTableQueryInput): Promise<{
   const where = buildGuruWhere(query);
   const skip = (query.page - 1) * query.pageSize;
 
-  const [items, totalCount] = await prisma.$transaction([
+  const [items, totalCount] = await Promise.all([
     prisma.guru.findMany({
       where,
       skip,
@@ -127,6 +128,7 @@ export async function findActiveRoleOptions(): Promise<RoleOptionRecord[]> {
       kode: true,
       nama: true,
       deskripsi: true,
+      permissions: true,
       isActive: true,
     },
   });
@@ -142,6 +144,7 @@ export async function findRoleOptionById(
       kode: true,
       nama: true,
       deskripsi: true,
+      permissions: true,
       isActive: true,
     },
   });
@@ -392,43 +395,46 @@ export async function findUserByEmailForLink(email: string) {
   });
 }
 
-export async function assignUserRoleForGuru(params: {
-  guruId: string;
-  userId?: string;
-  name: string;
-  email: string;
-  passwordHash?: string;
-  rolePanitiaId: string;
-  reactivateExisting?: boolean;
-}): Promise<"CREATED" | "UPDATED"> {
-  if (params.userId) {
-    await prisma.$transaction([
-      prisma.user.update({
+export async function assignUserRoleForGuru(
+  params: {
+    guruId: string;
+    userId?: string;
+    name: string;
+    email: string;
+    passwordHash?: string;
+    rolePanitiaId: string;
+    reactivateExisting?: boolean;
+  },
+  externalTx?: Prisma.TransactionClient
+): Promise<"CREATED" | "UPDATED"> {
+  const execute = async (tx: Prisma.TransactionClient): Promise<"CREATED" | "UPDATED"> => {
+    if (params.userId) {
+      await tx.user.update({
         where: { id: params.userId },
         data: {
           name: params.name,
           rolePanitiaId: params.rolePanitiaId,
           ...(params.reactivateExisting ? { isActive: true } : {}),
         },
-      }),
-      prisma.guru.update({
+      });
+      await tx.guru.update({
         where: { id: params.guruId },
         data: { userId: params.userId },
-      }),
-    ]);
-    return "UPDATED";
-  }
+      });
+      return "UPDATED";
+    }
 
-  if (!params.passwordHash) {
-    throw new Error("Password awal wajib diisi untuk membuat akun panitia baru.");
-  }
+    if (!params.passwordHash) {
+      throw new Error(
+        "Password awal wajib diisi untuk membuat akun panitia baru."
+      );
+    }
 
-  await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
       data: {
         name: params.name,
         email: params.email,
-        passwordHash: params.passwordHash!,
+        passwordHash: params.passwordHash,
         role: "PANITIA",
         rolePanitiaId: params.rolePanitiaId,
         isActive: true,
@@ -440,18 +446,32 @@ export async function assignUserRoleForGuru(params: {
       where: { id: params.guruId },
       data: { userId: created.id },
     });
-  });
+    return "CREATED";
+  };
 
-  return "CREATED";
+  if (externalTx) {
+    return execute(externalTx);
+  }
+  return prisma.$transaction(execute);
 }
 
-export async function insertGuruAuditLog(params: {
-  userId: string;
-  action: string;
-  targetId: string;
-  details: Prisma.InputJsonValue;
-}): Promise<void> {
-  await prisma.auditLog.create({
+export async function runGuruTransaction<T>(
+  callback: (tx: Prisma.TransactionClient) => Promise<T>
+): Promise<T> {
+  return prisma.$transaction(callback);
+}
+
+export async function insertGuruAuditLog(
+  params: {
+    userId: string;
+    action: string;
+    targetId: string;
+    details: Prisma.InputJsonValue;
+  },
+  externalTx?: Prisma.TransactionClient
+): Promise<void> {
+  const client = externalTx ?? prisma;
+  await client.auditLog.create({
     data: {
       userId: params.userId,
       action: params.action,

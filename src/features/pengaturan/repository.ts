@@ -16,6 +16,21 @@ export interface MadrasahSettingsRecord {
   namaKepalaMadrasah: string;
   nipKepalaMadrasah: string;
   namaKetuaPanitia: string;
+  kopBaris1: string;
+  kopBaris2: string;
+  kopKontak: string;
+  kopPosisiLogo: string;
+  kopPerataanText: string;
+  kopLogoKiriDataUrl: string | null;
+  kopLogoKananDataUrl: string | null;
+  namaMi01: string;
+  npsnMi01: string;
+  kepalaMi01: string;
+  nipKepalaMi01: string;
+  namaMi02: string;
+  npsnMi02: string;
+  kepalaMi02: string;
+  nipKepalaMi02: string;
   updatedAt: Date;
 }
 
@@ -122,7 +137,7 @@ export async function queryRoleTable(query: RoleTableQueryInput): Promise<{
 
   const skip = (query.page - 1) * query.pageSize;
 
-  const [items, totalCount] = await prisma.$transaction([
+  const [items, totalCount] = await Promise.all([
     prisma.rolePanitia.findMany({
       where,
       skip,
@@ -308,7 +323,7 @@ export async function queryUserTable(query: UserTableQueryInput): Promise<{
     conditions.length > 0 ? { AND: conditions } : {};
   const skip = (query.page - 1) * query.pageSize;
 
-  const [items, totalCount] = await prisma.$transaction([
+  const [items, totalCount] = await Promise.all([
     prisma.user.findMany({
       where,
       skip,
@@ -546,6 +561,21 @@ export async function upsertMadrasahSettingsWithAudit(params: {
     namaKepalaMadrasah: string;
     nipKepalaMadrasah: string;
     namaKetuaPanitia: string;
+    kopBaris1: string;
+    kopBaris2: string;
+    kopKontak: string;
+    kopPosisiLogo: string;
+    kopPerataanText: string;
+    kopLogoKiriDataUrl: string | null;
+    kopLogoKananDataUrl: string | null;
+    namaMi01: string;
+    npsnMi01: string;
+    kepalaMi01: string;
+    nipKepalaMi01: string;
+    namaMi02: string;
+    npsnMi02: string;
+    kepalaMi02: string;
+    nipKepalaMi02: string;
   };
   actorUserId: string;
 }): Promise<MadrasahSettingsRecord> {
@@ -565,7 +595,15 @@ export async function upsertMadrasahSettingsWithAudit(params: {
         action: "UPDATE_PENGATURAN_MADRASAH",
         targetType: "PENGATURAN_MADRASAH",
         targetId: "DEFAULT",
-        details: params.data,
+        details: {
+          namaMadrasah: params.data.namaMadrasah,
+          npsn: params.data.npsn,
+          tahunAjaranAktif: params.data.tahunAjaranAktif,
+          kopPosisiLogo: params.data.kopPosisiLogo,
+          kopPerataanText: params.data.kopPerataanText,
+          hasLogoKiri: Boolean(params.data.kopLogoKiriDataUrl),
+          hasLogoKanan: Boolean(params.data.kopLogoKananDataUrl),
+        },
       },
     });
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAuthorizedAdminUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
 import {
   assignGuruRoleSchema,
   deleteGuruSchema,
@@ -145,7 +146,7 @@ export async function updateGuruAction(
   }
 
   try {
-    const updated = await updateGuru(parsed.data, adminUser.id);
+    const updated = await updateGuru(parsed.data, adminUser.id, adminUser.role);
     revalidateGuruPaths();
     return { success: true, data: updated };
   } catch (error: unknown) {
@@ -177,7 +178,7 @@ export async function deleteGuruAction(
   }
 
   try {
-    await deleteGuru(parsed.data.id, adminUser.id);
+    await deleteGuru(parsed.data.id, adminUser.id, adminUser.role);
     revalidateGuruPaths();
     return { success: true };
   } catch (error: unknown) {
@@ -193,11 +194,14 @@ export async function assignGuruRoleAction(
   rawInput: AssignGuruRoleInput
 ): Promise<ActionResponse<AssignGuruRoleResult>> {
   const adminUser = await getAuthorizedAdminUser("GURU_MANAGE");
-  if (!adminUser) {
+  if (
+    !adminUser ||
+    !hasPermission(adminUser.role, adminUser.permissions, "ROLE_USER_MANAGE")
+  ) {
     return {
       success: false,
       error:
-        "Akses ditolak. Anda tidak memiliki izin menugaskan role panitia.",
+        "Akses ditolak. Anda memerlukan izin Master Guru dan Role/Akun Panitia untuk menugaskan role.",
     };
   }
 
@@ -210,7 +214,12 @@ export async function assignGuruRoleAction(
   }
 
   try {
-    const result = await assignGuruRoleAccounts(parsed.data, adminUser.id);
+    const result = await assignGuruRoleAccounts(
+      parsed.data,
+      adminUser.id,
+      adminUser.role,
+      adminUser.permissions
+    );
     revalidateGuruPaths();
     return { success: true, data: result };
   } catch (error: unknown) {
@@ -261,6 +270,17 @@ export async function importGuruExcelAction(
   }
 
   const autoCreateAccount = formData.get("autoCreateAccount") === "true";
+  if (
+    autoCreateAccount &&
+    !hasPermission(adminUser.role, adminUser.permissions, "ROLE_USER_MANAGE")
+  ) {
+    return {
+      success: false,
+      error:
+        "Akses ditolak. Pembuatan akun panitia otomatis memerlukan izin Kelola Role & Akun Panitia.",
+    };
+  }
+
   const defaultPasswordRaw = formData.get("defaultPassword");
   const defaultPassword =
     typeof defaultPasswordRaw === "string" ? defaultPasswordRaw : "";
@@ -285,7 +305,9 @@ export async function importGuruExcelAction(
     const summary = await importGuruFromExcelBuffer(
       buffer,
       parsedOptions.data,
-      adminUser.id
+      adminUser.id,
+      adminUser.role,
+      adminUser.permissions
     );
     revalidateGuruPaths();
     return { success: true, data: summary };

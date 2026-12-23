@@ -35,6 +35,21 @@ export type PengaturanMadrasahMinAggregateOutputType = {
   namaKepalaMadrasah: string | null
   nipKepalaMadrasah: string | null
   namaKetuaPanitia: string | null
+  kopBaris1: string | null
+  kopBaris2: string | null
+  kopKontak: string | null
+  kopPosisiLogo: string | null
+  kopPerataanText: string | null
+  kopLogoKiriDataUrl: string | null
+  kopLogoKananDataUrl: string | null
+  namaMi01: string | null
+  npsnMi01: string | null
+  kepalaMi01: string | null
+  nipKepalaMi01: string | null
+  namaMi02: string | null
+  npsnMi02: string | null
+  kepalaMi02: string | null
+  nipKepalaMi02: string | null
   updatedAt: Date | null
 }
 
@@ -49,6 +64,21 @@ export type PengaturanMadrasahMaxAggregateOutputType = {
   namaKepalaMadrasah: string | null
   nipKepalaMadrasah: string | null
   namaKetuaPanitia: string | null
+  kopBaris1: string | null
+  kopBaris2: string | null
+  kopKontak: string | null
+  kopPosisiLogo: string | null
+  kopPerataanText: string | null
+  kopLogoKiriDataUrl: string | null
+  kopLogoKananDataUrl: string | null
+  namaMi01: string | null
+  npsnMi01: string | null
+  kepalaMi01: string | null
+  nipKepalaMi01: string | null
+  namaMi02: string | null
+  npsnMi02: string | null
+  kepalaMi02: string | null
+  nipKepalaMi02: string | null
   updatedAt: Date | null
 }
 
@@ -63,6 +93,21 @@ export type PengaturanMadrasahCountAggregateOutputType = {
   namaKepalaMadrasah: number
   nipKepalaMadrasah: number
   namaKetuaPanitia: number
+  kopBaris1: number
+  kopBaris2: number
+  kopKontak: number
+  kopPosisiLogo: number
+  kopPerataanText: number
+  kopLogoKiriDataUrl: number
+  kopLogoKananDataUrl: number
+  namaMi01: number
+  npsnMi01: number
+  kepalaMi01: number
+  nipKepalaMi01: number
+  namaMi02: number
+  npsnMi02: number
+  kepalaMi02: number
+  nipKepalaMi02: number
   updatedAt: number
   _all: number
 }
@@ -79,6 +124,21 @@ export type PengaturanMadrasahMinAggregateInputType = {
   namaKepalaMadrasah?: true
   nipKepalaMadrasah?: true
   namaKetuaPanitia?: true
+  kopBaris1?: true
+  kopBaris2?: true
+  kopKontak?: true
+  kopPosisiLogo?: true
+  kopPerataanText?: true
+  kopLogoKiriDataUrl?: true
+  kopLogoKananDataUrl?: true
+  namaMi01?: true
+  npsnMi01?: true
+  kepalaMi01?: true
+  nipKepalaMi01?: true
+  namaMi02?: true
+  npsnMi02?: true
+  kepalaMi02?: true
+  nipKepalaMi02?: true
   updatedAt?: true
 }
 
@@ -93,6 +153,21 @@ export type PengaturanMadrasahMaxAggregateInputType = {
   namaKepalaMadrasah?: true
   nipKepalaMadrasah?: true
   namaKetuaPanitia?: true
+  kopBaris1?: true
+  kopBaris2?: true
+  kopKontak?: true
+  kopPosisiLogo?: true
+  kopPerataanText?: true
+  kopLogoKiriDataUrl?: true
+  kopLogoKananDataUrl?: true
+  namaMi01?: true
+  npsnMi01?: true
+  kepalaMi01?: true
+  nipKepalaMi01?: true
+  namaMi02?: true
+  npsnMi02?: true
+  kepalaMi02?: true
+  nipKepalaMi02?: true
   updatedAt?: true
 }
 
@@ -107,6 +182,21 @@ export type PengaturanMadrasahCountAggregateInputType = {
   namaKepalaMadrasah?: true
   nipKepalaMadrasah?: true
   namaKetuaPanitia?: true
+  kopBaris1?: true
+  kopBaris2?: true
+  kopKontak?: true
+  kopPosisiLogo?: true
+  kopPerataanText?: true
+  kopLogoKiriDataUrl?: true
+  kopLogoKananDataUrl?: true
+  namaMi01?: true
+  npsnMi01?: true
+  kepalaMi01?: true
+  nipKepalaMi01?: true
+  namaMi02?: true
+  npsnMi02?: true
+  kepalaMi02?: true
+  nipKepalaMi02?: true
   updatedAt?: true
   _all?: true
 }
@@ -194,6 +284,21 @@ export type PengaturanMadrasahGroupByOutputType = {
   namaKepalaMadrasah: string
   nipKepalaMadrasah: string
   namaKetuaPanitia: string
+  kopBaris1: string
+  kopBaris2: string
+  kopKontak: string
+  kopPosisiLogo: string
+  kopPerataanText: string
+  kopLogoKiriDataUrl: string | null
+  kopLogoKananDataUrl: string | null
+  namaMi01: string
+  npsnMi01: string
+  kepalaMi01: string
+  nipKepalaMi01: string
+  namaMi02: string
+  npsnMi02: string
+  kepalaMi02: string
+  nipKepalaMi02: string
   updatedAt: Date
   _count: PengaturanMadrasahCountAggregateOutputType | null
   _min: PengaturanMadrasahMinAggregateOutputType | null
@@ -229,6 +334,21 @@ export type PengaturanMadrasahWhereInput = {
   namaKepalaMadrasah?: Prisma.StringFilter<"PengaturanMadrasah"> | string
   nipKepalaMadrasah?: Prisma.StringFilter<"PengaturanMadrasah"> | string
   namaKetuaPanitia?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopBaris1?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopBaris2?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopKontak?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopPosisiLogo?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopPerataanText?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopLogoKiriDataUrl?: Prisma.StringNullableFilter<"PengaturanMadrasah"> | string | null
+  kopLogoKananDataUrl?: Prisma.StringNullableFilter<"PengaturanMadrasah"> | string | null
+  namaMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  npsnMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kepalaMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  nipKepalaMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  namaMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  npsnMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kepalaMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  nipKepalaMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
   updatedAt?: Prisma.DateTimeFilter<"PengaturanMadrasah"> | Date | string
 }
 
@@ -243,6 +363,21 @@ export type PengaturanMadrasahOrderByWithRelationInput = {
   namaKepalaMadrasah?: Prisma.SortOrder
   nipKepalaMadrasah?: Prisma.SortOrder
   namaKetuaPanitia?: Prisma.SortOrder
+  kopBaris1?: Prisma.SortOrder
+  kopBaris2?: Prisma.SortOrder
+  kopKontak?: Prisma.SortOrder
+  kopPosisiLogo?: Prisma.SortOrder
+  kopPerataanText?: Prisma.SortOrder
+  kopLogoKiriDataUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  kopLogoKananDataUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  namaMi01?: Prisma.SortOrder
+  npsnMi01?: Prisma.SortOrder
+  kepalaMi01?: Prisma.SortOrder
+  nipKepalaMi01?: Prisma.SortOrder
+  namaMi02?: Prisma.SortOrder
+  npsnMi02?: Prisma.SortOrder
+  kepalaMi02?: Prisma.SortOrder
+  nipKepalaMi02?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -260,6 +395,21 @@ export type PengaturanMadrasahWhereUniqueInput = Prisma.AtLeast<{
   namaKepalaMadrasah?: Prisma.StringFilter<"PengaturanMadrasah"> | string
   nipKepalaMadrasah?: Prisma.StringFilter<"PengaturanMadrasah"> | string
   namaKetuaPanitia?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopBaris1?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopBaris2?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopKontak?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopPosisiLogo?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopPerataanText?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kopLogoKiriDataUrl?: Prisma.StringNullableFilter<"PengaturanMadrasah"> | string | null
+  kopLogoKananDataUrl?: Prisma.StringNullableFilter<"PengaturanMadrasah"> | string | null
+  namaMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  npsnMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kepalaMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  nipKepalaMi01?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  namaMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  npsnMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  kepalaMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
+  nipKepalaMi02?: Prisma.StringFilter<"PengaturanMadrasah"> | string
   updatedAt?: Prisma.DateTimeFilter<"PengaturanMadrasah"> | Date | string
 }, "id">
 
@@ -274,6 +424,21 @@ export type PengaturanMadrasahOrderByWithAggregationInput = {
   namaKepalaMadrasah?: Prisma.SortOrder
   nipKepalaMadrasah?: Prisma.SortOrder
   namaKetuaPanitia?: Prisma.SortOrder
+  kopBaris1?: Prisma.SortOrder
+  kopBaris2?: Prisma.SortOrder
+  kopKontak?: Prisma.SortOrder
+  kopPosisiLogo?: Prisma.SortOrder
+  kopPerataanText?: Prisma.SortOrder
+  kopLogoKiriDataUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  kopLogoKananDataUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  namaMi01?: Prisma.SortOrder
+  npsnMi01?: Prisma.SortOrder
+  kepalaMi01?: Prisma.SortOrder
+  nipKepalaMi01?: Prisma.SortOrder
+  namaMi02?: Prisma.SortOrder
+  npsnMi02?: Prisma.SortOrder
+  kepalaMi02?: Prisma.SortOrder
+  nipKepalaMi02?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PengaturanMadrasahCountOrderByAggregateInput
   _max?: Prisma.PengaturanMadrasahMaxOrderByAggregateInput
@@ -294,6 +459,21 @@ export type PengaturanMadrasahScalarWhereWithAggregatesInput = {
   namaKepalaMadrasah?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
   nipKepalaMadrasah?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
   namaKetuaPanitia?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kopBaris1?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kopBaris2?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kopKontak?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kopPosisiLogo?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kopPerataanText?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kopLogoKiriDataUrl?: Prisma.StringNullableWithAggregatesFilter<"PengaturanMadrasah"> | string | null
+  kopLogoKananDataUrl?: Prisma.StringNullableWithAggregatesFilter<"PengaturanMadrasah"> | string | null
+  namaMi01?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  npsnMi01?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kepalaMi01?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  nipKepalaMi01?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  namaMi02?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  npsnMi02?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  kepalaMi02?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
+  nipKepalaMi02?: Prisma.StringWithAggregatesFilter<"PengaturanMadrasah"> | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PengaturanMadrasah"> | Date | string
 }
 
@@ -308,6 +488,21 @@ export type PengaturanMadrasahCreateInput = {
   namaKepalaMadrasah?: string
   nipKepalaMadrasah?: string
   namaKetuaPanitia?: string
+  kopBaris1?: string
+  kopBaris2?: string
+  kopKontak?: string
+  kopPosisiLogo?: string
+  kopPerataanText?: string
+  kopLogoKiriDataUrl?: string | null
+  kopLogoKananDataUrl?: string | null
+  namaMi01?: string
+  npsnMi01?: string
+  kepalaMi01?: string
+  nipKepalaMi01?: string
+  namaMi02?: string
+  npsnMi02?: string
+  kepalaMi02?: string
+  nipKepalaMi02?: string
   updatedAt?: Date | string
 }
 
@@ -322,6 +517,21 @@ export type PengaturanMadrasahUncheckedCreateInput = {
   namaKepalaMadrasah?: string
   nipKepalaMadrasah?: string
   namaKetuaPanitia?: string
+  kopBaris1?: string
+  kopBaris2?: string
+  kopKontak?: string
+  kopPosisiLogo?: string
+  kopPerataanText?: string
+  kopLogoKiriDataUrl?: string | null
+  kopLogoKananDataUrl?: string | null
+  namaMi01?: string
+  npsnMi01?: string
+  kepalaMi01?: string
+  nipKepalaMi01?: string
+  namaMi02?: string
+  npsnMi02?: string
+  kepalaMi02?: string
+  nipKepalaMi02?: string
   updatedAt?: Date | string
 }
 
@@ -336,6 +546,21 @@ export type PengaturanMadrasahUpdateInput = {
   namaKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   nipKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   namaKetuaPanitia?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris1?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris2?: Prisma.StringFieldUpdateOperationsInput | string
+  kopKontak?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPosisiLogo?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPerataanText?: Prisma.StringFieldUpdateOperationsInput | string
+  kopLogoKiriDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kopLogoKananDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  namaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -350,6 +575,21 @@ export type PengaturanMadrasahUncheckedUpdateInput = {
   namaKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   nipKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   namaKetuaPanitia?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris1?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris2?: Prisma.StringFieldUpdateOperationsInput | string
+  kopKontak?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPosisiLogo?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPerataanText?: Prisma.StringFieldUpdateOperationsInput | string
+  kopLogoKiriDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kopLogoKananDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  namaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -364,6 +604,21 @@ export type PengaturanMadrasahCreateManyInput = {
   namaKepalaMadrasah?: string
   nipKepalaMadrasah?: string
   namaKetuaPanitia?: string
+  kopBaris1?: string
+  kopBaris2?: string
+  kopKontak?: string
+  kopPosisiLogo?: string
+  kopPerataanText?: string
+  kopLogoKiriDataUrl?: string | null
+  kopLogoKananDataUrl?: string | null
+  namaMi01?: string
+  npsnMi01?: string
+  kepalaMi01?: string
+  nipKepalaMi01?: string
+  namaMi02?: string
+  npsnMi02?: string
+  kepalaMi02?: string
+  nipKepalaMi02?: string
   updatedAt?: Date | string
 }
 
@@ -378,6 +633,21 @@ export type PengaturanMadrasahUpdateManyMutationInput = {
   namaKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   nipKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   namaKetuaPanitia?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris1?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris2?: Prisma.StringFieldUpdateOperationsInput | string
+  kopKontak?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPosisiLogo?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPerataanText?: Prisma.StringFieldUpdateOperationsInput | string
+  kopLogoKiriDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kopLogoKananDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  namaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -392,6 +662,21 @@ export type PengaturanMadrasahUncheckedUpdateManyInput = {
   namaKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   nipKepalaMadrasah?: Prisma.StringFieldUpdateOperationsInput | string
   namaKetuaPanitia?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris1?: Prisma.StringFieldUpdateOperationsInput | string
+  kopBaris2?: Prisma.StringFieldUpdateOperationsInput | string
+  kopKontak?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPosisiLogo?: Prisma.StringFieldUpdateOperationsInput | string
+  kopPerataanText?: Prisma.StringFieldUpdateOperationsInput | string
+  kopLogoKiriDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kopLogoKananDataUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi01?: Prisma.StringFieldUpdateOperationsInput | string
+  namaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  npsnMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  kepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
+  nipKepalaMi02?: Prisma.StringFieldUpdateOperationsInput | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -406,6 +691,21 @@ export type PengaturanMadrasahCountOrderByAggregateInput = {
   namaKepalaMadrasah?: Prisma.SortOrder
   nipKepalaMadrasah?: Prisma.SortOrder
   namaKetuaPanitia?: Prisma.SortOrder
+  kopBaris1?: Prisma.SortOrder
+  kopBaris2?: Prisma.SortOrder
+  kopKontak?: Prisma.SortOrder
+  kopPosisiLogo?: Prisma.SortOrder
+  kopPerataanText?: Prisma.SortOrder
+  kopLogoKiriDataUrl?: Prisma.SortOrder
+  kopLogoKananDataUrl?: Prisma.SortOrder
+  namaMi01?: Prisma.SortOrder
+  npsnMi01?: Prisma.SortOrder
+  kepalaMi01?: Prisma.SortOrder
+  nipKepalaMi01?: Prisma.SortOrder
+  namaMi02?: Prisma.SortOrder
+  npsnMi02?: Prisma.SortOrder
+  kepalaMi02?: Prisma.SortOrder
+  nipKepalaMi02?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -420,6 +720,21 @@ export type PengaturanMadrasahMaxOrderByAggregateInput = {
   namaKepalaMadrasah?: Prisma.SortOrder
   nipKepalaMadrasah?: Prisma.SortOrder
   namaKetuaPanitia?: Prisma.SortOrder
+  kopBaris1?: Prisma.SortOrder
+  kopBaris2?: Prisma.SortOrder
+  kopKontak?: Prisma.SortOrder
+  kopPosisiLogo?: Prisma.SortOrder
+  kopPerataanText?: Prisma.SortOrder
+  kopLogoKiriDataUrl?: Prisma.SortOrder
+  kopLogoKananDataUrl?: Prisma.SortOrder
+  namaMi01?: Prisma.SortOrder
+  npsnMi01?: Prisma.SortOrder
+  kepalaMi01?: Prisma.SortOrder
+  nipKepalaMi01?: Prisma.SortOrder
+  namaMi02?: Prisma.SortOrder
+  npsnMi02?: Prisma.SortOrder
+  kepalaMi02?: Prisma.SortOrder
+  nipKepalaMi02?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -434,6 +749,21 @@ export type PengaturanMadrasahMinOrderByAggregateInput = {
   namaKepalaMadrasah?: Prisma.SortOrder
   nipKepalaMadrasah?: Prisma.SortOrder
   namaKetuaPanitia?: Prisma.SortOrder
+  kopBaris1?: Prisma.SortOrder
+  kopBaris2?: Prisma.SortOrder
+  kopKontak?: Prisma.SortOrder
+  kopPosisiLogo?: Prisma.SortOrder
+  kopPerataanText?: Prisma.SortOrder
+  kopLogoKiriDataUrl?: Prisma.SortOrder
+  kopLogoKananDataUrl?: Prisma.SortOrder
+  namaMi01?: Prisma.SortOrder
+  npsnMi01?: Prisma.SortOrder
+  kepalaMi01?: Prisma.SortOrder
+  nipKepalaMi01?: Prisma.SortOrder
+  namaMi02?: Prisma.SortOrder
+  npsnMi02?: Prisma.SortOrder
+  kepalaMi02?: Prisma.SortOrder
+  nipKepalaMi02?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -450,6 +780,21 @@ export type PengaturanMadrasahSelect<ExtArgs extends runtime.Types.Extensions.In
   namaKepalaMadrasah?: boolean
   nipKepalaMadrasah?: boolean
   namaKetuaPanitia?: boolean
+  kopBaris1?: boolean
+  kopBaris2?: boolean
+  kopKontak?: boolean
+  kopPosisiLogo?: boolean
+  kopPerataanText?: boolean
+  kopLogoKiriDataUrl?: boolean
+  kopLogoKananDataUrl?: boolean
+  namaMi01?: boolean
+  npsnMi01?: boolean
+  kepalaMi01?: boolean
+  nipKepalaMi01?: boolean
+  namaMi02?: boolean
+  npsnMi02?: boolean
+  kepalaMi02?: boolean
+  nipKepalaMi02?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["pengaturanMadrasah"]>
 
@@ -464,6 +809,21 @@ export type PengaturanMadrasahSelectCreateManyAndReturn<ExtArgs extends runtime.
   namaKepalaMadrasah?: boolean
   nipKepalaMadrasah?: boolean
   namaKetuaPanitia?: boolean
+  kopBaris1?: boolean
+  kopBaris2?: boolean
+  kopKontak?: boolean
+  kopPosisiLogo?: boolean
+  kopPerataanText?: boolean
+  kopLogoKiriDataUrl?: boolean
+  kopLogoKananDataUrl?: boolean
+  namaMi01?: boolean
+  npsnMi01?: boolean
+  kepalaMi01?: boolean
+  nipKepalaMi01?: boolean
+  namaMi02?: boolean
+  npsnMi02?: boolean
+  kepalaMi02?: boolean
+  nipKepalaMi02?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["pengaturanMadrasah"]>
 
@@ -478,6 +838,21 @@ export type PengaturanMadrasahSelectUpdateManyAndReturn<ExtArgs extends runtime.
   namaKepalaMadrasah?: boolean
   nipKepalaMadrasah?: boolean
   namaKetuaPanitia?: boolean
+  kopBaris1?: boolean
+  kopBaris2?: boolean
+  kopKontak?: boolean
+  kopPosisiLogo?: boolean
+  kopPerataanText?: boolean
+  kopLogoKiriDataUrl?: boolean
+  kopLogoKananDataUrl?: boolean
+  namaMi01?: boolean
+  npsnMi01?: boolean
+  kepalaMi01?: boolean
+  nipKepalaMi01?: boolean
+  namaMi02?: boolean
+  npsnMi02?: boolean
+  kepalaMi02?: boolean
+  nipKepalaMi02?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["pengaturanMadrasah"]>
 
@@ -492,10 +867,25 @@ export type PengaturanMadrasahSelectScalar = {
   namaKepalaMadrasah?: boolean
   nipKepalaMadrasah?: boolean
   namaKetuaPanitia?: boolean
+  kopBaris1?: boolean
+  kopBaris2?: boolean
+  kopKontak?: boolean
+  kopPosisiLogo?: boolean
+  kopPerataanText?: boolean
+  kopLogoKiriDataUrl?: boolean
+  kopLogoKananDataUrl?: boolean
+  namaMi01?: boolean
+  npsnMi01?: boolean
+  kepalaMi01?: boolean
+  nipKepalaMi01?: boolean
+  namaMi02?: boolean
+  npsnMi02?: boolean
+  kepalaMi02?: boolean
+  nipKepalaMi02?: boolean
   updatedAt?: boolean
 }
 
-export type PengaturanMadrasahOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "namaMadrasah" | "npsn" | "alamatMadrasah" | "noWaPanitia" | "jamLayanan" | "tahunAjaranAktif" | "namaKepalaMadrasah" | "nipKepalaMadrasah" | "namaKetuaPanitia" | "updatedAt", ExtArgs["result"]["pengaturanMadrasah"]>
+export type PengaturanMadrasahOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "namaMadrasah" | "npsn" | "alamatMadrasah" | "noWaPanitia" | "jamLayanan" | "tahunAjaranAktif" | "namaKepalaMadrasah" | "nipKepalaMadrasah" | "namaKetuaPanitia" | "kopBaris1" | "kopBaris2" | "kopKontak" | "kopPosisiLogo" | "kopPerataanText" | "kopLogoKiriDataUrl" | "kopLogoKananDataUrl" | "namaMi01" | "npsnMi01" | "kepalaMi01" | "nipKepalaMi01" | "namaMi02" | "npsnMi02" | "kepalaMi02" | "nipKepalaMi02" | "updatedAt", ExtArgs["result"]["pengaturanMadrasah"]>
 
 export type $PengaturanMadrasahPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PengaturanMadrasah"
@@ -511,6 +901,21 @@ export type $PengaturanMadrasahPayload<ExtArgs extends runtime.Types.Extensions.
     namaKepalaMadrasah: string
     nipKepalaMadrasah: string
     namaKetuaPanitia: string
+    kopBaris1: string
+    kopBaris2: string
+    kopKontak: string
+    kopPosisiLogo: string
+    kopPerataanText: string
+    kopLogoKiriDataUrl: string | null
+    kopLogoKananDataUrl: string | null
+    namaMi01: string
+    npsnMi01: string
+    kepalaMi01: string
+    nipKepalaMi01: string
+    namaMi02: string
+    npsnMi02: string
+    kepalaMi02: string
+    nipKepalaMi02: string
     updatedAt: Date
   }, ExtArgs["result"]["pengaturanMadrasah"]>
   composites: {}
@@ -945,6 +1350,21 @@ export interface PengaturanMadrasahFieldRefs {
   readonly namaKepalaMadrasah: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
   readonly nipKepalaMadrasah: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
   readonly namaKetuaPanitia: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopBaris1: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopBaris2: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopKontak: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopPosisiLogo: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopPerataanText: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopLogoKiriDataUrl: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kopLogoKananDataUrl: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly namaMi01: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly npsnMi01: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kepalaMi01: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly nipKepalaMi01: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly namaMi02: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly npsnMi02: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly kepalaMi02: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
+  readonly nipKepalaMi02: Prisma.FieldRef<"PengaturanMadrasah", 'String'>
   readonly updatedAt: Prisma.FieldRef<"PengaturanMadrasah", 'DateTime'>
 }
     

@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAuthorizedAdminUser } from "@/lib/auth";
+import {
+  getAuthorizedAdminUser,
+  getAuthorizedAdminUserAny,
+} from "@/lib/auth";
 import { canViewAllPendaftar, hasPermission } from "@/lib/permissions";
 import {
   importPendaftarFromExcelBuffer,
@@ -11,9 +14,12 @@ import {
   adminOptionalFilesSchema,
   adminPendaftarEmisSchema,
   importPendaftarOptionsSchema,
+  pendaftarPdfBatchSchema,
+  type PendaftarPdfFormData,
 } from "@/features/pendaftar-admin/schema";
 import {
   createPendaftarByAdmin,
+  getPendaftarsForPdf,
   updatePendaftarEmisByAdmin,
   type AdminPendaftarSavedResult,
 } from "@/features/pendaftar-admin/service";
@@ -348,6 +354,62 @@ export async function importPendaftarExcelAction(
         error,
         "Gagal memproses file Excel data calon murid."
       ),
+    };
+  }
+}
+
+/**
+ * Mengambil data lengkap EMIS 4.0 & KK untuk pencetakan PDF Formulir SPMB terisi (1 atau banyak siswa).
+ */
+export async function getPendaftarPdfDataAction(
+  pendaftarIds: string[]
+): Promise<ActionResponse<PendaftarPdfFormData[]>> {
+  const adminUser = await getAuthorizedAdminUserAny([
+    "PENDAFTAR_READ",
+    "PENDAFTAR_READ_ALL",
+    "PENDAFTAR_WRITE",
+    "VERIFIKASI_MANAGE",
+  ]);
+  if (!adminUser) {
+    return {
+      success: false,
+      error:
+        "Akses ditolak. Anda tidak memiliki izin mencetak formulir pendaftar.",
+    };
+  }
+
+  const parsed = pendaftarPdfBatchSchema.safeParse({ pendaftarIds });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ?? "Pilih minimal 1 calon murid.",
+    };
+  }
+
+  try {
+    const scopeUserId = canViewAllPendaftar(
+      adminUser.role,
+      adminUser.permissions
+    )
+      ? undefined
+      : adminUser.id;
+    const rows = await getPendaftarsForPdf(
+      parsed.data.pendaftarIds,
+      scopeUserId
+    );
+    if (rows.length === 0) {
+      return {
+        success: false,
+        error: "Data calon murid tidak ditemukan atau bukan tanggung jawab Anda.",
+      };
+    }
+    return { success: true, data: rows };
+  } catch (error: unknown) {
+    console.error("[getPendaftarPdfDataAction] Error:", error);
+    return {
+      success: false,
+      error: "Gagal mengambil data formulir PDF.",
     };
   }
 }

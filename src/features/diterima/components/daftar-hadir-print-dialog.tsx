@@ -1,12 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { GraduationCap, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import type { DiterimaItem } from "@/features/diterima/service";
 import {
   DEFAULT_MADRASAH_SETTINGS,
   type MadrasahSettingsData,
 } from "@/features/pengaturan/schema";
+import { MadrasahKopSurat } from "@/components/molecules/madrasah-kop-surat";
+import {
+  MadrasahSignatoryBlock,
+  MadrasahSignatorySelector,
+  type SignatoryChoiceValue,
+  type SignatoryMode,
+} from "@/components/molecules/madrasah-signatory";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +30,7 @@ export interface DaftarHadirPrintDialogProps {
   students: DiterimaItem[];
   kelasLabel: string;
   madrasahSettings?: MadrasahSettingsData;
+  defaultSignatoryMode?: SignatoryMode;
 }
 
 /**
@@ -34,7 +42,13 @@ export function DaftarHadirPrintDialog({
   students,
   kelasLabel,
   madrasahSettings = DEFAULT_MADRASAH_SETTINGS,
+  defaultSignatoryMode = "GABUNGAN",
 }: DaftarHadirPrintDialogProps) {
+  const [signatoryChoice, setSignatoryChoice] =
+    React.useState<SignatoryChoiceValue>(defaultSignatoryMode);
+  const effectiveMode: SignatoryMode =
+    signatoryChoice === "AUTO" ? defaultSignatoryMode : signatoryChoice;
+
   if (students.length === 0) {
     return null;
   }
@@ -52,31 +66,27 @@ export function DaftarHadirPrintDialog({
           </DialogDescription>
         </DialogHeader>
 
+        <MadrasahSignatorySelector
+          value={signatoryChoice}
+          onChange={setSignatoryChoice}
+          settings={madrasahSettings}
+        />
+
         <div className="space-y-4 rounded-xl border border-border bg-card p-6 text-xs text-foreground print:rounded-none print:border-0 print:p-0">
-          {/* Kop */}
-          <div className="flex items-center justify-between gap-4 border-b-2 border-primary pb-3">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <GraduationCap className="size-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold tracking-tight uppercase">
-                  {madrasahSettings.namaMadrasah}
-                </h2>
-                <p className="text-[11px] text-muted-foreground">
-                  {madrasahSettings.alamatMadrasah} • TA{" "}
-                  {madrasahSettings.tahunAjaranAktif}
-                </p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="font-bold text-primary uppercase">
-                DAFTAR HADIR MURID BARU
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                Rombel / Filter: {kelasLabel}
-              </p>
-            </div>
+          {/* Kop Dinamis */}
+          <MadrasahKopSurat
+            variant="compact"
+            settings={madrasahSettings}
+            subtitle={`Tahun Ajaran ${madrasahSettings.tahunAjaranAktif}`}
+          />
+
+          <div className="space-y-0.5 text-center">
+            <h3 className="text-sm font-extrabold tracking-wide text-foreground uppercase underline underline-offset-4 sm:text-base">
+              DAFTAR HADIR MURID BARU
+            </h3>
+            <p className="text-xs font-semibold text-primary">
+              Rombel / Filter: {kelasLabel}
+            </p>
           </div>
 
           <div className="overflow-x-auto">
@@ -94,6 +104,9 @@ export function DaftarHadirPrintDialog({
                   </th>
                   <th className="w-10 border border-border px-2 py-2 text-center font-semibold">
                     L/P
+                  </th>
+                  <th className="w-16 border border-border px-2 py-2 text-center font-semibold">
+                    Unit
                   </th>
                   <th className="w-20 border border-border px-2 py-2 text-center font-semibold">
                     Kelas
@@ -126,6 +139,13 @@ export function DaftarHadirPrintDialog({
                     <td className="border border-border px-2 py-2.5 text-center font-semibold">
                       {student.jenisKelamin === "LAKI_LAKI" ? "L" : "P"}
                     </td>
+                    <td className="border border-border px-2 py-2.5 text-center font-semibold">
+                      {student.lembagaTujuan === "MI_01"
+                        ? "MI 01"
+                        : student.lembagaTujuan === "MI_02"
+                          ? "MI 02"
+                          : "-"}
+                    </td>
                     <td className="border border-border px-2 py-2.5 text-center">
                       {student.kelasPenempatan || "-"}
                     </td>
@@ -141,22 +161,10 @@ export function DaftarHadirPrintDialog({
             </table>
           </div>
 
-          <div className="flex justify-end pt-4 text-xs">
-            <div className="text-center">
-              <p className="text-muted-foreground">
-                Mengetahui, Kepala Madrasah
-              </p>
-              <div className="h-14" />
-              <p className="font-bold underline underline-offset-4">
-                {madrasahSettings.namaKepalaMadrasah}
-              </p>
-              {madrasahSettings.nipKepalaMadrasah !== "-" && (
-                <p className="text-[11px] text-muted-foreground">
-                  NIP. {madrasahSettings.nipKepalaMadrasah}
-                </p>
-              )}
-            </div>
-          </div>
+          <MadrasahSignatoryBlock
+            mode={effectiveMode}
+            settings={madrasahSettings}
+          />
         </div>
 
         <DialogFooter className="print:hidden">

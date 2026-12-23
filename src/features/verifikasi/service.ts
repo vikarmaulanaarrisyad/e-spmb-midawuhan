@@ -343,6 +343,7 @@ export async function submitPendaftarToVerifikator(
       ids: eligibleIds,
       actorUserId: actor.id,
       submittedAt: now,
+      assignOwnerIfNull: !actor.canViewAll,
     });
 
     await createVerifikasiAuditLog(tx, {
@@ -471,12 +472,15 @@ export async function updateStatusPendaftar(
       }
     }
 
+    const isResetToPending =
+      input.status === "DRAFT" || input.status === "MENUNGGU_VERIFIKASI";
+
     const record = await updatePendaftarStatusRecord(tx, {
       pendaftarId: existing.id,
       status: input.status,
       catatanVerifikasi: normalizedNote,
-      verifiedById: actorUserId,
-      verifiedAt: new Date(),
+      verifiedById: isResetToPending ? null : actorUserId,
+      verifiedAt: isResetToPending ? null : new Date(),
     });
 
     await createVerifikasiAuditLog(tx, {
@@ -558,11 +562,18 @@ export async function updateDokumenStatus(
  */
 export async function deletePendaftar(
   pendaftarId: string,
-  actorUserId: string
+  actorUserId: string,
+  canViewAll = true
 ): Promise<void> {
   const existing = await findPendaftarByIdForAdmin(pendaftarId);
   if (!existing) {
     throw new Error("Data pendaftar tidak ditemukan.");
+  }
+
+  if (!canViewAll && existing.penanggungJawab?.id !== actorUserId) {
+    throw new Error(
+      "Akses ditolak. Anda hanya berhak menghapus data pendaftar tanggung jawab Anda sendiri."
+    );
   }
 
   const realDriveFileIds = existing.dokumen
@@ -639,14 +650,28 @@ function formatDateIdShort(date: Date): string {
 export async function generateAcceptedPendaftarExcelBuffer(
   gelombangId?: string,
   actorUserId?: string,
-  kelas?: string
+  kelas?: string,
+  lembaga?: string,
+  scopeUserId?: string
 ): Promise<{ buffer: Buffer; filename: string; totalRows: number }> {
   const normalizedGelombangId = gelombangId?.trim() || undefined;
   const normalizedKelas = kelas?.trim() || undefined;
+  const normalizedLembaga = lembaga?.trim() || undefined;
   const rows = await findAcceptedPendaftarForExport(
     normalizedGelombangId,
-    normalizedKelas
+    normalizedKelas,
+    normalizedLembaga,
+    scopeUserId
   );
+
+  const lembagaHeading =
+    normalizedLembaga === "MI_01"
+      ? "MI BUSTANUL HUDA 01 DAWUHAN"
+      : normalizedLembaga === "MI_02"
+        ? "MI BUSTANUL HUDA 02 DAWUHAN"
+        : normalizedLembaga === "UNASSIGNED"
+          ? "BELUM DITETAPKAN LEMBAGA"
+          : "MI BUSTANUL HUDA DAWUHAN (GABUNGAN)";
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "SPMB MI Bustanul Huda Dawuhan";
@@ -659,7 +684,7 @@ export async function generateAcceptedPendaftarExcelBuffer(
   // Judul Laporan
   const titleCell = sheet.getCell("A1");
   titleCell.value =
-    "DATA CALON MURID BARU DITERIMA (FORMAT EMIS 4.0 & KARTU KELUARGA) - MI BUSTANUL HUDA DAWUHAN";
+    `DATA CALON MURID BARU DITERIMA (FORMAT EMIS 4.0 & KARTU KELUARGA) - ${lembagaHeading}`;
   titleCell.font = { bold: true, size: 13, color: { argb: "FF0F172A" } };
 
   const subtitleCell = sheet.getCell("A2");
@@ -675,6 +700,7 @@ export async function generateAcceptedPendaftarExcelBuffer(
   const headers = [
     "No",
     "No. Pendaftaran",
+    "Lembaga Tujuan (Pasca-MATSAMA)",
     "NIS Lokal Madrasah",
     "Kelas / Rombel",
     "Status Daftar Ulang",
@@ -759,13 +785,21 @@ export async function generateAcceptedPendaftarExcelBuffer(
   });
 
   const textFormatColumns = new Set([
-    2, 3, 9, 10, 11, 12, 26, 27, 29, 30, 35, 39, 47, 54, 59,
+    2, 4, 10, 11, 12, 13, 27, 28, 30, 31, 36, 40, 48, 55, 60,
   ]);
 
   rows.forEach((item, index) => {
+    const lembagaLabel =
+      item.lembagaTujuan === "MI_01"
+        ? "MI Bustanul Huda 01 Dawuhan"
+        : item.lembagaTujuan === "MI_02"
+          ? "MI Bustanul Huda 02 Dawuhan"
+          : "Belum Ditetapkan";
+
     const rowValues = [
       index + 1,
       item.nomorPendaftaran,
+      lembagaLabel,
       item.nisMadrasah ?? "-",
       item.kelasPenempatan ?? "-",
       item.isDaftarUlang ? "Sudah Daftar Ulang" : "Belum Daftar Ulang",
@@ -853,11 +887,15 @@ export async function generateAcceptedPendaftarExcelBuffer(
   const rawBuffer = await workbook.xlsx.writeBuffer();
   const buffer = Buffer.from(rawBuffer);
   const dateStamp = new Date().toISOString().slice(0, 10);
+  const lembagaTag =
+    normalizedLembaga && normalizedLembaga !== "ALL"
+      ? `_${normalizedLembaga.replace(/[^A-Za-z0-9_-]/g, "")}`
+      : "";
   const kelasTag =
     normalizedKelas && normalizedKelas !== "ALL"
       ? `_Kelas_${normalizedKelas.replace(/[^A-Za-z0-9_-]/g, "")}`
       : "";
-  const filename = `SPMB_Diterima_MI_Bustanul_Huda${kelasTag}_${dateStamp}.xlsx`;
+  const filename = `SPMB_Diterima_MI_Bustanul_Huda${lembagaTag}${kelasTag}_${dateStamp}.xlsx`;
 
   if (actorUserId) {
     await runInTransaction(async (tx) => {
@@ -870,6 +908,7 @@ export async function generateAcceptedPendaftarExcelBuffer(
         details: {
           filename,
           gelombangFilter: normalizedGelombangId ?? "ALL",
+          lembagaFilter: normalizedLembaga ?? "ALL",
           kelasFilter: normalizedKelas ?? "ALL",
           totalRows: rows.length,
         },

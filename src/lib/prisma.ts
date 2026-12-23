@@ -8,10 +8,14 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 const CURRENT_SCHEMA_VERSION = [
+  "pool-v2",
   Object.keys(Prisma.UserScalarFieldEnum).join(","),
   Object.keys(Prisma.PendaftarScalarFieldEnum).join(","),
   Object.keys(Prisma.RolePanitiaScalarFieldEnum).join(","),
   Object.keys(Prisma.GuruScalarFieldEnum).join(","),
+  Object.keys(Prisma.PengaturanMadrasahScalarFieldEnum).join(","),
+  Object.keys(Prisma.TargetSosialisasiScalarFieldEnum).join(","),
+  Object.keys(Prisma.TargetSosialisasiPetugasScalarFieldEnum).join(","),
 ].join("|");
 
 /**
@@ -20,10 +24,18 @@ const CURRENT_SCHEMA_VERSION = [
 function createPrismaClient(): PrismaClient {
   const adapter = new PrismaPg({
     connectionString: env.DATABASE_URL,
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 15_000,
+    keepAlive: true,
   });
 
   return new PrismaClient({
     adapter,
+    transactionOptions: {
+      maxWait: 15_000,
+      timeout: 20_000,
+    },
     log:
       env.NODE_ENV === "development"
         ? ["query", "error", "warn"]
@@ -47,10 +59,8 @@ function getPrismaClient(): PrismaClient {
   }
 
   const client = createPrismaClient();
-  if (env.NODE_ENV !== "production") {
-    globalForPrisma.prisma = client;
-    globalForPrisma.prismaSchemaVersion = CURRENT_SCHEMA_VERSION;
-  }
+  globalForPrisma.prisma = client;
+  globalForPrisma.prismaSchemaVersion = CURRENT_SCHEMA_VERSION;
   return client;
 }
 

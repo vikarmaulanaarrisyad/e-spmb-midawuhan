@@ -261,10 +261,19 @@ export async function deleteFileFromDrive(fileId: string): Promise<void> {
       supportsAllDrives: true,
     });
   } catch (error: unknown) {
-    const statusCode =
-      typeof error === "object" && error !== null && "code" in error
-        ? Number((error as { code?: unknown }).code)
-        : undefined;
+    let statusCode: number | undefined;
+    if (typeof error === "object" && error !== null) {
+      const errObj = error as {
+        code?: unknown;
+        status?: unknown;
+        response?: { status?: unknown };
+      };
+      const candidate =
+        errObj.code ?? errObj.status ?? errObj.response?.status;
+      if (candidate !== undefined) {
+        statusCode = Number(candidate);
+      }
+    }
 
     if (statusCode === 404) {
       return;

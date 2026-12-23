@@ -1,4 +1,5 @@
 import type { JenisDokumen, StatusDokumen } from "@/generated/prisma/client";
+import { assertValidDocumentSignature } from "@/lib/file-signature";
 import {
   ALLOWED_MIME_TYPES,
   deleteFileFromDrive,
@@ -16,6 +17,7 @@ import {
   findLastNomorPendaftaranByPrefix,
   findPendaftarByNikExcludeId,
   findPendaftarForAdminEdit,
+  findPendaftarsEmisForPdf,
   lockGelombangAndCheckQuota,
   runInTransaction,
   updatePendaftarByAdminRecord,
@@ -27,6 +29,7 @@ import {
 import type {
   AdminOptionalFilesInput,
   AdminPendaftarEmisInput,
+  PendaftarPdfFormData,
 } from "@/features/pendaftar-admin/schema";
 
 export interface ExistingAdminDokumenSummary {
@@ -294,6 +297,12 @@ async function prepareOptionalFiles(
       throw new Error(`${slot.label}: Ukuran file melebihi batas maksimal 2 MB.`);
     }
 
+    assertValidDocumentSignature(
+      buffer,
+      file.type as AllowedMimeType,
+      slot.label
+    );
+
     prepared.push({
       jenis: slot.jenis,
       prefix: slot.prefix,
@@ -311,6 +320,87 @@ async function prepareOptionalFiles(
  */
 export async function getAdminWaveOptions(): Promise<AdminWaveOption[]> {
   return findGelombangForAdminInput();
+}
+
+/**
+ * Mengambil data lengkap EMIS 4.0 & KK untuk pencetakan PDF Formulir SPMB terisi otomatis.
+ */
+export async function getPendaftarsForPdf(
+  ids: string[],
+  scopeUserId?: string
+): Promise<PendaftarPdfFormData[]> {
+  const rows = await findPendaftarsEmisForPdf(ids, scopeUserId);
+
+  return rows.map((record) => ({
+    id: record.id,
+    nomorPendaftaran: record.nomorPendaftaran,
+    gelombangNama: record.gelombang.nama,
+    tahunAjaran: record.gelombang.tahunAjaran,
+    status: record.status,
+    penanggungJawabName: record.penanggungJawab
+      ? `${record.penanggungJawab.name}${
+          record.penanggungJawab.rolePanitia?.nama
+            ? ` (${record.penanggungJawab.rolePanitia.nama})`
+            : ""
+        }`
+      : null,
+    createdAtIso: record.createdAt.toISOString(),
+    namaLengkap: record.namaLengkap,
+    nik: record.nik,
+    nisn: record.nisn ?? "",
+    noKk: record.noKk,
+    noAktaLahir: record.noAktaLahir ?? "",
+    tempatLahir: record.tempatLahir,
+    tanggalLahir: formatDateInput(record.tanggalLahir),
+    jenisKelamin: record.jenisKelamin,
+    agama: record.agama,
+    kewarganegaraan: record.kewarganegaraan,
+    anakKe: record.anakKe !== null ? String(record.anakKe) : "",
+    jumlahSaudara:
+      record.jumlahSaudara !== null ? String(record.jumlahSaudara) : "",
+    citaCita: record.citaCita ?? "",
+    hobi: record.hobi ?? "",
+    tinggalDengan: record.tinggalDengan ?? "",
+    jarakKeSekolah: record.jarakKeSekolah ?? "",
+    transportasi: record.transportasi ?? "",
+    asalSekolah: record.asalSekolah ?? "",
+    npsnAsal: record.npsnAsal ?? "",
+    noKip: record.noKip ?? "",
+    alamat: record.alamat,
+    rt: record.rt ?? "",
+    rw: record.rw ?? "",
+    desaKelurahan: record.desaKelurahan ?? "",
+    kecamatan: record.kecamatan ?? "",
+    kabupaten: record.kabupaten ?? "",
+    provinsi: record.provinsi ?? "",
+    kodePos: record.kodePos ?? "",
+    namaKepalaKeluarga: record.namaKepalaKeluarga ?? "",
+    namaAyah: record.namaAyah,
+    statusAyah: record.statusAyah ?? "",
+    nikAyah: record.nikAyah ?? "",
+    tempatLahirAyah: record.tempatLahirAyah ?? "",
+    tanggalLahirAyah: formatDateInput(record.tanggalLahirAyah),
+    pendidikanAyah: record.pendidikanAyah ?? "",
+    pekerjaanAyah: record.pekerjaanAyah ?? "",
+    penghasilanAyah: record.penghasilanAyah ?? "",
+    namaIbu: record.namaIbu,
+    statusIbu: record.statusIbu ?? "",
+    nikIbu: record.nikIbu ?? "",
+    tempatLahirIbu: record.tempatLahirIbu ?? "",
+    tanggalLahirIbu: formatDateInput(record.tanggalLahirIbu),
+    pendidikanIbu: record.pendidikanIbu ?? "",
+    pekerjaanIbu: record.pekerjaanIbu ?? "",
+    penghasilanIbu: record.penghasilanIbu ?? "",
+    namaWali: record.namaWali ?? "",
+    nikWali: record.nikWali ?? "",
+    hubunganWali: record.hubunganWali ?? "",
+    pendidikanWali: record.pendidikanWali ?? "",
+    pekerjaanWali: record.pekerjaanWali ?? "",
+    penghasilanWali: record.penghasilanWali ?? "",
+    noHpWa: record.noHpWa,
+    emailOrtu: record.emailOrtu ?? "",
+    dokumenJenisList: record.dokumen.map((d) => d.jenis),
+  }));
 }
 
 /**
@@ -562,10 +652,12 @@ export async function updatePendaftarEmisByAdmin(
 
   if (
     !canVerify &&
-    (existing.status === "TERVERIFIKASI" || existing.status === "DITERIMA")
+    (existing.status === "TERVERIFIKASI" ||
+      existing.status === "DITERIMA" ||
+      existing.status === "DITOLAK")
   ) {
     throw new Error(
-      "Data murid ini sudah dinyatakan Valid/Diterima oleh Tim Verifikator dan tidak dapat diubah lagi oleh penginput."
+      "Data murid ini sudah diproses final oleh Tim Verifikator dan tidak dapat diubah lagi oleh penginput."
     );
   }
 
@@ -576,6 +668,8 @@ export async function updatePendaftarEmisByAdmin(
 
   let nextStatus = existing.status;
   let nextCatatan = existing.catatanVerifikasi;
+  let nextVerifiedById = existing.verifiedById;
+  let nextVerifiedAt = existing.verifiedAt;
   if (canVerify) {
     nextStatus = input.status;
     nextCatatan = nullableStr(input.catatanVerifikasi);
@@ -584,6 +678,14 @@ export async function updatePendaftarEmisByAdmin(
     input.status === "MENUNGGU_VERIFIKASI"
   ) {
     nextStatus = input.status;
+    if (
+      existing.status === "PERLU_PERBAIKAN" &&
+      nextStatus === "MENUNGGU_VERIFIKASI"
+    ) {
+      nextCatatan = null;
+      nextVerifiedById = null;
+      nextVerifiedAt = null;
+    }
   }
 
   const isStatusOrNoteChanged =
@@ -596,8 +698,8 @@ export async function updatePendaftarEmisByAdmin(
     : {
         status: nextStatus,
         catatanVerifikasi: nextCatatan,
-        verifiedById: existing.verifiedById,
-        verifiedAt: existing.verifiedAt,
+        verifiedById: nextVerifiedById,
+        verifiedAt: nextVerifiedAt,
       };
 
   const nextSubmittedAt =
@@ -690,7 +792,9 @@ export async function updatePendaftarEmisByAdmin(
     }
 
     const persistData = mapInputToPersist(input, actorUserId, {
-      penanggungJawabId: existing.penanggungJawabId ?? actorUserId,
+      penanggungJawabId: canVerify
+        ? existing.penanggungJawabId
+        : existing.penanggungJawabId ?? actorUserId,
       submittedAt: nextSubmittedAt,
       verificationOverride,
     });

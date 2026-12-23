@@ -3,11 +3,14 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
+  Building2,
   CalendarRange,
   ClipboardCheck,
   Clock,
+  DoorOpen,
   FileCheck2,
   FileSpreadsheet,
+  Shirt,
   Sparkles,
   UserCheck,
   UserPlus,
@@ -256,17 +259,52 @@ export function DashboardOverview({
                 </Button>
               )}
               {permissions.canReadPendaftar && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  asChild
-                  className="gap-1.5 bg-card"
-                >
-                  <Link href="/admin/diterima">
-                    <Award className="size-4 text-primary" />
-                    <span>Murid Diterima</span>
-                  </Link>
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    asChild
+                    className="gap-1.5 bg-card"
+                  >
+                    <Link href="/admin/diterima">
+                      <Award className="size-4 text-primary" />
+                      <span>Murid Diterima</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    asChild
+                    className="gap-1.5 bg-card"
+                  >
+                    <Link href="/admin/perlengkapan">
+                      <Shirt className="size-4 text-primary" />
+                      <span>Perlengkapan</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    asChild
+                    className="gap-1.5 bg-card"
+                  >
+                    <Link href="/admin/ruang-tes">
+                      <DoorOpen className="size-4 text-primary" />
+                      <span>Ruang Tes</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    asChild
+                    className="gap-1.5 bg-card"
+                  >
+                    <Link href="/admin/penempatan">
+                      <Building2 className="size-4 text-primary" />
+                      <span>Penempatan MI 01/02</span>
+                    </Link>
+                  </Button>
+                </>
               )}
               {permissions.canExport && (
                 <Button
@@ -760,13 +798,36 @@ export function DashboardOverview({
                       </span>
                     </div>
                     {permissions.canReadPendaftar && (
-                      <Link
-                        href="/admin/diterima"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                      >
-                        <span>Kelola Murid Diterima</span>
-                        <ArrowRight className="size-3" />
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                          href="/admin/diterima"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          <span>Daftar Ulang</span>
+                          <ArrowRight className="size-3" />
+                        </Link>
+                        <Link
+                          href="/admin/perlengkapan"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          <span>Perlengkapan</span>
+                          <ArrowRight className="size-3" />
+                        </Link>
+                        <Link
+                          href="/admin/ruang-tes"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          <span>Ruang Tes</span>
+                          <ArrowRight className="size-3" />
+                        </Link>
+                        <Link
+                          href="/admin/penempatan"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          <span>Penempatan MI 01/02</span>
+                          <ArrowRight className="size-3" />
+                        </Link>
+                      </div>
                     )}
                   </div>
 

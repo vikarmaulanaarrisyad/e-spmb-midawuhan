@@ -21,6 +21,7 @@ import {
   type PendaftaranBiodataInput,
 } from "@/features/pendaftaran/schema";
 import type { PendaftaranReceiptData } from "@/features/pendaftaran/service";
+import type { MadrasahSettingsData } from "@/features/pengaturan/schema";
 import { PendaftaranReceiptCard } from "@/features/pendaftaran/components/pendaftaran-receipt-card";
 import { swalClose, swalError, swalLoading, swalSuccess } from "@/lib/swal";
 import { FileDropzone } from "@/components/molecules/file-dropzone";
@@ -112,11 +113,15 @@ interface FileErrors {
   ijazahTkRa?: string;
 }
 
+export interface PendaftaranFormProps {
+  madrasahSettings?: MadrasahSettingsData;
+}
+
 /**
  * Formulir Pendaftaran Murid Baru (Multi-Step Wizard ramah mobile)
  * menggunakan React Hook Form + Zod terpusat + FileDropzone (kompresi gambar client).
  */
-export function PendaftaranForm() {
+export function PendaftaranForm({ madrasahSettings }: PendaftaranFormProps) {
   const [currentStep, setCurrentStep] = React.useState<StepNumber>(1);
   const [files, setFiles] = React.useState<FileState>({
     kartuKeluarga: null,
@@ -161,7 +166,13 @@ export function PendaftaranForm() {
   });
 
   if (receipt) {
-    return <PendaftaranReceiptCard data={receipt} isNewSubmission />;
+    return (
+      <PendaftaranReceiptCard
+        data={receipt}
+        madrasahSettings={madrasahSettings}
+        isNewSubmission
+      />
+    );
   }
 
   const handleNextStep = async () => {

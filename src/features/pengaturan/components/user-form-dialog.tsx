@@ -223,7 +223,8 @@ function UserFormBody({
         </Label>
         <Input
           id="user-password"
-          type="text"
+          type="password"
+          autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder={

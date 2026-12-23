@@ -231,6 +231,8 @@ export type GuruWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Guru"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Guru"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasListRelationFilter
+  ruangTesTugas?: Prisma.RuangTesPengawasListRelationFilter
 }
 
 export type GuruOrderByWithRelationInput = {
@@ -246,6 +248,8 @@ export type GuruOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasOrderByRelationAggregateInput
+  ruangTesTugas?: Prisma.RuangTesPengawasOrderByRelationAggregateInput
 }
 
 export type GuruWhereUniqueInput = Prisma.AtLeast<{
@@ -264,6 +268,8 @@ export type GuruWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Guru"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Guru"> | Date | string
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasListRelationFilter
+  ruangTesTugas?: Prisma.RuangTesPengawasListRelationFilter
 }, "id" | "nip" | "email" | "userId">
 
 export type GuruOrderByWithAggregationInput = {
@@ -312,6 +318,8 @@ export type GuruCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   user?: Prisma.UserCreateNestedOneWithoutGuruInput
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasCreateNestedManyWithoutGuruInput
+  ruangTesTugas?: Prisma.RuangTesPengawasCreateNestedManyWithoutGuruInput
 }
 
 export type GuruUncheckedCreateInput = {
@@ -326,6 +334,8 @@ export type GuruUncheckedCreateInput = {
   userId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUncheckedCreateNestedManyWithoutGuruInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUncheckedCreateNestedManyWithoutGuruInput
 }
 
 export type GuruUpdateInput = {
@@ -340,6 +350,8 @@ export type GuruUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneWithoutGuruNestedInput
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUpdateManyWithoutGuruNestedInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUpdateManyWithoutGuruNestedInput
 }
 
 export type GuruUncheckedUpdateInput = {
@@ -354,6 +366,8 @@ export type GuruUncheckedUpdateInput = {
   userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUncheckedUpdateManyWithoutGuruNestedInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUncheckedUpdateManyWithoutGuruNestedInput
 }
 
 export type GuruCreateManyInput = {
@@ -444,6 +458,11 @@ export type GuruNullableScalarRelationFilter = {
   isNot?: Prisma.GuruWhereInput | null
 }
 
+export type GuruScalarRelationFilter = {
+  is?: Prisma.GuruWhereInput
+  isNot?: Prisma.GuruWhereInput
+}
+
 export type GuruCreateNestedOneWithoutUserInput = {
   create?: Prisma.XOR<Prisma.GuruCreateWithoutUserInput, Prisma.GuruUncheckedCreateWithoutUserInput>
   connectOrCreate?: Prisma.GuruCreateOrConnectWithoutUserInput
@@ -476,6 +495,34 @@ export type GuruUncheckedUpdateOneWithoutUserNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.GuruUpdateToOneWithWhereWithoutUserInput, Prisma.GuruUpdateWithoutUserInput>, Prisma.GuruUncheckedUpdateWithoutUserInput>
 }
 
+export type GuruCreateNestedOneWithoutRuangTesTugasInput = {
+  create?: Prisma.XOR<Prisma.GuruCreateWithoutRuangTesTugasInput, Prisma.GuruUncheckedCreateWithoutRuangTesTugasInput>
+  connectOrCreate?: Prisma.GuruCreateOrConnectWithoutRuangTesTugasInput
+  connect?: Prisma.GuruWhereUniqueInput
+}
+
+export type GuruUpdateOneRequiredWithoutRuangTesTugasNestedInput = {
+  create?: Prisma.XOR<Prisma.GuruCreateWithoutRuangTesTugasInput, Prisma.GuruUncheckedCreateWithoutRuangTesTugasInput>
+  connectOrCreate?: Prisma.GuruCreateOrConnectWithoutRuangTesTugasInput
+  upsert?: Prisma.GuruUpsertWithoutRuangTesTugasInput
+  connect?: Prisma.GuruWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.GuruUpdateToOneWithWhereWithoutRuangTesTugasInput, Prisma.GuruUpdateWithoutRuangTesTugasInput>, Prisma.GuruUncheckedUpdateWithoutRuangTesTugasInput>
+}
+
+export type GuruCreateNestedOneWithoutSosialisasiTugasInput = {
+  create?: Prisma.XOR<Prisma.GuruCreateWithoutSosialisasiTugasInput, Prisma.GuruUncheckedCreateWithoutSosialisasiTugasInput>
+  connectOrCreate?: Prisma.GuruCreateOrConnectWithoutSosialisasiTugasInput
+  connect?: Prisma.GuruWhereUniqueInput
+}
+
+export type GuruUpdateOneRequiredWithoutSosialisasiTugasNestedInput = {
+  create?: Prisma.XOR<Prisma.GuruCreateWithoutSosialisasiTugasInput, Prisma.GuruUncheckedCreateWithoutSosialisasiTugasInput>
+  connectOrCreate?: Prisma.GuruCreateOrConnectWithoutSosialisasiTugasInput
+  upsert?: Prisma.GuruUpsertWithoutSosialisasiTugasInput
+  connect?: Prisma.GuruWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.GuruUpdateToOneWithWhereWithoutSosialisasiTugasInput, Prisma.GuruUpdateWithoutSosialisasiTugasInput>, Prisma.GuruUncheckedUpdateWithoutSosialisasiTugasInput>
+}
+
 export type GuruCreateWithoutUserInput = {
   id?: string
   nip?: string | null
@@ -487,6 +534,8 @@ export type GuruCreateWithoutUserInput = {
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasCreateNestedManyWithoutGuruInput
+  ruangTesTugas?: Prisma.RuangTesPengawasCreateNestedManyWithoutGuruInput
 }
 
 export type GuruUncheckedCreateWithoutUserInput = {
@@ -500,6 +549,8 @@ export type GuruUncheckedCreateWithoutUserInput = {
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUncheckedCreateNestedManyWithoutGuruInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUncheckedCreateNestedManyWithoutGuruInput
 }
 
 export type GuruCreateOrConnectWithoutUserInput = {
@@ -529,6 +580,8 @@ export type GuruUpdateWithoutUserInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUpdateManyWithoutGuruNestedInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUpdateManyWithoutGuruNestedInput
 }
 
 export type GuruUncheckedUpdateWithoutUserInput = {
@@ -542,8 +595,200 @@ export type GuruUncheckedUpdateWithoutUserInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUncheckedUpdateManyWithoutGuruNestedInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUncheckedUpdateManyWithoutGuruNestedInput
 }
 
+export type GuruCreateWithoutRuangTesTugasInput = {
+  id?: string
+  nip?: string | null
+  namaLengkap: string
+  email: string
+  noHpWa?: string | null
+  jabatanSekolah?: string | null
+  statusKepegawaian?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutGuruInput
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasCreateNestedManyWithoutGuruInput
+}
+
+export type GuruUncheckedCreateWithoutRuangTesTugasInput = {
+  id?: string
+  nip?: string | null
+  namaLengkap: string
+  email: string
+  noHpWa?: string | null
+  jabatanSekolah?: string | null
+  statusKepegawaian?: string | null
+  isActive?: boolean
+  userId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUncheckedCreateNestedManyWithoutGuruInput
+}
+
+export type GuruCreateOrConnectWithoutRuangTesTugasInput = {
+  where: Prisma.GuruWhereUniqueInput
+  create: Prisma.XOR<Prisma.GuruCreateWithoutRuangTesTugasInput, Prisma.GuruUncheckedCreateWithoutRuangTesTugasInput>
+}
+
+export type GuruUpsertWithoutRuangTesTugasInput = {
+  update: Prisma.XOR<Prisma.GuruUpdateWithoutRuangTesTugasInput, Prisma.GuruUncheckedUpdateWithoutRuangTesTugasInput>
+  create: Prisma.XOR<Prisma.GuruCreateWithoutRuangTesTugasInput, Prisma.GuruUncheckedCreateWithoutRuangTesTugasInput>
+  where?: Prisma.GuruWhereInput
+}
+
+export type GuruUpdateToOneWithWhereWithoutRuangTesTugasInput = {
+  where?: Prisma.GuruWhereInput
+  data: Prisma.XOR<Prisma.GuruUpdateWithoutRuangTesTugasInput, Prisma.GuruUncheckedUpdateWithoutRuangTesTugasInput>
+}
+
+export type GuruUpdateWithoutRuangTesTugasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nip?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaLengkap?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  noHpWa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jabatanSekolah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusKepegawaian?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutGuruNestedInput
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUpdateManyWithoutGuruNestedInput
+}
+
+export type GuruUncheckedUpdateWithoutRuangTesTugasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nip?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaLengkap?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  noHpWa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jabatanSekolah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusKepegawaian?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sosialisasiTugas?: Prisma.TargetSosialisasiPetugasUncheckedUpdateManyWithoutGuruNestedInput
+}
+
+export type GuruCreateWithoutSosialisasiTugasInput = {
+  id?: string
+  nip?: string | null
+  namaLengkap: string
+  email: string
+  noHpWa?: string | null
+  jabatanSekolah?: string | null
+  statusKepegawaian?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user?: Prisma.UserCreateNestedOneWithoutGuruInput
+  ruangTesTugas?: Prisma.RuangTesPengawasCreateNestedManyWithoutGuruInput
+}
+
+export type GuruUncheckedCreateWithoutSosialisasiTugasInput = {
+  id?: string
+  nip?: string | null
+  namaLengkap: string
+  email: string
+  noHpWa?: string | null
+  jabatanSekolah?: string | null
+  statusKepegawaian?: string | null
+  isActive?: boolean
+  userId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ruangTesTugas?: Prisma.RuangTesPengawasUncheckedCreateNestedManyWithoutGuruInput
+}
+
+export type GuruCreateOrConnectWithoutSosialisasiTugasInput = {
+  where: Prisma.GuruWhereUniqueInput
+  create: Prisma.XOR<Prisma.GuruCreateWithoutSosialisasiTugasInput, Prisma.GuruUncheckedCreateWithoutSosialisasiTugasInput>
+}
+
+export type GuruUpsertWithoutSosialisasiTugasInput = {
+  update: Prisma.XOR<Prisma.GuruUpdateWithoutSosialisasiTugasInput, Prisma.GuruUncheckedUpdateWithoutSosialisasiTugasInput>
+  create: Prisma.XOR<Prisma.GuruCreateWithoutSosialisasiTugasInput, Prisma.GuruUncheckedCreateWithoutSosialisasiTugasInput>
+  where?: Prisma.GuruWhereInput
+}
+
+export type GuruUpdateToOneWithWhereWithoutSosialisasiTugasInput = {
+  where?: Prisma.GuruWhereInput
+  data: Prisma.XOR<Prisma.GuruUpdateWithoutSosialisasiTugasInput, Prisma.GuruUncheckedUpdateWithoutSosialisasiTugasInput>
+}
+
+export type GuruUpdateWithoutSosialisasiTugasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nip?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaLengkap?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  noHpWa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jabatanSekolah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusKepegawaian?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneWithoutGuruNestedInput
+  ruangTesTugas?: Prisma.RuangTesPengawasUpdateManyWithoutGuruNestedInput
+}
+
+export type GuruUncheckedUpdateWithoutSosialisasiTugasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nip?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  namaLengkap?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  noHpWa?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jabatanSekolah?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusKepegawaian?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ruangTesTugas?: Prisma.RuangTesPengawasUncheckedUpdateManyWithoutGuruNestedInput
+}
+
+
+/**
+ * Count Type GuruCountOutputType
+ */
+
+export type GuruCountOutputType = {
+  sosialisasiTugas: number
+  ruangTesTugas: number
+}
+
+export type GuruCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  sosialisasiTugas?: boolean | GuruCountOutputTypeCountSosialisasiTugasArgs
+  ruangTesTugas?: boolean | GuruCountOutputTypeCountRuangTesTugasArgs
+}
+
+/**
+ * GuruCountOutputType without action
+ */
+export type GuruCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GuruCountOutputType
+   */
+  select?: Prisma.GuruCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * GuruCountOutputType without action
+ */
+export type GuruCountOutputTypeCountSosialisasiTugasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TargetSosialisasiPetugasWhereInput
+}
+
+/**
+ * GuruCountOutputType without action
+ */
+export type GuruCountOutputTypeCountRuangTesTugasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RuangTesPengawasWhereInput
+}
 
 
 export type GuruSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -559,6 +804,9 @@ export type GuruSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.Guru$userArgs<ExtArgs>
+  sosialisasiTugas?: boolean | Prisma.Guru$sosialisasiTugasArgs<ExtArgs>
+  ruangTesTugas?: boolean | Prisma.Guru$ruangTesTugasArgs<ExtArgs>
+  _count?: boolean | Prisma.GuruCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["guru"]>
 
 export type GuruSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -608,6 +856,9 @@ export type GuruSelectScalar = {
 export type GuruOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "nip" | "namaLengkap" | "email" | "noHpWa" | "jabatanSekolah" | "statusKepegawaian" | "isActive" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["guru"]>
 export type GuruInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Guru$userArgs<ExtArgs>
+  sosialisasiTugas?: boolean | Prisma.Guru$sosialisasiTugasArgs<ExtArgs>
+  ruangTesTugas?: boolean | Prisma.Guru$ruangTesTugasArgs<ExtArgs>
+  _count?: boolean | Prisma.GuruCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type GuruIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Guru$userArgs<ExtArgs>
@@ -620,6 +871,8 @@ export type $GuruPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   name: "Guru"
   objects: {
     user: Prisma.$UserPayload<ExtArgs> | null
+    sosialisasiTugas: Prisma.$TargetSosialisasiPetugasPayload<ExtArgs>[]
+    ruangTesTugas: Prisma.$RuangTesPengawasPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1028,6 +1281,8 @@ readonly fields: GuruFieldRefs;
 export interface Prisma__GuruClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.Guru$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Guru$userArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  sosialisasiTugas<T extends Prisma.Guru$sosialisasiTugasArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Guru$sosialisasiTugasArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TargetSosialisasiPetugasPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  ruangTesTugas<T extends Prisma.Guru$ruangTesTugasArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Guru$ruangTesTugasArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RuangTesPengawasPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1485,6 +1740,54 @@ export type Guru$userArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs 
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * Guru.sosialisasiTugas
+ */
+export type Guru$sosialisasiTugasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TargetSosialisasiPetugas
+   */
+  select?: Prisma.TargetSosialisasiPetugasSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TargetSosialisasiPetugas
+   */
+  omit?: Prisma.TargetSosialisasiPetugasOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetSosialisasiPetugasInclude<ExtArgs> | null
+  where?: Prisma.TargetSosialisasiPetugasWhereInput
+  orderBy?: Prisma.TargetSosialisasiPetugasOrderByWithRelationInput | Prisma.TargetSosialisasiPetugasOrderByWithRelationInput[]
+  cursor?: Prisma.TargetSosialisasiPetugasWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TargetSosialisasiPetugasScalarFieldEnum | Prisma.TargetSosialisasiPetugasScalarFieldEnum[]
+}
+
+/**
+ * Guru.ruangTesTugas
+ */
+export type Guru$ruangTesTugasArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RuangTesPengawas
+   */
+  select?: Prisma.RuangTesPengawasSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RuangTesPengawas
+   */
+  omit?: Prisma.RuangTesPengawasOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RuangTesPengawasInclude<ExtArgs> | null
+  where?: Prisma.RuangTesPengawasWhereInput
+  orderBy?: Prisma.RuangTesPengawasOrderByWithRelationInput | Prisma.RuangTesPengawasOrderByWithRelationInput[]
+  cursor?: Prisma.RuangTesPengawasWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RuangTesPengawasScalarFieldEnum | Prisma.RuangTesPengawasScalarFieldEnum[]
 }
 
 /**

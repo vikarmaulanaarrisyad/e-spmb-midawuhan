@@ -209,6 +209,7 @@ export interface AcceptedPendaftarExportRecord {
   noHpWa: string;
   emailOrtu: string | null;
   isDaftarUlang: boolean;
+  lembagaTujuan: "MI_01" | "MI_02" | null;
   kelasPenempatan: string | null;
   nisMadrasah: string | null;
   createdAt: Date;
@@ -642,6 +643,7 @@ export async function submitPendaftarBatchTx(
     ids: string[];
     actorUserId: string;
     submittedAt: Date;
+    assignOwnerIfNull?: boolean;
   }
 ): Promise<void> {
   await tx.pendaftar.updateMany({
@@ -652,18 +654,23 @@ export async function submitPendaftarBatchTx(
     data: {
       status: "MENUNGGU_VERIFIKASI",
       submittedAt: params.submittedAt,
+      catatanVerifikasi: null,
+      verifiedById: null,
+      verifiedAt: null,
     },
   });
 
-  await tx.pendaftar.updateMany({
-    where: {
-      id: { in: params.ids },
-      penanggungJawabId: null,
-    },
-    data: {
-      penanggungJawabId: params.actorUserId,
-    },
-  });
+  if (params.assignOwnerIfNull) {
+    await tx.pendaftar.updateMany({
+      where: {
+        id: { in: params.ids },
+        penanggungJawabId: null,
+      },
+      data: {
+        penanggungJawabId: params.actorUserId,
+      },
+    });
+  }
 }
 
 export async function advanceStageBatchTx(
@@ -681,6 +688,7 @@ export async function advanceStageBatchTx(
     },
     data: {
       status: params.targetStatus,
+      catatanVerifikasi: null,
       verifiedById: params.verifiedById,
       verifiedAt: params.verifiedAt,
     },
@@ -693,8 +701,8 @@ export async function updatePendaftarStatusRecord(
     pendaftarId: string;
     status: StatusPendaftaran;
     catatanVerifikasi: string | null;
-    verifiedById: string;
-    verifiedAt: Date;
+    verifiedById: string | null;
+    verifiedAt: Date | null;
   }
 ): Promise<AdminPendaftarRecord> {
   return tx.pendaftar.update({
@@ -815,12 +823,18 @@ export async function createVerifikasiAuditLog(
  */
 export async function findAcceptedPendaftarForExport(
   gelombangId?: string,
-  kelas?: string
+  kelas?: string,
+  lembaga?: string,
+  scopeUserId?: string
 ): Promise<AcceptedPendaftarExportRecord[]> {
   const normalizedWaveId = gelombangId?.trim();
   const normalizedKelas = kelas?.trim();
+  const normalizedLembaga = lembaga?.trim();
 
   const conditions: Prisma.PendaftarWhereInput[] = [{ status: "DITERIMA" }];
+  if (scopeUserId) {
+    conditions.push({ penanggungJawabId: scopeUserId });
+  }
   if (normalizedWaveId && normalizedWaveId !== "ALL") {
     conditions.push({ gelombangId: normalizedWaveId });
   }
@@ -831,6 +845,16 @@ export async function findAcceptedPendaftarForExport(
       });
     } else {
       conditions.push({ kelasPenempatan: normalizedKelas });
+    }
+  }
+  if (normalizedLembaga && normalizedLembaga !== "ALL") {
+    if (normalizedLembaga === "UNASSIGNED") {
+      conditions.push({ lembagaTujuan: null });
+    } else if (
+      normalizedLembaga === "MI_01" ||
+      normalizedLembaga === "MI_02"
+    ) {
+      conditions.push({ lembagaTujuan: normalizedLembaga });
     }
   }
 
@@ -893,6 +917,7 @@ export async function findAcceptedPendaftarForExport(
       noHpWa: true,
       emailOrtu: true,
       isDaftarUlang: true,
+      lembagaTujuan: true,
       kelasPenempatan: true,
       nisMadrasah: true,
       createdAt: true,

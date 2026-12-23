@@ -1,6 +1,7 @@
 import * as React from "react";
 import { notFound, redirect } from "next/navigation";
 import { AdminPendaftarEmisForm } from "@/features/pendaftar-admin/components/admin-pendaftar-emis-form";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
 import {
   getAdminPendaftarEditData,
   getAdminWaveOptions,
@@ -35,9 +36,10 @@ async function EditPendaftarContent({
   );
 
   const { id } = await params;
-  const [waves, editData] = await Promise.all([
+  const [waves, editData, madrasahSettings] = await Promise.all([
     getAdminWaveOptions(),
     getAdminPendaftarEditData(id),
+    getMadrasahSettings(),
   ]);
 
   if (!editData) {
@@ -51,7 +53,8 @@ async function EditPendaftarContent({
   if (
     !canVerify &&
     (editData.values.status === "TERVERIFIKASI" ||
-      editData.values.status === "DITERIMA")
+      editData.values.status === "DITERIMA" ||
+      editData.values.status === "DITOLAK")
   ) {
     redirect("/admin/pendaftar");
   }
@@ -61,6 +64,7 @@ async function EditPendaftarContent({
       waves={waves}
       editData={editData}
       canVerify={canVerify}
+      madrasahSettings={madrasahSettings}
     />
   );
 }

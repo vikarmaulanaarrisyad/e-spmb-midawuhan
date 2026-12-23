@@ -58,7 +58,10 @@ export const ModelName = {
   Pendaftar: 'Pendaftar',
   DokumenPendaftar: 'DokumenPendaftar',
   AuditLog: 'AuditLog',
-  PengaturanMadrasah: 'PengaturanMadrasah'
+  PengaturanMadrasah: 'PengaturanMadrasah',
+  TargetSosialisasi: 'TargetSosialisasi',
+  RuangTesPengawas: 'RuangTesPengawas',
+  TargetSosialisasiPetugas: 'TargetSosialisasiPetugas'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -206,9 +209,20 @@ export const PendaftarScalarFieldEnum = {
   verifiedAt: 'verifiedAt',
   isDaftarUlang: 'isDaftarUlang',
   tanggalDaftarUlang: 'tanggalDaftarUlang',
+  lembagaTujuan: 'lembagaTujuan',
   kelasPenempatan: 'kelasPenempatan',
   nisMadrasah: 'nisMadrasah',
   catatanDaftarUlang: 'catatanDaftarUlang',
+  dapatSeragamSekolah: 'dapatSeragamSekolah',
+  dapatKerudung: 'dapatKerudung',
+  dapatBahanSeragam: 'dapatBahanSeragam',
+  ukuranSeragam: 'ukuranSeragam',
+  tanggalAmbilPerlengkapan: 'tanggalAmbilPerlengkapan',
+  catatanPerlengkapan: 'catatanPerlengkapan',
+  ruangTesAkademik: 'ruangTesAkademik',
+  noPesertaTes: 'noPesertaTes',
+  jadwalTesAkademik: 'jadwalTesAkademik',
+  catatanTesAkademik: 'catatanTesAkademik',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -258,10 +272,75 @@ export const PengaturanMadrasahScalarFieldEnum = {
   namaKepalaMadrasah: 'namaKepalaMadrasah',
   nipKepalaMadrasah: 'nipKepalaMadrasah',
   namaKetuaPanitia: 'namaKetuaPanitia',
+  kopBaris1: 'kopBaris1',
+  kopBaris2: 'kopBaris2',
+  kopKontak: 'kopKontak',
+  kopPosisiLogo: 'kopPosisiLogo',
+  kopPerataanText: 'kopPerataanText',
+  kopLogoKiriDataUrl: 'kopLogoKiriDataUrl',
+  kopLogoKananDataUrl: 'kopLogoKananDataUrl',
+  namaMi01: 'namaMi01',
+  npsnMi01: 'npsnMi01',
+  kepalaMi01: 'kepalaMi01',
+  nipKepalaMi01: 'nipKepalaMi01',
+  namaMi02: 'namaMi02',
+  npsnMi02: 'npsnMi02',
+  kepalaMi02: 'kepalaMi02',
+  nipKepalaMi02: 'nipKepalaMi02',
   updatedAt: 'updatedAt'
 } as const
 
 export type PengaturanMadrasahScalarFieldEnum = (typeof PengaturanMadrasahScalarFieldEnum)[keyof typeof PengaturanMadrasahScalarFieldEnum]
+
+
+export const TargetSosialisasiScalarFieldEnum = {
+  id: 'id',
+  nomorSurat: 'nomorSurat',
+  namaTkRa: 'namaTkRa',
+  npsn: 'npsn',
+  alamat: 'alamat',
+  namaKepalaTk: 'namaKepalaTk',
+  noHpKontak: 'noHpKontak',
+  tanggalKunjungan: 'tanggalKunjungan',
+  waktuKunjungan: 'waktuKunjungan',
+  tempat: 'tempat',
+  timPelaksana: 'timPelaksana',
+  perihal: 'perihal',
+  isiTambahan: 'isiTambahan',
+  jumlahSiswaTk: 'jumlahSiswaTk',
+  status: 'status',
+  catatanHasil: 'catatanHasil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TargetSosialisasiScalarFieldEnum = (typeof TargetSosialisasiScalarFieldEnum)[keyof typeof TargetSosialisasiScalarFieldEnum]
+
+
+export const RuangTesPengawasScalarFieldEnum = {
+  id: 'id',
+  ruangNama: 'ruangNama',
+  guruId: 'guruId',
+  peran: 'peran',
+  lokasiRuang: 'lokasiRuang',
+  jadwalTes: 'jadwalTes',
+  catatan: 'catatan',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RuangTesPengawasScalarFieldEnum = (typeof RuangTesPengawasScalarFieldEnum)[keyof typeof RuangTesPengawasScalarFieldEnum]
+
+
+export const TargetSosialisasiPetugasScalarFieldEnum = {
+  id: 'id',
+  sosialisasiId: 'sosialisasiId',
+  guruId: 'guruId',
+  peran: 'peran',
+  createdAt: 'createdAt'
+} as const
+
+export type TargetSosialisasiPetugasScalarFieldEnum = (typeof TargetSosialisasiPetugasScalarFieldEnum)[keyof typeof TargetSosialisasiPetugasScalarFieldEnum]
 
 
 export const SortOrder = {

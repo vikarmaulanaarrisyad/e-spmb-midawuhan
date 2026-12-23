@@ -81,3 +81,18 @@ export type AuditLog = Prisma.AuditLogModel
  * 
  */
 export type PengaturanMadrasah = Prisma.PengaturanMadrasahModel
+/**
+ * Model TargetSosialisasi
+ * 
+ */
+export type TargetSosialisasi = Prisma.TargetSosialisasiModel
+/**
+ * Model RuangTesPengawas
+ * 
+ */
+export type RuangTesPengawas = Prisma.RuangTesPengawasModel
+/**
+ * Model TargetSosialisasiPetugas
+ * 
+ */
+export type TargetSosialisasiPetugas = Prisma.TargetSosialisasiPetugasModel

@@ -212,8 +212,10 @@ export const cekStatusSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => NIK_16_REGEX.test(val) || DATE_YYYY_MM_DD_REGEX.test(val),
-      "Masukkan NIK (16 digit angka) atau Tanggal Lahir (YYYY-MM-DD)."
+      (val) =>
+        NIK_16_REGEX.test(val) ||
+        (DATE_YYYY_MM_DD_REGEX.test(val) && isValidPastOrTodayDate(val)),
+      "Masukkan NIK (16 digit angka) atau Tanggal Lahir yang valid (YYYY-MM-DD)."
     ),
 });
 

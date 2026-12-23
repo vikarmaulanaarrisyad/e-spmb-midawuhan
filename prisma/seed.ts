@@ -8,6 +8,7 @@ import {
   Role,
   StatusDokumen,
   StatusPendaftaran,
+  StatusSosialisasi,
 } from "../src/generated/prisma/client";
 import type { PermissionKey } from "../src/lib/permissions";
 
@@ -60,6 +61,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
       "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
+      "SOSIALISASI_MANAGE",
       "GELOMBANG_MANAGE",
       "EXPORT_EXCEL",
       "PENDAFTAR_DELETE",
@@ -78,6 +80,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
       "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
+      "SOSIALISASI_MANAGE",
       "GELOMBANG_MANAGE",
       "EXPORT_EXCEL",
       "GURU_MANAGE",
@@ -106,6 +109,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
       "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
+      "SOSIALISASI_MANAGE",
       "EXPORT_EXCEL",
     ],
   },
@@ -120,6 +124,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
       "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
+      "SOSIALISASI_MANAGE",
     ],
   },
   {
@@ -133,6 +138,7 @@ const DEFAULT_ROLE_PRESETS: readonly RolePresetSeed[] = [
       "PENDAFTAR_READ_ALL",
       "PENDAFTAR_WRITE",
       "VERIFIKASI_MANAGE",
+      "SOSIALISASI_MANAGE",
     ],
   },
   {
@@ -345,9 +351,17 @@ async function main(): Promise<void> {
         noWaPanitia: "6281234567890",
         jamLayanan: "Senin – Sabtu pukul 07.30 – 13.00 WIB",
         tahunAjaranAktif: "2026/2027",
-        namaKepalaMadrasah: "Drs. H. Abdul Aziz, M.Pd.I",
-        nipKepalaMadrasah: "198003152005011004",
+        namaKepalaMadrasah: "Afwah, S.Ag & Heni Fujiati, S.Pd.I",
+        nipKepalaMadrasah: "-",
         namaKetuaPanitia: "Panitia Penerimaan Murid Baru",
+        namaMi01: "MI Bustanul Huda 01 Dawuhan",
+        npsnMi01: "",
+        kepalaMi01: "Afwah, S.Ag",
+        nipKepalaMi01: "-",
+        namaMi02: "MI Bustanul Huda 02 Dawuhan",
+        npsnMi02: "",
+        kepalaMi02: "Heni Fujiati, S.Pd.I",
+        nipKepalaMi02: "-",
       },
     });
 
@@ -445,7 +459,8 @@ async function main(): Promise<void> {
     });
 
     // 4. Master Data Guru + Akun Login 5 Guru Penginput (TIM_INPUT)
-    await prisma.guru.upsert({
+    const guruByEmail = new Map<string, string>();
+    const kepmadGuru = await prisma.guru.upsert({
       where: { email: "abdul.aziz@mibustanulhuda.sch.id" },
       update: {
         namaLengkap: "Drs. H. Abdul Aziz, M.Pd.I",
@@ -462,7 +477,9 @@ async function main(): Promise<void> {
         statusKepegawaian: "PNS",
         isActive: true,
       },
+      select: { id: true, email: true },
     });
+    guruByEmail.set(kepmadGuru.email, kepmadGuru.id);
 
     const inputTeacherSeeds: readonly GuruSeedAccount[] = [
       {
@@ -529,7 +546,7 @@ async function main(): Promise<void> {
         select: { id: true, name: true, email: true },
       });
 
-      await prisma.guru.upsert({
+      const createdGuru = await prisma.guru.upsert({
         where: { email: guruSeed.email },
         update: {
           namaLengkap: guruSeed.namaLengkap,
@@ -549,7 +566,9 @@ async function main(): Promise<void> {
           userId: userAccount.id,
           isActive: true,
         },
+        select: { id: true, email: true },
       });
+      guruByEmail.set(createdGuru.email, createdGuru.id);
 
       teacherUsers.push(userAccount);
     }
@@ -876,7 +895,150 @@ async function main(): Promise<void> {
       }
     }
 
-    // 7. Sample Audit Log Simulasi jika masih kosong
+    // 7. Seed Target Surat Sosialisasi TK/RA di sekitar Dawuhan & Wanayasa beserta Petugas Ditunjuk
+    const sosialisasiSeeds = [
+      {
+        nomorSurat: "001/SPMB-SOS/MI-BH/2026",
+        namaTkRa: "RA Bustanul Huda Dawuhan",
+        npsn: "69742101",
+        alamat: "Dusun Dawuhan Krajan RT 01 RW 01, Desa Dawuhan, Kec. Wanayasa",
+        namaKepalaTk: "Siti Khotimah, S.Pd.AUD",
+        noHpKontak: "081327550001",
+        tanggalKunjungan: new Date("2026-12-23T00:00:00.000Z"),
+        waktuKunjungan: "08.30 – 10.00 WIB",
+        tempat: "Ruang Kelas B RA Bustanul Huda Dawuhan",
+        timPelaksana: "Umi Kalsum, S.Pd.I & Nurul Hidayah, S.Pd.I",
+        jumlahSiswaTk: 28,
+        status: StatusSosialisasi.SELESAI,
+        catatanHasil: "Kunjungan lancar, brosur dibagikan ke seluruh wali murid.",
+        petugasEmails: [
+          { email: "umi.kalsum@mibustanulhuda.sch.id", peran: "Ketua Tim" },
+          {
+            email: "nurul.hidayah@mibustanulhuda.sch.id",
+            peran: "Petugas Sosialisasi",
+          },
+        ],
+      },
+      {
+        nomorSurat: "002/SPMB-SOS/MI-BH/2026",
+        namaTkRa: "TK Pertiwi Dawuhan",
+        npsn: "20345210",
+        alamat: "Dusun Sidakangen RT 03 RW 02, Desa Dawuhan, Kec. Wanayasa",
+        namaKepalaTk: "Sri Wahyuni, S.Pd",
+        noHpKontak: "081327550002",
+        tanggalKunjungan: new Date("2026-12-26T00:00:00.000Z"),
+        waktuKunjungan: "08.30 – 10.00 WIB",
+        tempat: "Aula TK Pertiwi Dawuhan",
+        timPelaksana: "Muhammad Ridwan, S.Pd & Siti Fatimah, S.Pd.I",
+        jumlahSiswaTk: 24,
+        status: StatusSosialisasi.TERKIRIM,
+        catatanHasil: "Surat sudah diterima kepala TK, dijadwalkan hadir.",
+        petugasEmails: [
+          { email: "ridwan@mibustanulhuda.sch.id", peran: "Ketua Tim" },
+          {
+            email: "siti.fatimah@mibustanulhuda.sch.id",
+            peran: "Petugas Sosialisasi",
+          },
+        ],
+      },
+      {
+        nomorSurat: "003/SPMB-SOS/MI-BH/2026",
+        namaTkRa: "RA Muslimat NU Wanayasa",
+        npsn: "69742105",
+        alamat: "Jl. Raya Wanayasa KM 2, Kec. Wanayasa, Kab. Banjarnegara",
+        namaKepalaTk: "Hj. Nafisah, S.Pd.I",
+        noHpKontak: "081327550003",
+        tanggalKunjungan: new Date("2026-12-28T00:00:00.000Z"),
+        waktuKunjungan: "09.00 – 10.30 WIB",
+        tempat: "Halaman & Ruang RA Muslimat NU",
+        timPelaksana: "Drs. H. Abdul Aziz, M.Pd.I & Ahmad Fauzi, S.Pd",
+        jumlahSiswaTk: 32,
+        status: StatusSosialisasi.TERKIRIM,
+        catatanHasil: null,
+        petugasEmails: [
+          { email: "abdul.aziz@mibustanulhuda.sch.id", peran: "Ketua Tim" },
+          {
+            email: "ahmad.fauzi@mibustanulhuda.sch.id",
+            peran: "Petugas Sosialisasi",
+          },
+        ],
+      },
+      {
+        nomorSurat: "004/SPMB-SOS/MI-BH/2026",
+        namaTkRa: "TK Aisyiyah Bustanul Athfal Wanayasa",
+        npsn: "20345218",
+        alamat: "Desa Wanayasa RT 02 RW 03, Kec. Wanayasa",
+        namaKepalaTk: "Endang Lestari, S.Pd.AUD",
+        noHpKontak: "081327550004",
+        tanggalKunjungan: new Date("2026-12-30T00:00:00.000Z"),
+        waktuKunjungan: "08.30 – 09.45 WIB",
+        tempat: "Ruang Pertemuan TK ABA",
+        timPelaksana: "Siti Fatimah, S.Pd.I & Umi Kalsum, S.Pd.I",
+        jumlahSiswaTk: 22,
+        status: StatusSosialisasi.RENCANA,
+        catatanHasil: null,
+        petugasEmails: [
+          { email: "siti.fatimah@mibustanulhuda.sch.id", peran: "Ketua Tim" },
+          {
+            email: "umi.kalsum@mibustanulhuda.sch.id",
+            peran: "Dokumentasi & Brosur",
+          },
+        ],
+      },
+      {
+        nomorSurat: "005/SPMB-SOS/MI-BH/2026",
+        namaTkRa: "KB / TK Tunas Harapan Dawuhan",
+        npsn: "69881209",
+        alamat: "Dusun Karangsari RT 04 RW 01, Desa Dawuhan, Kec. Wanayasa",
+        namaKepalaTk: "Ratna Dewi, S.Pd",
+        noHpKontak: "081327550005",
+        tanggalKunjungan: new Date("2027-01-04T00:00:00.000Z"),
+        waktuKunjungan: "08.30 – 10.00 WIB",
+        tempat: "KB / TK Tunas Harapan Dawuhan",
+        timPelaksana: "Ahmad Fauzi, S.Pd & Nurul Hidayah, S.Pd.I",
+        jumlahSiswaTk: 18,
+        status: StatusSosialisasi.RENCANA,
+        catatanHasil: null,
+        petugasEmails: [
+          { email: "ahmad.fauzi@mibustanulhuda.sch.id", peran: "Ketua Tim" },
+          {
+            email: "nurul.hidayah@mibustanulhuda.sch.id",
+            peran: "Petugas Sosialisasi",
+          },
+        ],
+      },
+    ];
+
+    for (const target of sosialisasiSeeds) {
+      const { petugasEmails, ...targetData } = target;
+      const savedTarget = await prisma.targetSosialisasi.upsert({
+        where: { nomorSurat: targetData.nomorSurat },
+        update: targetData,
+        create: targetData,
+        select: { id: true },
+      });
+
+      for (const p of petugasEmails) {
+        const guruId = guruByEmail.get(p.email);
+        if (!guruId) continue;
+        await prisma.targetSosialisasiPetugas.upsert({
+          where: {
+            sosialisasiId_guruId: {
+              sosialisasiId: savedTarget.id,
+              guruId,
+            },
+          },
+          update: { peran: p.peran },
+          create: {
+            sosialisasiId: savedTarget.id,
+            guruId,
+            peran: p.peran,
+          },
+        });
+      }
+    }
+
+    // 8. Sample Audit Log Simulasi jika masih kosong
     const auditCount = await prisma.auditLog.count();
     if (auditCount === 0) {
       await prisma.auditLog.createMany({

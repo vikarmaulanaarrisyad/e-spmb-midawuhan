@@ -64,11 +64,19 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Printer as PdfPrinterIcon } from "lucide-react";
+import type { MadrasahSettingsData } from "@/features/pengaturan/schema";
+import { getPendaftarPdfDataAction } from "@/features/pendaftar-admin/actions";
+import {
+  downloadBlankFormulirSpmbPdf,
+  downloadPrefilledFormulirSpmbPdf,
+} from "@/features/pendaftar-admin/pdf-form";
 
 export interface AdminPendaftarEmisFormProps {
   waves: AdminWaveOption[];
   editData?: AdminPendaftarEditData | null;
   canVerify?: boolean;
+  madrasahSettings?: MadrasahSettingsData;
 }
 
 interface OptionalFileState {
@@ -199,6 +207,7 @@ export function AdminPendaftarEmisForm({
   waves,
   editData,
   canVerify = true,
+  madrasahSettings,
 }: AdminPendaftarEmisFormProps) {
   const router = useRouter();
   const isEditMode = Boolean(editData);
@@ -214,10 +223,50 @@ export function AdminPendaftarEmisForm({
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
   const [importFeedback, setImportFeedback] = React.useState<string | null>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = React.useState(false);
   const [savedSuccess, setSavedSuccess] = React.useState<{
     nomorPendaftaran: string;
     namaLengkap: string;
   } | null>(null);
+
+  const handleDownloadBlankFormPdf = () => {
+    downloadBlankFormulirSpmbPdf(madrasahSettings);
+  };
+
+  const handleDownloadPrefilledFormPdf = async () => {
+    if (!editData?.id) {
+      return;
+    }
+    setIsDownloadingPdf(true);
+    swalLoading(
+      "Menyiapkan Formulir PDF...",
+      "Menyusun formulir SPMB lengkap sesuai biodata EMIS 4.0 & Kartu Keluarga."
+    );
+    try {
+      const response = await getPendaftarPdfDataAction([editData.id]);
+      swalClose();
+      if (!response.success || !response.data || response.data.length === 0) {
+        await swalError(
+          "Gagal Membuat PDF",
+          response.error ?? "Data formulir pendaftar tidak ditemukan."
+        );
+        return;
+      }
+      downloadPrefilledFormulirSpmbPdf(response.data, madrasahSettings);
+      await swalSuccess(
+        "Formulir PDF Siap",
+        `Formulir SPMB ${response.data[0]?.namaLengkap ?? ""} berhasil diunduh.`
+      );
+    } catch {
+      swalClose();
+      await swalError(
+        "Kendala Pembuatan PDF",
+        "Terjadi kendala saat menyusun file PDF formulir SPMB."
+      );
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const {
     register,
@@ -334,6 +383,15 @@ export function AdminPendaftarEmisForm({
     )();
   };
 
+  const handleFormSubmitEvent = (event: React.FormEvent<HTMLFormElement>) => {
+    if (!canVerify) {
+      event.preventDefault();
+      handleTeacherStatusSubmit("MENUNGGU_VERIFIKASI");
+      return;
+    }
+    void handleSubmit(onSubmit)(event);
+  };
+
   if (waves.length === 0) {
     return (
       <Card className="border-border bg-card">
@@ -355,7 +413,7 @@ export function AdminPendaftarEmisForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+    <form onSubmit={handleFormSubmitEvent} className="space-y-6" noValidate>
       {editData &&
         (editData.values.status === "PERLU_PERBAIKAN" ||
           editData.values.status === "DITOLAK") && (
@@ -1520,6 +1578,29 @@ export function AdminPendaftarEmisForm({
         </Button>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {editData ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleDownloadPrefilledFormPdf()}
+              disabled={isSubmitting || isDownloadingPdf}
+              className="w-full gap-2 bg-card sm:w-auto"
+            >
+              <PdfPrinterIcon className="size-4 text-primary" />
+              <span>Download Formulir PDF (Terisi)</span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDownloadBlankFormPdf}
+              disabled={isSubmitting}
+              className="w-full gap-2 bg-card sm:w-auto"
+            >
+              <PdfPrinterIcon className="size-4 text-primary" />
+              <span>Form Kosong (PDF)</span>
+            </Button>
+          )}
           {!isEditMode && (
             <Button
               type="button"

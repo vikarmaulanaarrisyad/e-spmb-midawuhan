@@ -1,6 +1,7 @@
 import * as React from "react";
 import { redirect } from "next/navigation";
 import { PendaftarVerificationView } from "@/features/verifikasi/components/pendaftar-verification-view";
+import { getMadrasahSettings } from "@/features/pengaturan/service";
 import { getPendaftarTableData } from "@/features/verifikasi/service";
 import { getAuthorizedAdminUserAny } from "@/lib/auth";
 import { canViewAllPendaftar } from "@/lib/permissions";
@@ -22,19 +23,22 @@ async function PendaftarPageContent() {
     adminUser.permissions
   );
 
-  const initialData = await getPendaftarTableData(
-    {
-      page: 1,
-      pageSize: 10,
-      search: "",
-      status: "ALL",
-      gelombangId: "ALL",
-      penanggungJawabId: "ALL",
-      sortBy: "createdAt",
-      sortOrder: "desc",
-    },
-    canViewAll ? undefined : adminUser.id
-  );
+  const [initialData, madrasahSettings] = await Promise.all([
+    getPendaftarTableData(
+      {
+        page: 1,
+        pageSize: 10,
+        search: "",
+        status: "ALL",
+        gelombangId: "ALL",
+        penanggungJawabId: "ALL",
+        sortBy: "createdAt",
+        sortOrder: "desc",
+      },
+      canViewAll ? undefined : adminUser.id
+    ),
+    getMadrasahSettings(),
+  ]);
 
   return (
     <PendaftarVerificationView
@@ -43,6 +47,7 @@ async function PendaftarPageContent() {
       userPermissions={adminUser.permissions}
       currentUserId={adminUser.id}
       defaultStatusFilter="ALL"
+      madrasahSettings={madrasahSettings}
     />
   );
 }

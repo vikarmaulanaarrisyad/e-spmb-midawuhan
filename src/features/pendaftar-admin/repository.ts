@@ -210,6 +210,40 @@ export async function findLastNomorPendaftaranByPrefix(
   return maxNomor;
 }
 
+export async function findPendaftarsEmisForPdf(
+  ids: string[],
+  scopeUserId?: string
+) {
+  return prisma.pendaftar.findMany({
+    where: {
+      id: { in: ids },
+      ...(scopeUserId ? { penanggungJawabId: scopeUserId } : {}),
+    },
+    orderBy: { nomorPendaftaran: "asc" },
+    include: {
+      gelombang: {
+        select: {
+          nama: true,
+          tahunAjaran: true,
+        },
+      },
+      penanggungJawab: {
+        select: {
+          name: true,
+          rolePanitia: {
+            select: { nama: true },
+          },
+        },
+      },
+      dokumen: {
+        select: {
+          jenis: true,
+        },
+      },
+    },
+  });
+}
+
 export async function findPendaftarForAdminEdit(id: string) {
   return prisma.pendaftar.findUnique({
     where: { id },

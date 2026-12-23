@@ -1,6 +1,7 @@
 import type {
   JenisDokumen,
   JenisKelamin,
+  LembagaTujuan,
   Prisma,
   StatusDokumen,
   StatusPendaftaran,
@@ -67,8 +68,13 @@ export interface PendaftarPublicRecord {
   catatanVerifikasi: string | null;
   isDaftarUlang: boolean;
   tanggalDaftarUlang: Date | null;
+  lembagaTujuan: LembagaTujuan | null;
   kelasPenempatan: string | null;
   nisMadrasah: string | null;
+  catatanDaftarUlang: string | null;
+  ruangTesAkademik: string | null;
+  noPesertaTes: string | null;
+  jadwalTesAkademik: string | null;
   verifiedAt: Date | null;
   createdAt: Date;
   gelombang: {
@@ -106,8 +112,13 @@ const PUBLIC_PENDAFTAR_SELECT = {
   catatanVerifikasi: true,
   isDaftarUlang: true,
   tanggalDaftarUlang: true,
+  lembagaTujuan: true,
   kelasPenempatan: true,
   nisMadrasah: true,
+  catatanDaftarUlang: true,
+  ruangTesAkademik: true,
+  noPesertaTes: true,
+  jadwalTesAkademik: true,
   verifiedAt: true,
   createdAt: true,
   gelombang: {
@@ -381,6 +392,8 @@ export async function applyWaliResubmitTransaction(params: {
         driveFolderId: params.driveFolderId,
         status: "MENUNGGU_VERIFIKASI",
         submittedAt: new Date(),
+        verifiedById: null,
+        verifiedAt: null,
         catatanVerifikasi:
           "Berkas perbaikan telah diunggah oleh wali murid melalui portal Cek Status.",
       },

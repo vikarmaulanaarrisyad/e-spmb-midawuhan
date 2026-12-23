@@ -514,7 +514,14 @@ export function DataTable<TData extends RowData>({
                   )}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      onClick={
+                        cell.column.id === "__select__"
+                          ? (e) => e.stopPropagation()
+                          : undefined
+                      }
+                    >
                       <table.FlexRender cell={cell} />
                     </TableCell>
                   ))}
@@ -542,8 +549,7 @@ export function DataTable<TData extends RowData>({
               onValueChange={(value) => {
                 const nextSize = Number(value);
                 if (Number.isFinite(nextSize) && nextSize > 0) {
-                  table.setPageIndex(0);
-                  table.setPageSize(nextSize);
+                  table.setPagination({ pageIndex: 0, pageSize: nextSize });
                 }
               }}
             >

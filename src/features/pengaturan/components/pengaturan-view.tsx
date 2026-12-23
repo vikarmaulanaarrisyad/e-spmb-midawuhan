@@ -551,7 +551,7 @@ export function PengaturanView({
 
       <Tabs defaultValue="roles" className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <TabsList>
+          <TabsList className="h-auto w-full flex-wrap justify-start gap-1 sm:w-fit sm:flex-nowrap">
             <TabsTrigger value="roles">
               <ShieldCheck className="size-4" />
               <span>Daftar Role &amp; Hak Akses ({roleData.totalCount})</span>

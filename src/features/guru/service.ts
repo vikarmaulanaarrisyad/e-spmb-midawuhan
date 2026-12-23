@@ -16,6 +16,7 @@ import {
   findUserConflictByEmail,
   insertGuruAuditLog,
   queryGuruTable,
+  runGuruTransaction,
   updateGuruRecord,
   updateGuruWithAudit,
   type GuruRowRecord,
@@ -172,11 +173,22 @@ export async function createGuru(
 
 export async function updateGuru(
   input: UpdateGuruValues,
-  actorUserId: string
+  actorUserId: string,
+  actorRole: Role = "SUPERADMIN"
 ): Promise<GuruListItem> {
   const existing = await findGuruById(input.id);
   if (!existing) {
     throw new Error("Data guru tidak ditemukan.");
+  }
+
+  if (existing.user?.role === "SUPERADMIN" && actorRole !== "SUPERADMIN") {
+    throw new Error(
+      "Akses ditolak. Hanya SUPERADMIN yang dapat mengubah data guru yang terhubung ke akun SUPERADMIN."
+    );
+  }
+
+  if (existing.user?.id === actorUserId && !input.isActive) {
+    throw new Error("Anda tidak dapat menonaktifkan akun Anda sendiri.");
   }
 
   const normalizedEmail = input.email.toLowerCase().trim();
@@ -237,11 +249,24 @@ export async function updateGuru(
 
 export async function deleteGuru(
   id: string,
-  actorUserId: string
+  actorUserId: string,
+  actorRole: Role = "SUPERADMIN"
 ): Promise<void> {
   const existing = await findGuruById(id);
   if (!existing) {
     throw new Error("Data guru tidak ditemukan.");
+  }
+
+  if (existing.user?.id === actorUserId) {
+    throw new Error(
+      "Anda tidak dapat menghapus atau menonaktifkan akun Anda sendiri."
+    );
+  }
+
+  if (existing.user?.role === "SUPERADMIN" && actorRole !== "SUPERADMIN") {
+    throw new Error(
+      "Akses ditolak. Hanya SUPERADMIN yang dapat menghapus data guru yang terhubung ke akun SUPERADMIN."
+    );
   }
 
   await deleteGuruWithAudit({
@@ -256,13 +281,39 @@ export async function deleteGuru(
   });
 }
 
+function hasAllTargetPermissions(
+  actorRole: Role,
+  actorPermissions: readonly string[],
+  targetPermissions: readonly string[]
+): boolean {
+  if (actorRole === "SUPERADMIN") {
+    return true;
+  }
+  const allowed = new Set(actorPermissions);
+  return targetPermissions.every((perm) => allowed.has(perm));
+}
+
 export async function assignGuruRoleAccounts(
   input: AssignGuruRoleInput,
-  actorUserId: string
+  actorUserId: string,
+  actorRole: Role = "SUPERADMIN",
+  actorPermissions: readonly string[] = []
 ): Promise<AssignGuruRoleResult> {
   const targetRole = await findRoleOptionById(input.rolePanitiaId);
   if (!targetRole || !targetRole.isActive) {
     throw new Error("Role panitia tidak ditemukan atau sedang nonaktif.");
+  }
+
+  if (
+    !hasAllTargetPermissions(
+      actorRole,
+      actorPermissions,
+      targetRole.permissions
+    )
+  ) {
+    throw new Error(
+      "Akses ditolak. Anda tidak dapat menugaskan role yang memiliki hak akses di atas hak akses Anda sendiri."
+    );
   }
 
   const gurus = await findGuruByIds(input.guruIds);
@@ -278,25 +329,53 @@ export async function assignGuruRoleAccounts(
   }
 
   const eligibleGurus = gurus.filter(
-    (g) => g.user?.role !== "SUPERADMIN"
+    (g) => g.user?.role !== "SUPERADMIN" && g.user?.id !== actorUserId
   );
   if (eligibleGurus.length === 0) {
-    throw new Error("Akun SUPERADMIN tidak dapat diubah menjadi role panitia biasa.");
+    throw new Error(
+      "Akun SUPERADMIN atau akun Anda sendiri tidak dapat diubah melalui penugasan massal."
+    );
   }
+
+  const resolvedTargets: Array<{
+    guru: GuruRowRecord;
+    existingUserId: string | undefined;
+  }> = [];
 
   let needsPasswordForNewAccount = false;
   for (const guru of eligibleGurus) {
-    if (!guru.user) {
-      const existingEmailUser = await findUserByEmailForLink(guru.email);
-      if (existingEmailUser?.guru && existingEmailUser.guru.id !== guru.id) {
-        throw new Error(
-          `Email "${guru.email}" sudah terhubung ke data guru lain.`
-        );
-      }
-      if (!existingEmailUser) {
-        needsPasswordForNewAccount = true;
-      }
+    const existingEmailUser = guru.user
+      ? guru.user
+      : await findUserByEmailForLink(guru.email);
+
+    if (existingEmailUser?.role === "SUPERADMIN") {
+      continue;
     }
+
+    if (
+      !guru.user &&
+      existingEmailUser &&
+      "guru" in existingEmailUser &&
+      existingEmailUser.guru &&
+      existingEmailUser.guru.id !== guru.id
+    ) {
+      throw new Error(
+        `Email "${guru.email}" sudah terhubung ke data guru lain.`
+      );
+    }
+
+    if (!existingEmailUser) {
+      needsPasswordForNewAccount = true;
+    }
+
+    resolvedTargets.push({
+      guru,
+      existingUserId: existingEmailUser?.id,
+    });
+  }
+
+  if (resolvedTargets.length === 0) {
+    throw new Error("Tidak ada guru yang memenuhi syarat penugasan role.");
   }
 
   if (
@@ -317,43 +396,47 @@ export async function assignGuruRoleAccounts(
   let updatedAccounts = 0;
   const affectedEmails: string[] = [];
 
-  for (const guru of eligibleGurus) {
-    const existingUserByEmail =
-      guru.user ?? (await findUserByEmailForLink(guru.email));
+  await runGuruTransaction(async (tx) => {
+    for (const target of resolvedTargets) {
+      const result = await assignUserRoleForGuru(
+        {
+          guruId: target.guru.id,
+          userId: target.existingUserId,
+          name: target.guru.namaLengkap,
+          email: target.guru.email,
+          passwordHash,
+          rolePanitiaId: targetRole.id,
+          reactivateExisting: true,
+        },
+        tx
+      );
 
-    if (existingUserByEmail?.role === "SUPERADMIN") {
-      continue;
+      affectedEmails.push(target.guru.email);
+      if (result === "CREATED") {
+        createdAccounts += 1;
+      } else {
+        updatedAccounts += 1;
+      }
     }
 
-    const result = await assignUserRoleForGuru({
-      guruId: guru.id,
-      userId: existingUserByEmail?.id,
-      name: guru.namaLengkap,
-      email: guru.email,
-      passwordHash,
-      rolePanitiaId: targetRole.id,
-      reactivateExisting: true,
-    });
-
-    affectedEmails.push(guru.email);
-    if (result === "CREATED") {
-      createdAccounts += 1;
-    } else {
-      updatedAccounts += 1;
-    }
-  }
-
-  await insertGuruAuditLog({
-    userId: actorUserId,
-    action: "ASSIGN_GURU_ROLE",
-    targetId: eligibleGurus.length === 1 ? eligibleGurus[0].id : targetRole.id,
-    details: {
-      roleNama: targetRole.nama,
-      guruCount: affectedEmails.length,
-      createdAccounts,
-      updatedAccounts,
-      affectedEmails: affectedEmails.slice(0, 50),
-    },
+    await insertGuruAuditLog(
+      {
+        userId: actorUserId,
+        action: "ASSIGN_GURU_ROLE",
+        targetId:
+          resolvedTargets.length === 1
+            ? resolvedTargets[0].guru.id
+            : targetRole.id,
+        details: {
+          roleNama: targetRole.nama,
+          guruCount: affectedEmails.length,
+          createdAccounts,
+          updatedAccounts,
+          affectedEmails: affectedEmails.slice(0, 50),
+        },
+      },
+      tx
+    );
   });
 
   return {
@@ -498,7 +581,9 @@ export async function generateGuruTemplateWorkbookBuffer(): Promise<{
 export async function importGuruFromExcelBuffer(
   buffer: Buffer,
   options: ImportGuruOptionsInput,
-  actorUserId: string
+  actorUserId: string,
+  actorRole: Role = "SUPERADMIN",
+  actorPermissions: readonly string[] = []
 ): Promise<ImportGuruSummary> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(
@@ -509,6 +594,14 @@ export async function importGuruFromExcelBuffer(
 
   if (!sheet) {
     throw new Error("File Excel tidak memiliki sheet yang dapat dibaca.");
+  }
+
+  const headerCol1 = getCellText(sheet.getRow(1).getCell(1).value).toLowerCase();
+  const headerCol2 = getCellText(sheet.getRow(1).getCell(2).value).toLowerCase();
+  if (!headerCol1.includes("nama") || !headerCol2.includes("email")) {
+    throw new Error(
+      "Format header Excel tidak sesuai Template Master Guru (kolom A harus Nama Lengkap dan kolom B harus Email). Silakan unduh ulang template resmi."
+    );
   }
 
   const activeRoles = await findActiveRoleOptions();
@@ -655,6 +748,22 @@ export async function importGuruFromExcelBuffer(
             row: rowIndex,
             identifier: validData.email,
             message: `Data guru tersimpan, tetapi role "${rolePanitiaInput}" tidak ditemukan.`,
+          });
+          continue;
+        }
+
+        if (
+          !hasAllTargetPermissions(
+            actorRole,
+            actorPermissions,
+            matchedRole.permissions
+          )
+        ) {
+          summary.warningRows += 1;
+          summary.errors.push({
+            row: rowIndex,
+            identifier: validData.email,
+            message: `Data guru tersimpan, tetapi role "${matchedRole.nama}" memiliki hak akses melebihi akun Anda.`,
           });
           continue;
         }
